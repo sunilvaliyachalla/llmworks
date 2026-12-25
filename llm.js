@@ -523,7 +523,7 @@ function answer(){
     if(f>.002){const m=win?C.acc:C.pin;cyl(x,-25,z+5,r-1.6,H*f/.8,m)}
     ctx.strokeStyle=C.edge;lw(1);ctx.beginPath();ctx.moveTo(u-r,v-hh);ctx.lineTo(u-r,v);ctx.ellipse(u,v,r,r*EL,0,Math.PI,0,true);ctx.lineTo(u+r,v-hh);ctx.stroke();ctx.beginPath();ctx.ellipse(u,v-hh,r,r*EL,0,0,7);ctx.stroke();
     ctx.strokeStyle='rgba(255,255,255,.5)';lw(2.2);ctx.beginPath();ctx.moveTo(u-r*.62,v-hh+7);ctx.lineTo(u-r*.62,v-3);ctx.stroke();
-    ctx.globalAlpha=on(8,.14+.03*i,.2+.03*i);ctx.font=FONT(15);ctx.textAlign='center';ctx.fillStyle=win?C.accT:C.ink;ctx.fillText(pct(p),u,v-H*f/.8*-Zy-(f/.8*H>H-24?-20:10));ctx.globalAlpha=1;
+    ctx.globalAlpha=on(8,.14+.03*i,.2+.03*i);ctx.font=FONT(15);ctx.textAlign='center';const deep=f/.8*H>H-24;ctx.fillStyle=win?(deep?C.onacc:C.accT):C.ink;ctx.fillText(pct(p),u,v-H*f/.8*-Zy-(deep?-20:10));ctx.globalAlpha=1;
     text(t,x+(other?2:0),40,-14,12.5,win?C.accT:C.ink,'center',win?700:500)});
   tube([pr(xD-68,-14,30),pr(xD-62,-26,30),pr(xD-52,-26,12)],4,C.steel);
 }
