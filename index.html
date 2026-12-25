@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How an LLM Works, Step by Step: Interactive Animation</title>
+<meta name="description" content="See how a large language model (LLM) picks its next word. Follow one sentence through tokens, attention and 24 layers, in plain English with real numbers.">
+<link rel="canonical" href="https://sunilvaliyachalla.github.io/llmworks/">
+<meta name="robots" content="max-image-preview:large">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How an LLM works, step by step">
+<meta property="og:description" content="Follow one sentence through a real language model until it finds the next word. An interactive animation in plain English.">
+<meta property="og:url" content="https://sunilvaliyachalla.github.io/llmworks/">
+<meta property="og:image" content="https://sunilvaliyachalla.github.io/llmworks/img/how-an-llm-works-16x9.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta property="og:image:alt" content="Eight word blocks, The boy drank the water because he was, with a thick orange cable from he to boy.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Geist;src:url(fonts/geist.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:GeistFallback;src:local("Arial"),local("Roboto");size-adjust:105.38%;ascent-override:95.37%;descent-override:27.99%;line-gap-override:0.0%}
+:root{color-scheme:light dark;--bg:#e9eaec;--ink:#141517;--soft:#4b4f56;--line:#b6bac1;--raise:#f7f8f9;--acc:#ff4f00;--acc-ink:#b93600;--key:#1f56e0;--val:#0a6b48}
+@media(prefers-color-scheme:dark){:root{--bg:#141517;--ink:#eceef1;--soft:#a9aeb6;--line:#3b3f45;--raise:#202226;--acc-ink:#ff8a55;--key:#8fb0ff;--val:#3ecb95}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Geist,GeistFallback,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-weight:600;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.6vw,54px);line-height:1.05}
+h2{font-size:clamp(26px,3.2vw,38px);line-height:1.1}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,3vw)}
+header{padding-block:clamp(20px,3vw,38px) 6px}
+.lead{font-size:clamp(18px,1.6vw,21px);line-height:1.45;max-width:60ch;margin-top:12px;color:var(--soft)}
+#fig{position:relative;height:clamp(300px,45vh,600px);touch-action:pan-y;outline-offset:-3px}
+#fig img,#fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#fig img{object-fit:contain}
+#fig.drawn img{visibility:hidden}
+#big{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);min-height:52px;padding:0 24px;display:inline-flex;align-items:center;gap:10px;white-space:nowrap;font-size:17px}
+#fig.on #big,#fig:not(.drawn) #big{display:none}
+.meta{display:flex;justify-content:space-between;gap:12px;font-size:15px;color:var(--soft);padding-top:10px;font-variant-numeric:tabular-nums}
+#num{color:var(--acc-ink);font-weight:600;white-space:nowrap}
+#read{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#now{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding-top:4px;align-content:start;height:var(--now)}
+#name{font-size:23px;line-height:1.2;font-weight:600;letter-spacing:-.015em}
+#cap{font-size:17px;line-height:1.45;max-width:62ch}
+#like{color:var(--soft);font-size:15px;line-height:1.45;max-width:66ch}
+#scale{position:relative;height:44px}
+#scale i{position:absolute;bottom:2px;width:1px;height:9px;background:var(--soft);pointer-events:none}
+#scale i.m{height:18px;background:var(--ink)}
+#t{appearance:none;-webkit-appearance:none;position:absolute;inset:0;width:100%;height:44px;margin:0;background:none;cursor:pointer;z-index:1}
+#t::-webkit-slider-runnable-track{height:44px;border-bottom:2px solid var(--ink)}
+#t::-moz-range-track{height:44px;border-bottom:2px solid var(--ink)}
+#t::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:42px;background:linear-gradient(var(--acc),var(--acc)) 50% 0/4px 100% no-repeat,radial-gradient(circle at 50% 10px,var(--acc) 8px,transparent 8.7px)}
+#t::-moz-range-thumb{width:26px;height:42px;border:0;border-radius:0;background:linear-gradient(var(--acc),var(--acc)) 50% 0/4px 100% no-repeat,radial-gradient(circle at 50% 10px,var(--acc) 8px,transparent 8.7px)}
+button{font:inherit;color:var(--ink);background:var(--raise);border:1px solid var(--line);border-radius:7px;min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible,input:focus-visible,#fig:focus-visible,a:focus-visible{outline:3px solid var(--key);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#ctl{display:flex;gap:8px;padding-block:12px clamp(24px,4vw,44px);align-items:center}
+#play,#big{background:var(--acc);border-color:var(--acc);color:#141517;font-weight:600}
+#play{flex:1 1 auto;max-width:210px}
+#speed{margin-inline-start:auto;font-variant-numeric:tabular-nums;min-width:62px}
+.icon{width:48px;padding:0;display:grid;place-items:center}.icon svg{width:20px;height:20px;fill:currentColor}
+section.part{padding-block:clamp(30px,4.4vw,60px);border-top:1px solid var(--line)}
+.sub{color:var(--soft);max-width:64ch;margin-top:10px}
+.lab{font-size:15px;color:var(--soft);margin:20px 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+#said{margin-top:18px;font-size:19px;line-height:1.4;max-width:56ch;min-height:4.3em}
+#bars{display:grid;gap:6px;margin-top:8px;max-width:640px}
+#bars div{display:grid;grid-template-columns:76px minmax(0,1fr) 56px;gap:10px;align-items:center;font-size:15px}
+#bars b{display:block;height:14px;background:var(--acc);min-width:2px}
+#bars span:last-child{text-align:end;font-variant-numeric:tabular-nums}
+#bars .off{color:var(--soft)}
+.hint{font-size:15px}
+.steps{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 28px}
+.steps li{display:flex;flex-direction:column;border-top:2px solid var(--ink)}
+.steps img{display:block;width:100%;height:auto}
+.steps h3{font-size:21px;line-height:1.2;margin:10px 0 8px}
+.steps p{font-size:16px;margin-bottom:10px}
+.steps .as{color:var(--soft)}
+.steps button{align-self:flex-start;margin-top:auto;background:none;border:0;padding:0;font-size:16px;font-weight:600;text-decoration:underline;text-decoration-color:var(--acc);text-decoration-thickness:2px;text-underline-offset:5px}
+.q{color:var(--acc-ink);font-weight:600}.k{color:var(--key);font-weight:600}.v{color:var(--val);font-weight:600}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 56px;margin-top:22px}
+.two h3{font-size:20px;margin-bottom:10px}
+ul{margin:0;padding-inline-start:20px}ul li{margin-bottom:9px;font-size:16px}
+.src{margin-top:16px}.src li{padding-block:3px}
+a{color:inherit;text-decoration-color:var(--acc);text-decoration-thickness:2px;text-underline-offset:4px}
+time{font-variant-numeric:tabular-nums}
+.date{font-size:15px;color:var(--soft);margin-top:18px}
+@media(max-width:960px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.steps,.two{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:900px){#now{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:6px 48px;grid-template-rows:auto 1fr}#name{font-size:30px}#cap{font-size:20px;grid-column:2;grid-row:1/3}.tryin{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:0 64px}#said{min-height:3em}}
+#now{--now:231px}@media(min-width:341px){#now{--now:184px}}@media(min-width:376px){#now{--now:184px}}@media(min-width:431px){#now{--now:160px}}@media(min-width:521px){#now{--now:160px}}@media(min-width:601px){#now{--now:135px}}@media(min-width:900px){#now{--now:128px}}@media(min-width:1101px){#now{--now:93px}}
+</style>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Article","headline":"How an LLM works, step by step","description":"See how a large language model (LLM) picks its next word. Follow one sentence through tokens, attention and 24 layers, in plain English with real numbers.","image":["https://sunilvaliyachalla.github.io/llmworks/img/how-an-llm-works-16x9.jpg","https://sunilvaliyachalla.github.io/llmworks/img/how-an-llm-works-4x3.jpg","https://sunilvaliyachalla.github.io/llmworks/img/how-an-llm-works-1x1.jpg"],"datePublished":"2026-12-25T00:00:00+05:30","dateModified":"2026-12-25T00:00:00+05:30","inLanguage":"en","mainEntityOfPage":"https://sunilvaliyachalla.github.io/llmworks/"}
+</script>
+</head>
+<body>
+<header class="wrap">
+  <h1>How an LLM works, step by step</h1>
+  <p class="lead">A large language model (LLM) writes by picking one next word at a time. Watch a small real model read a sentence and choose the word that comes next.</p>
+</header>
+
+<main>
+<section aria-label="Animation">
+  <div id="fig" tabindex="0" role="group" aria-label="Animation. Space plays or pauses, the left and right arrow keys change the step.">
+    <picture><source srcset="img/llm-animation-start-dark.webp" media="(prefers-color-scheme:dark)"><img src="img/llm-animation-start.webp" width="800" height="685" alt="Drawing of a machine with eight word blocks: The, boy, drank, the, water, because, he, was. A thick orange cable runs from he back to boy." fetchpriority="high"></picture>
+    <canvas id="c" role="img" aria-label="A drawn machine that turns a sentence into its next word. The text under it says what happens."></canvas>
+    <button type="button" id="big"><svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M4 2l14 8-14 8z"/></svg>Play the animation</button>
+  </div>
+  <div class="wrap">
+    <div class="meta"><span id="num">Step 4 of 9</span><span id="read">tap any word</span></div>
+    <div id="now" aria-live="polite"><p id="name">Self-attention</p><p id="like">Like a noisy tea shop: you hear everyone, but you tune in to one voice.</p><p id="cap">A thicker cable means more attention. “he” gives 93% of it to “boy”.</p></div>
+    <div id="scale"><input id="t" type="range" min="0" max="1000" value="381" step="1" aria-label="Move through the animation"></div>
+    <div id="ctl">
+      <button type="button" class="icon" id="prev" aria-label="Previous step"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3h3v14H4zM17 3v14L8 10z"/></svg></button>
+      <button type="button" id="play">Play</button>
+      <button type="button" class="icon" id="next" aria-label="Next step"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 3h3v14h-3zM3 3v14l9-7z"/></svg></button>
+      <button type="button" id="speed" aria-label="Speed 1×">1×</button>
+    </div>
+    <noscript><p class="sub" style="padding-bottom:28px">The animation needs JavaScript. All nine steps are explained in the text and pictures below, which work without it.</p></noscript>
+  </div>
+</section>
+
+<div class="wrap">
+<section class="part" id="try">
+  <h2>Tap a word to see what it looks at</h2>
+  <p class="sub">This is attention, the heart of an LLM. Each word decides how much to take from the words before it. Pick a word and the bars show its real shares.</p>
+  <div class="tryin"><div>
+  <p class="lab" id="lw">Pick a word</p>
+  <div class="row" id="words" role="group" aria-labelledby="lw"><button type="button" id="w0" aria-pressed="false">The</button><button type="button" id="w1" aria-pressed="false">boy</button><button type="button" id="w2" aria-pressed="false">drank</button><button type="button" id="w3" aria-pressed="false">the</button><button type="button" id="w4" aria-pressed="false">water</button><button type="button" id="w5" aria-pressed="false">because</button><button type="button" id="w6" aria-pressed="true">he</button><button type="button" id="w7" aria-pressed="false">was</button></div>
+  <p id="said" aria-live="polite">“he” looks most at “boy”, 93%, and then at “The”, 5%.</p>
+  <div id="bars"><div><span>The</span><span><b style="width:5.4%"></b></span><span>5%</span></div><div><span>boy</span><span><b style="width:92.7%"></b></span><span>93%</span></div><div><span>drank</span><span><b style="width:0.2%"></b></span><span>&lt;1%</span></div><div><span>the</span><span><b style="width:0.4%"></b></span><span>&lt;1%</span></div><div><span>water</span><span><b style="width:0%"></b></span><span>0%</span></div><div><span>because</span><span><b style="width:0.7000000000000001%"></b></span><span>1%</span></div><div><span>he</span><span><b style="width:0.7000000000000001%"></b></span><span>1%</span></div><div class="off"><span>was</span><span><b style="width:0%"></b></span><span>hidden</span></div></div>
+  </div><div>
+  <p class="lab" id="lh">Look through a different attention head</p>
+  <div class="row" id="heads" role="group" aria-labelledby="lh"><button type="button" data-h="h5_9" id="h-h5_9" aria-pressed="true">Layer 5, head 9</button><button type="button" data-h="h17_11" id="h-h17_11" aria-pressed="false">Layer 17, head 11</button><button type="button" data-h="mean" id="h-mean" aria-pressed="false">All 384 heads</button></div>
+  <p class="lab" id="ls">Change the sentence</p>
+  <div class="row" id="sents" role="group" aria-labelledby="ls"><button type="button" data-s="drank" id="s-drank" aria-pressed="true">The boy drank the water</button><button type="button" data-s="ate" id="s-ate" aria-pressed="false">The boy ate the rice</button></div>
+  <p class="sub hint">With “The boy ate the rice because he was”, the same model answers “hungry”, at 77%. Pick it and watch the chances change.</p>
+  </div></div>
+</section>
+
+<section class="part" id="steps">
+  <h2>The nine steps in plain English</h2>
+  <p class="sub">The sentence is “The boy drank the water because he was …”. The model is GPT-2 medium, a small open model from OpenAI. Every number here was read out of it.</p>
+  <ol class="steps">
+    <li id="step-1"><picture><source srcset="img/llm-tokens-dark.webp" media="(prefers-color-scheme:dark)"><img src="img/llm-tokens.webp" width="800" height="500" loading="lazy" decoding="async" alt="Eight separate word blocks on a bench, each with its number from the word list shown below it."></picture><h3>1. Words become tokens</h3><p>The sentence is cut into small pieces called tokens. In this sentence every word is one token. Long or rare words are often cut into two or more.</p><p>Each token has its own number in the model’s word list of 50,257 tokens. “The” is number 464 and “boy” is number 2,933.</p><p class="as">Like tearing a strip of bus tickets into single tickets.</p><button type="button" data-step="0">Watch step 1 in the animation</button></li>
+    <li id="step-2"><picture><source srcset="img/llm-embeddings-dark.webp" media="(prefers-color-scheme:dark)"><img src="img/llm-embeddings.webp" width="800" height="500" loading="lazy" decoding="async" alt="Word blocks with small pins of different heights on top. Each set of pins stands for a word’s list of numbers."></picture><h3>2. Tokens become numbers</h3><p>A model can only work with numbers. So each token is swapped for a list of 1,024 numbers that the model learned in training. This list is called an embedding.</p><p>Words that are used in similar ways get similar lists.</p><p class="as">Like a student’s mark sheet: a row of numbers that describes one student.</p><button type="button" data-step="1">Watch step 2 in the animation</button></li>
+    <li id="step-3"><picture><source srcset="img/llm-position-encoding-dark.webp" media="(prefers-color-scheme:dark)"><img src="img/llm-position-encoding.webp" width="800" height="500" loading="lazy" decoding="async" alt="Word blocks above seat numbers 1 to 8. Boy and water have changed places, so the row reads: The water drank the boy because he was."></picture><h3>3. Position encoding</h3><p>These lists don’t say which word came first. So every seat in the sentence adds its own pattern of numbers to the word that sits there.</p><p>Order matters. When “boy” and “water” change places, this model’s chance for “thirsty” falls from 62% to 8%.</p><p class="as">Like the seat number on a ticket: it tells who sits where.</p><button type="button" data-step="2">Watch step 3 in the animation</button></li>
+    <li id="step-4"><picture><source srcset="img/llm-self-attention-dark.webp" media="(prefers-color-scheme:dark)"><img src="img/llm-self-attention.webp" width="800" height="500" loading="lazy" decoding="async" alt="A thick orange cable runs from the word he to the word boy, with 93% shown under boy."></picture><h3>4. Self-attention</h3><p>Now the words look at each other. Each word asks which of the words before it matter, and by how much.</p><p>In one part of layer 5, “he” gives 93% of its attention to “boy”. So the model links “he” to the boy, not to the water. It can only look back, because later words are hidden from it.</p><p class="as">Like a noisy tea shop: you hear everyone, but you tune in to one voice.</p><button type="button" data-step="3">Watch step 4 in the animation</button></li>
+    <li id="step-5"><picture><source srcset="img/llm-query-key-value-dark.webp" media="(prefers-color-scheme:dark)"><img src="img/llm-query-key-value.webp" width="800" height="500" loading="lazy" decoding="async" alt="A cabinet behind the words with a blue Key and a green Value drawer for each word. The orange Query fits best into the Key of the word boy, and a lamp lights up above it."></picture><h3>5. Query, Key and Value</h3><p>To choose, a word sends out a <span class="q">Query</span>: what am I looking for? Every word up to that point holds up a <span class="k">Key</span>: this is what I am. The better the fit, the bigger that word’s share, and all shares add up to 100%.</p><p>Then each word hands over its <span class="v">Value</span>, the content it has to offer, in line with its share.</p><p class="as">Like a library: your request is the Query, the label on a book’s spine is the Key, and what is written inside is the Value.</p><button type="button" data-step="4">Watch step 5 in the animation</button></li>
+    <li id="step-6"><picture><source srcset="img/llm-attention-heads-dark.webp" media="(prefers-color-scheme:dark)"><img src="img/llm-attention-heads.webp" width="800" height="500" loading="lazy" decoding="async" alt="A board with 16 rows, one for each attention head. Orange cells show which words each head looks at."></picture><h3>6. Many heads at once</h3><p>That was one attention head. Each layer has 16 of them, all looking at the same time, and each has learned its own habit.</p><p>In layer 5, head 9 finds who a word like “he” stands for. Head 14 always looks at the word just before.</p><p class="as">Like fielders in a cricket team: each one watches a different part of the ground.</p><button type="button" data-step="5">Watch step 6 in the animation</button></li>
+    <li id="step-7"><picture><source srcset="img/llm-feed-forward-network-dark.webp" media="(prefers-color-scheme:dark)"><img src="img/llm-feed-forward-network.webp" width="800" height="500" loading="lazy" decoding="async" alt="A wall of 4,096 small lamps above the word was. About one in ten is lit, and the brightest is labelled scared, upset, tired."></picture><h3>7. Feed-forward network</h3><p>Next, each word goes alone through a feed-forward network. Its 1,024 numbers open out to 4,096 small detectors, and most of them stay dark.</p><p>For the word “was” in layer 21, only 415 light up, about 1 in 10. The brightest one pushes towards feeling words such as scared, upset and tired.</p><p class="as">Like a doctor’s checklist: thousands of small checks, and only the few that fit get a tick.</p><button type="button" data-step="6">Watch step 7 in the animation</button></li>
+    <li id="step-8"><picture><source srcset="img/llm-layers-dark.webp" media="(prefers-color-scheme:dark)"><img src="img/llm-layers.webp" width="800" height="500" loading="lazy" decoding="async" alt="A tower of 24 layers with the word was riding up beside it. A board on the top layer shows the best guess, thirsty, at 62%."></picture><h3>8. Layer after layer</h3><p>Attention and feed-forward together make one layer. This model stacks 24 layers, and the words pass through all of them.</p><p>If you peek at its best guess on the way up, it starts as “not”, becomes “afraid” in layers 15 to 17, and settles on “thirsty” from layer 20.</p><p class="as">Like writing a draft again and again: each round brings it closer to the final answer.</p><button type="button" data-step="7">Watch step 8 in the animation</button></li>
+    <li id="step-9"><picture><source srcset="img/llm-next-word-prediction-dark.webp" media="(prefers-color-scheme:dark)"><img src="img/llm-next-word-prediction.webp" width="800" height="500" loading="lazy" decoding="async" alt="Glass tubes filled to each word’s chance: thirsty 62%, hungry 6%, afraid 3%, sick 2%, scared 2%, and all others together."></picture><h3>9. The answer</h3><p>After the last layer, every token in the list gets a chance to be the next word. “thirsty” gets 62%, “hungry” 6% and “afraid” 3%.</p><p>The chosen word joins the sentence, and the whole machine runs again to find the word after it. That is how an LLM writes a full reply, one token at a time.</p><p class="as">Like the word suggestions above your phone’s keyboard.</p><button type="button" data-step="8">Watch step 9 in the animation</button></li>
+  </ol>
+</section>
+
+<section class="part" id="real">
+  <h2>What is real here, and what is a picture</h2>
+  <div class="two">
+    <div><h3>Measured from the model</h3><ul>
+      <li>All attention shares, match scores, detector lights, layer guesses and next-word chances were read out of GPT-2 medium, which OpenAI released in 2019.</li>
+      <li>It has 24 layers, 16 attention heads in each layer, 1,024 numbers for each token and 4,096 detectors in each feed-forward network. Its list has 50,257 tokens.</li>
+      <li>A detector counts as lit when its output is above 0.1. The wall of lights shows layer 21 for the word “was”.</li>
+      <li>In steps 2 and 3 the pins show 12 of a token’s 1,024 real numbers.</li>
+    </ul></div>
+    <div><h3>Only a picture</h3><ul>
+      <li>A model has no blocks, cables, drawers or lamps. It only multiplies and adds numbers. The machine stands for those steps.</li>
+      <li>The notches on the Query and the Keys are drawn to fit the measured scores. From step 4 on, how the pins move is only a drawing.</li>
+      <li>The guesses inside the layers are a peek: each layer is asked to answer early. The model itself answers only after layer 24.</li>
+      <li>GPT-2 learns one pattern for each position. Many newer models turn the Query and Key instead, which does the same job.</li>
+      <li>Chat assistants are far bigger and get extra training, but they are built from these same steps.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section class="part" id="sources">
+  <h2>Sources and further reading</h2>
+  <ul class="src">
+    <li><a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a>, the 2017 paper that introduced the transformer</li>
+    <li><a href="https://huggingface.co/openai-community/gpt2-medium">GPT-2 medium</a>, the model measured on this page</li>
+    <li><a href="https://arxiv.org/abs/2012.14913">Transformer Feed-Forward Layers Are Key-Value Memories</a>, on what the detectors learn (2020)</li>
+    <li><a href="https://arxiv.org/abs/2104.09864">RoFormer</a>, the paper on turning the Query and Key to mark position (2021)</li>
+    <li><a href="https://www.lesswrong.com/posts/AcKRB8wDpdaN6v6ru/interpreting-gpt-the-logit-lens">Interpreting GPT: the logit lens</a>, on peeking at each layer’s guess (2020)</li>
+    <li><a href="https://github.com/Garinmckayl/anima">Anima</a>, the MIT-licensed drawing code used for the machine</li>
+  </ul>
+  <p class="date">Published <time datetime="2026-12-25">25 December 2026</time></p>
+</section>
+</div>
+</main>
+<script src="llm.js?v=1" defer></script>
+</body>
+</html>
