@@ -1,0 +1,63 @@
+{
+  "about": "The Class 1 games, three levels each. `do` names what the child does: fit (bring pieces to places), spot and sides (put it where the voice says), order (touch in order), move (move some, then answer), build (add up to a number), weigh and pour (try, then choose). A puzzle that can not be played is left out by the game.",
+  "shapes": {
+    "easy": [{"do": "fit", "picture": "house"}, {"do": "fit", "picture": "icecream"}, {"do": "fit", "picture": "car"}],
+    "medium": [{"do": "fit", "picture": "boat"}, {"do": "fit", "picture": "train"}, {"do": "fit", "picture": "butterfly"}],
+    "growing": [{"do": "fit", "pattern": ["circle", "triangle"], "show": 4, "blank": 2, "extra": "square"}, {"do": "fit", "pattern": ["square", "square", "circle"], "show": 4, "blank": 2, "extra": "triangle"}, {"do": "fit", "pattern": ["triangle", "circle", "rect"], "show": 4, "blank": 2, "extra": "triangle"}]
+  },
+  "where": {
+    "easy": [{"do": "spot", "scene": "table", "steps": ["on", "under"]}, {"do": "spot", "scene": "table", "steps": ["in", "on"]}, {"do": "spot", "scene": "table", "steps": ["under", "in"]}],
+    "medium": [{"do": "spot", "scene": "duck", "steps": ["behind", "front"]}, {"do": "spot", "scene": "kennel", "steps": ["in", "out"]}, {"do": "spot", "scene": "duck", "steps": ["front", "behind"]}],
+    "growing": [{"do": "sides", "front": 2, "behind": 1}, {"do": "sides", "front": 1, "behind": 4}, {"do": "sides", "front": 3, "behind": 2}]
+  },
+  "inout": {
+    "easy": [{"do": "move", "all": 4, "take": 3}, {"do": "move", "all": 5, "take": 2}, {"do": "move", "all": 5, "take": 5}],
+    "medium": [{"do": "move", "all": 6, "take": 4}, {"do": "move", "all": 7, "take": 3}, {"do": "move", "all": 6, "take": 6}],
+    "growing": [{"do": "move", "all": 8, "take": 5}, {"do": "move", "all": 9, "take": 4}, {"do": "move", "all": 9, "take": 7}]
+  },
+  "dots": {
+    "easy": [{"do": "order", "picture": "kite"}, {"do": "order", "picture": "boat"}, {"do": "order", "picture": "house"}],
+    "medium": [{"do": "order", "picture": "star"}, {"do": "order", "picture": "fish"}, {"do": "order", "picture": "duck"}],
+    "growing": [{"do": "order", "picture": "rocket"}, {"do": "order", "picture": "elephant"}, {"do": "order", "picture": "butterfly"}]
+  },
+  "cake": {
+    "easy": [{"do": "build", "make": 11}, {"do": "build", "make": 12}, {"do": "build", "make": 13}],
+    "medium": [{"do": "build", "make": 14}, {"do": "build", "make": 15}, {"do": "build", "make": 17}],
+    "growing": [{"do": "build", "make": 16}, {"do": "build", "make": 19}, {"do": "build", "make": 20}]
+  },
+  "eggs": {
+    "easy": [{"do": "move", "left": 3, "right": 2}, {"do": "move", "left": 4, "right": 4}, {"do": "move", "left": 6, "right": 3}],
+    "medium": [{"do": "move", "left": 9, "right": 2}, {"do": "move", "left": 9, "right": 5}, {"do": "move", "left": 8, "right": 4}],
+    "growing": [{"do": "move", "left": 8, "right": 6}, {"do": "move", "left": 7, "right": 5}, {"do": "move", "left": 6, "right": 7}]
+  },
+  "bundles": {
+    "easy": [{"do": "build", "make": 20}, {"do": "build", "make": 30}, {"do": "build", "make": 50}],
+    "medium": [{"do": "build", "make": 23}, {"do": "build", "make": 35}, {"do": "build", "make": 41}],
+    "growing": [{"do": "build", "make": 54}, {"do": "build", "make": 68}, {"do": "build", "make": 87}]
+  },
+  "measure": {
+    "easy": [{"do": "order", "thing": "pencil", "sizes": [6, 3, 9]}, {"do": "order", "thing": "tree", "sizes": [8, 5, 3]}, {"do": "order", "thing": "ribbon", "sizes": [5, 9, 3, 7]}],
+    "medium": [{"do": "weigh", "pair": ["rabbit", "elephant"]}, {"do": "weigh", "pair": ["jackfruit", "lemon"]}, {"do": "weigh", "pair": ["stone", "balloon"]}],
+    "growing": [{"do": "pour", "pots": ["glass", "bottle"], "cups": [2, 4]}, {"do": "pour", "pots": ["bucket", "jug"], "cups": [6, 3]}, {"do": "pour", "pots": ["bottle", "pot"], "cups": [4, 5]}]
+  },
+  "shop": {
+    "easy": [{"do": "build", "buy": [["eraser", 3]], "coins": [2, 1]}, {"do": "build", "buy": [["pencil", 6]], "coins": [5, 2, 1]}, {"do": "build", "buy": [["balloon", 9]], "coins": [5, 2, 1]}],
+    "medium": [{"do": "build", "buy": [["ball", 12]], "coins": [10, 5, 2, 1]}, {"do": "build", "buy": [["icecream", 15]], "coins": [10, 5, 2, 1]}, {"do": "build", "buy": [["kite", 18]], "coins": [10, 5, 2, 1]}],
+    "growing": [{"do": "build", "buy": [["pen", 10], ["pencil", 5]], "coins": [10, 5, 1]}, {"do": "build", "buy": [["book", 20], ["ball", 15]], "coins": [20, 10, 5]}, {"do": "build", "buy": [["doll", 40], ["car", 25]], "coins": [50, 20, 10, 5]}]
+  },
+  "time": {
+    "easy": [{"do": "order", "parts": ["morning", "noon", "night"]}, {"do": "order", "parts": ["morning", "noon", "evening", "night"]}, {"do": "fit", "match": "doing"}],
+    "medium": [{"do": "fit", "names": "days", "missing": [1, 3]}, {"do": "fit", "names": "days", "missing": [2, 4, 6]}, {"do": "fit", "names": "days", "missing": [0, 2, 3, 5]}],
+    "growing": [{"do": "fit", "match": "seasons"}, {"do": "fit", "names": "months", "missing": [1, 5]}, {"do": "fit", "names": "months", "missing": [3, 7, 11]}]
+  },
+  "dolls": {
+    "easy": [{"do": "move", "all": 12, "take": 2}, {"do": "move", "all": 15, "take": 3}, {"do": "move", "all": 18, "take": 6}],
+    "medium": [{"do": "move", "all": 11, "take": 3}, {"do": "move", "all": 13, "take": 5}, {"do": "move", "all": 16, "take": 8}],
+    "growing": [{"do": "build", "make": 15, "cards": [10, 7, 5]}, {"do": "build", "make": 20, "cards": [13, 4, 7, 9]}, {"do": "build", "make": 20, "cards": [12, 5, 6, 3]}]
+  },
+  "sort": {
+    "easy": [{"do": "fit", "things": {"ball": 3, "car": 2}, "ask": "most"}, {"do": "fit", "things": {"kite": 2, "flower": 4}, "ask": "least"}, {"do": "fit", "things": {"teddy": 4, "star": 3}, "ask": "most"}],
+    "medium": [{"do": "fit", "things": {"ball": 2, "car": 4, "kite": 1}, "ask": "most"}, {"do": "fit", "things": {"teddy": 3, "flower": 4, "ball": 2}, "ask": "least"}, {"do": "fit", "things": {"star": 3, "kite": 1, "car": 4}, "ask": "most"}],
+    "growing": [{"do": "fit", "things": {"ball": 4, "car": 2}, "ask": "more"}, {"do": "fit", "things": {"flower": 2, "star": 5}, "ask": "more"}, {"do": "fit", "things": {"teddy": 1, "kite": 3, "ball": 4}, "ask": "more"}]
+  }
+}

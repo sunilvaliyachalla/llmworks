@@ -1,0 +1,105 @@
+{
+  "about": "Every puzzle of the game. Add your own to any list: count {item, count 2-20}; compare {find: biggest|smallest, numbers: 3-4 different numbers 1-99}; train {start 0-97, blank: 0 = before, 1 = between, 2 = after; the coaches carry start, start+1, start+2}; add {item, left, right, up to 20 together}; pop {total up to 20, pop}; balance {left up to 20, right}. Items: apple, mango, star, flower, fish, boat, block. Answers and choices are worked out by the game.",
+  "count": {
+    "easy": [
+      {"item": "apple", "count": 3},
+      {"item": "fish", "count": 5},
+      {"item": "star", "count": 4}
+    ],
+    "medium": [
+      {"item": "flower", "count": 7},
+      {"item": "mango", "count": 6},
+      {"item": "boat", "count": 9}
+    ],
+    "growing": [
+      {"item": "star", "count": 12},
+      {"item": "apple", "count": 15},
+      {"item": "block", "count": 18}
+    ]
+  },
+  "compare": {
+    "easy": [
+      {"find": "biggest", "numbers": [3, 7, 5]},
+      {"find": "smallest", "numbers": [6, 2, 9]},
+      {"find": "biggest", "numbers": [4, 1, 8]}
+    ],
+    "medium": [
+      {"find": "biggest", "numbers": [12, 9, 17]},
+      {"find": "smallest", "numbers": [14, 11, 19]},
+      {"find": "biggest", "numbers": [8, 20, 13]}
+    ],
+    "growing": [
+      {"find": "biggest", "numbers": [24, 42, 31]},
+      {"find": "smallest", "numbers": [56, 65, 38, 50]},
+      {"find": "biggest", "numbers": [69, 87, 78, 90]}
+    ]
+  },
+  "train": {
+    "easy": [
+      {"start": 3, "blank": 2},
+      {"start": 6, "blank": 1},
+      {"start": 2, "blank": 0}
+    ],
+    "medium": [
+      {"start": 11, "blank": 2},
+      {"start": 15, "blank": 1},
+      {"start": 9, "blank": 0}
+    ],
+    "growing": [
+      {"start": 28, "blank": 2},
+      {"start": 49, "blank": 1},
+      {"start": 79, "blank": 0}
+    ]
+  },
+  "add": {
+    "easy": [
+      {"item": "mango", "left": 2, "right": 1},
+      {"item": "apple", "left": 3, "right": 2},
+      {"item": "star", "left": 2, "right": 2}
+    ],
+    "medium": [
+      {"item": "apple", "left": 5, "right": 3},
+      {"item": "flower", "left": 4, "right": 5},
+      {"item": "mango", "left": 6, "right": 4}
+    ],
+    "growing": [
+      {"item": "mango", "left": 8, "right": 5},
+      {"item": "star", "left": 9, "right": 6},
+      {"item": "apple", "left": 7, "right": 7}
+    ]
+  },
+  "pop": {
+    "easy": [
+      {"total": 4, "pop": 1},
+      {"total": 5, "pop": 2},
+      {"total": 6, "pop": 3}
+    ],
+    "medium": [
+      {"total": 8, "pop": 3},
+      {"total": 9, "pop": 4},
+      {"total": 10, "pop": 5}
+    ],
+    "growing": [
+      {"total": 12, "pop": 4},
+      {"total": 14, "pop": 6},
+      {"total": 15, "pop": 7}
+    ]
+  },
+  "balance": {
+    "easy": [
+      {"left": 5, "right": 3},
+      {"left": 4, "right": 1},
+      {"left": 6, "right": 4}
+    ],
+    "medium": [
+      {"left": 8, "right": 5},
+      {"left": 10, "right": 6},
+      {"left": 9, "right": 3}
+    ],
+    "growing": [
+      {"left": 12, "right": 8},
+      {"left": 15, "right": 9},
+      {"left": 14, "right": 7}
+    ]
+  }
+}
