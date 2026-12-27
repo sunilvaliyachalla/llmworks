@@ -69,6 +69,7 @@ body.inside #app{height:100vh;height:100dvh;display:flex;flex-direction:column}
 .bwrap{position:relative;width:100%;min-height:0;display:flex;justify-content:center}
 .pill{position:absolute;top:3px;display:inline-flex;align-items:center;gap:5px;min-height:34px;border:0;border-radius:17px;padding:3px 11px 1px 8px;font-size:15px;font-weight:650;background:#0f322be6;color:var(--chalk);cursor:pointer}
 .pill::after{content:'';position:absolute;inset:-5px -4px}.pill.left{left:5px}.pill.right{right:5px}
+@media (max-width:639px){.slim .pill:not(.mid){font-size:0;gap:0;padding:3px 8px}}
 .pill.mid{top:auto;bottom:8px;left:50%;transform:translateX(-50%);background:var(--sun);color:#2a2100;font-size:19px;font-weight:720;min-height:46px;border-radius:12px;padding:5px 20px 2px;white-space:nowrap;box-shadow:0 0 0 4px #17443bcc}
 .note{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;background:#fff linear-gradient(var(--square) 1px,transparent 1px) 0 0/22px 22px;background-image:linear-gradient(var(--square) 1px,transparent 1px),linear-gradient(90deg,var(--square) 1px,transparent 1px);background-size:22px 22px}
 .scroll{flex:1;min-height:0;overflow-y:auto;padding:8px 16px 10px 18px;overscroll-behavior:contain}
