@@ -73,7 +73,7 @@ body.inside #app{height:100vh;height:100dvh;display:flex;flex-direction:column}
 .blank.built{border-color:var(--good);background:#e9f8ef;animation:drop .5s ease-out}@keyframes drop{0%{transform:scale(1.5);background:var(--sun)}100%{transform:none}}
 .main.glad{background:var(--good);border-color:var(--good)}
 .note{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;background:#fff linear-gradient(var(--square) 1px,transparent 1px) 0 0/22px 22px;background-image:linear-gradient(var(--square) 1px,transparent 1px),linear-gradient(90deg,var(--square) 1px,transparent 1px);background-size:22px 22px}
-.scroll{flex:1;min-height:0;overflow-y:auto;padding:8px 16px 10px 18px;overscroll-behavior:contain}
+.scroll{position:relative;flex:1;min-height:0;overflow-y:auto;padding:8px 16px 10px 18px;overscroll-behavior:contain}
 .meta{display:flex;justify-content:space-between;gap:12px;font-size:15px;font-weight:600;color:var(--soft)}
 .mode{color:var(--good)}
 .problem{background:#fff6d6;border-radius:8px;padding:8px 12px 6px;margin:6px 0 4px;font-size:17px;line-height:1.35}
@@ -104,6 +104,7 @@ body.inside #app{height:100vh;height:100dvh;display:flex;flex-direction:column}
 .aidbox{margin-top:9px;background:#fff6d6;border-radius:9px;padding:8px 12px 6px;font-size:18px;line-height:1.35}
 .aidbox.pic{padding:0 0 6px;overflow:hidden}.aidbox.pic p{padding:6px 12px 0}
 .mini{display:block;width:100%;height:auto;max-height:180px;background:var(--board)}
+.morebox{position:relative;height:0;z-index:2}.more{position:absolute;right:12px;bottom:6px;width:44px;height:44px;border-radius:50%;border:2px solid #fff;background:var(--ink);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 5px #0005}
 .foot{flex:none;background:#eef3f8;border-top:1.5px solid #c9d6e3;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
 .keys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .key{height:42px;border:0;border-radius:9px;background:#fff;box-shadow:0 2px 0 #b6c4d4;font-size:22px;font-weight:650;cursor:pointer;padding:3px 0 0;display:grid;place-items:center}
@@ -160,6 +161,7 @@ body.inside #app{height:100vh;height:100dvh;display:flex;flex-direction:column}
  .typing .bd{max-height:min(33vh,300px)}.typing.handy .bd{max-height:40vh}.key{height:38px}.foot{padding-top:7px}
 }
 @media (max-width:379px){.say{font-size:19px}.line{font-size:23px}.key{height:39px}.tabs a{font-size:15px;padding-left:7px;padding-right:7px}}
+@media (max-width:430px){.fig{width:36%;margin-left:8px}.scroll{padding-left:12px;padding-right:12px}.backsay,.aidbox{font-size:17px;line-height:1.3}.backsay.yes,.backsay.no,.backsay.info{padding:6px 10px 4px}}
 @media (max-height:640px) and (max-width:639px){.bd{max-height:37vh}.typing .bd{max-height:29vh}.handy .bd{max-height:47vh}.typing.handy .bd{max-height:36vh}.key{height:36px}.main,.help{min-height:44px}.say{font-size:18px;line-height:1.28}.voice{width:36px;height:36px}.scroll{padding-top:5px}.meta{font-size:14px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 .idea b{font-size:26px}.idea span{line-height:1.25}
