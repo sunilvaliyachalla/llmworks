@@ -144,7 +144,7 @@ body.inside #app{height:100vh;height:100dvh;display:flex;flex-direction:column}
 .bd .fy{fill:#ff9a3d;fill-opacity:.3}.bd .fs{fill:#4f82ff;fill-opacity:.2}.bd .fp{fill:#ff5c83;fill-opacity:.22}.bd .fg{fill:#2fb673;fill-opacity:.24}.bd .fv{fill:#a765dd;fill-opacity:.22}.bd .fw{fill:#17233f;fill-opacity:.06}
 .bd .Fy{fill:#ffbe73}.bd .Fs{fill:#a9c4ff}.bd .Fp{fill:#ffb0c2}.bd .Fg{fill:#9fe0bd}.bd .Fv{fill:#d9b8f3}.bd .Fw{fill:#fff}.bd .Fb{fill:#f6fbf8}.bd .Fd{fill:#dcefe4}.bd .Fc{fill:#a56a3c}
 .bd .dash{stroke-dasharray:5 6}.bd .thin{stroke-opacity:.6}
-.tx{fill:var(--c);font-family:Anek,'Segoe UI',Roboto,sans-serif;font-weight:560}.tx.bo{font-weight:720}.iv{font:italic 500 1.08em 'Times New Roman',Cambria,Georgia,serif}
+.tx{fill:var(--c);font-family:Anek,'Segoe UI',Roboto,sans-serif;font-weight:560}.tx.bo{font-weight:720}.tx.lb{paint-order:stroke;stroke:#f6fbf8;stroke-width:4px;stroke-linejoin:round}.iv{font:italic 500 1.08em 'Times New Roman',Cambria,Georgia,serif}
 .bbk{fill:var(--sun);stroke:#17233f;stroke-width:1.6}.bb.s .bbk{fill:#a9c4ff}.bb.w .bbk{fill:#fff}
 .tap,.bb,.grab{cursor:pointer}.grab{cursor:grab}.held{cursor:grabbing}.hit{fill:transparent;stroke:none}
 .bd :focus{outline:none}.bd .tap:focus-visible,.bd .grab:focus-visible{outline:3px solid #2f63ff;outline-offset:2px}
