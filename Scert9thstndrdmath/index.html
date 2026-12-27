@@ -1581,6 +1581,291 @@ input[type="range"] {
   border: 1.5px solid var(--line);
 }
 
+/* =====================================================================
+   Interactive Draw / Plot / Drag-and-Drop & Motion Layer
+   ===================================================================== */
+.play-mode-bar {
+  display: inline-flex;
+  background: var(--bg-soft);
+  border: 2px solid var(--line-strong);
+  border-radius: 14px;
+  padding: 4px;
+  gap: 4px;
+  margin-bottom: 0.9rem;
+  flex-wrap: wrap;
+}
+.play-mode-btn {
+  border: none;
+  background: transparent;
+  padding: 0.48rem 0.95rem;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.18s ease, color 0.18s ease;
+}
+.play-mode-btn:hover { background: rgba(255,255,255,0.65); color: var(--ink); }
+.play-mode-btn.active {
+  background: var(--gold);
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--gold-deep);
+}
+
+.iplay-canvas-wrap {
+  width: 100%;
+  border: 2.5px solid var(--line-strong);
+  border-radius: 16px;
+  background: #FFFEFA;
+  overflow: hidden;
+  box-shadow: inset 0 2px 6px rgba(47, 32, 61, 0.06);
+  margin: 0.65rem 0;
+  touch-action: none;
+  animation: popIn 0.3s ease both;
+}
+.iplay-canvas-wrap svg,
+.iplay-canvas-wrap canvas {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  height: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.iplay-status {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.56rem 0.88rem;
+  border-radius: 12px;
+  background: var(--sky-soft);
+  border: 1.5px solid #96CBE8;
+  color: var(--sky-deep);
+  font-size: 0.86rem;
+  font-weight: 800;
+  margin: 0.45rem 0;
+  animation: fadeSlide 0.25s ease both;
+}
+
+.iplay-actions {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 0.55rem;
+}
+
+.why-box {
+  margin-top: 0.7rem;
+  padding: 0.8rem 1rem;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #F3EEFC 0%, #E7F7F0 100%);
+  border: 2px solid #B7D9C9;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--ink);
+  animation: popIn 0.32s cubic-bezier(0.34, 1.4, 0.5, 1) both;
+}
+.why-box strong { color: #165239; }
+
+/* Drag-and-Drop Answer Slot & Tactile Tiles */
+.dnd-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-top: 0.5rem;
+}
+.dnd-zone {
+  min-height: 58px;
+  border: 2.5px dashed var(--sky);
+  background: #F4FAFE;
+  border-radius: 15px;
+  padding: 0.6rem 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-weight: 800;
+  color: var(--sky-deep);
+  font-size: 0.9rem;
+  transition: transform 0.16s ease, background 0.18s ease, border-color 0.18s ease;
+}
+.dnd-zone.over {
+  background: var(--gold-soft);
+  border-color: var(--gold-deep);
+  border-style: solid;
+  transform: scale(1.02);
+  color: #5E3B00;
+}
+.dnd-zone.ok {
+  background: var(--mint-soft);
+  border-color: var(--mint);
+  border-style: solid;
+  color: var(--mint-deep);
+  animation: popBounce 0.35s ease;
+}
+.dnd-zone.bad {
+  background: var(--coral-soft);
+  border-color: var(--coral);
+  border-style: solid;
+  color: var(--coral-deep);
+  animation: wiggle 0.35s ease;
+}
+.dnd-bank {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+.dnd-tile {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.68rem 0.85rem;
+  border-radius: 14px;
+  border: 2px solid var(--line-strong);
+  background: var(--bg-elev);
+  box-shadow: 0 4px 0 rgba(47, 32, 61, 0.12);
+  font-weight: 800;
+  font-size: 0.9rem;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.dnd-tile:hover:not(.locked) {
+  transform: translateY(-2px);
+  border-color: var(--sky);
+  background: #F4FAFE;
+}
+.dnd-tile:active:not(.locked) {
+  cursor: grabbing;
+  transform: scale(0.98);
+}
+.dnd-tile.dragging {
+  position: fixed;
+  z-index: 250;
+  pointer-events: none;
+  opacity: 0.95;
+  transform: scale(1.05) rotate(-1.5deg);
+  box-shadow: 0 14px 28px rgba(47, 32, 61, 0.24);
+}
+.dnd-tile.used { opacity: 0.4; }
+.dnd-tile.correct {
+  background: var(--mint-soft);
+  border-color: var(--mint);
+  color: var(--mint-deep);
+}
+.dnd-tile.wrong {
+  background: var(--coral-soft);
+  border-color: var(--coral);
+  color: var(--coral-deep);
+}
+.dnd-tile.locked { cursor: default; }
+
+/* Animated CTA Banner inside Study & Hub */
+.draw-cta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  padding: 0.85rem 1.05rem;
+  border-radius: 16px;
+  background: linear-gradient(120deg, #FFF5D1 0%, #E0F5EA 55%, #DFF1FA 100%);
+  border: 2px solid #EBC35B;
+  margin-top: 0.75rem;
+  animation: fadeSlide 0.35s ease both;
+}
+.draw-cta-bar .cta-title { font-weight: 900; font-size: 0.95rem; color: var(--ink); }
+.draw-cta-bar .cta-sub { font-size: 0.8rem; color: var(--ink-soft); font-weight: 600; }
+
+/* Animated Hub & Floating Emblems */
+.ch-card {
+  animation: cardRise 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+}
+.ch-card:hover { transform: translateY(-4px) scale(1.01); box-shadow: var(--shadow-lg); }
+.ch-icon-wrap svg { animation: gentleFloat 4.2s ease-in-out infinite; }
+.progress-fill { transition: width 0.75s cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* Animated Worked Step Rail */
+.step-rail {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--bg-soft);
+  overflow: hidden;
+  margin-bottom: 0.75rem;
+}
+.step-rail-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--sky), var(--mint), var(--gold));
+  transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Vault Flip/Reveal Polish */
+.vault-card {
+  transition: transform 0.18s cubic-bezier(0.34, 1.4, 0.64, 1), box-shadow 0.18s ease, border-color 0.18s ease;
+  animation: cardRise 0.3s ease both;
+}
+.vault-card:hover { transform: translateY(-3px); border-color: var(--sky); box-shadow: var(--shadow-md); }
+.vault-card .vault-reveal-body {
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.vault-card.masked .vault-reveal-body {
+  filter: blur(5px);
+  user-select: none;
+  cursor: pointer;
+}
+
+/* Extra Hero Spark Badge */
+.interactive-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  background: #FFF7DE;
+  border: 1.5px solid var(--gold-deep);
+  font-size: 0.75rem;
+  font-weight: 900;
+  color: #6B4400;
+  margin-bottom: 0.55rem;
+  animation: pulseBadge 2.6s ease-in-out infinite;
+}
+
+/* Animations */
+@keyframes cardRise {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes popBounce {
+  0% { transform: scale(0.95); }
+  55% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+@keyframes gentleFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@keyframes pulseBadge {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+
+@media (max-width: 600px) {
+  .dnd-bank { grid-template-columns: 1fr; }
+  .play-mode-bar { width: 100%; }
+  .play-mode-btn { flex: 1; text-align: center; padding: 0.44rem 0.6rem; font-size: 0.8rem; }
+}
 
 </style>
 </head>
@@ -2401,6 +2686,109 @@ input[type="range"] {
     });
   }
 
+  /* ---------- Reusable Drag-and-Drop (and Tap-to-Snap) Answer Widget ---------- */
+  function renderDragDropAnswer(host, opts) {
+    const {
+      options,
+      ansIndex,
+      locked = false,
+      dropLabel = "✋ Drag the right answer tile here (or tap a tile)",
+      onPick,
+    } = opts;
+    const keys = ["A", "B", "C", "D"];
+    let done = locked;
+
+    host.innerHTML = `
+      <div class="dnd-wrap">
+        <div class="dnd-zone ${locked ? "ok" : ""}" role="region" aria-label="Answer drop zone">
+          ${locked
+            ? `<span>✓ ${options[ansIndex]}</span>`
+            : `<span>${esc(dropLabel)}</span>`}
+        </div>
+        <div class="dnd-bank">
+          ${options.map((opt, oi) => `
+            <div class="dnd-tile ${locked ? "locked" : ""} ${locked && oi === ansIndex ? "correct" : ""}"
+                 data-oi="${oi}" role="button" tabindex="${locked ? "-1" : "0"}" aria-label="Option ${keys[oi]}: ${esc(opt)}">
+              <span class="opt-key">${keys[oi]}</span>
+              <span>${opt}</span>
+            </div>`).join("")}
+        </div>
+      </div>`;
+
+    if (locked) return;
+    const zone = host.querySelector(".dnd-zone");
+    const tiles = Array.from(host.querySelectorAll(".dnd-tile"));
+
+    function commit(oi, tile) {
+      if (done) return;
+      const res = onPick(oi, tile, zone, tiles);
+      if (res && res.lock) {
+        done = true;
+        tiles.forEach(t => { t.classList.add("locked"); t.setAttribute("tabindex", "-1"); });
+      }
+    }
+
+    tiles.forEach(tile => {
+      const oi = Number(tile.dataset.oi);
+      let startX = 0, startY = 0, moved = false, dragging = false;
+
+      tile.addEventListener("keydown", e => {
+        if (done) return;
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); commit(oi, tile); }
+      });
+
+      tile.addEventListener("pointerdown", e => {
+        if (done || e.button > 0) return;
+        startX = e.clientX;
+        startY = e.clientY;
+        moved = false;
+        dragging = true;
+        const rect = tile.getBoundingClientRect();
+        const offX = e.clientX - rect.left;
+        const offY = e.clientY - rect.top;
+
+        function onMove(ev) {
+          if (!dragging) return;
+          const dx = ev.clientX - startX;
+          const dy = ev.clientY - startY;
+          if (!moved && Math.hypot(dx, dy) > 8) {
+            moved = true;
+            tile.classList.add("dragging");
+            tile.style.width = `${rect.width}px`;
+          }
+          if (moved) {
+            tile.style.left = `${ev.clientX - offX}px`;
+            tile.style.top = `${ev.clientY - offY}px`;
+            const zr = zone.getBoundingClientRect();
+            const inside = ev.clientX >= zr.left - 18 && ev.clientX <= zr.right + 18 && ev.clientY >= zr.top - 18 && ev.clientY <= zr.bottom + 18;
+            zone.classList.toggle("over", inside);
+          }
+        }
+
+        function onUp(ev) {
+          if (!dragging) return;
+          dragging = false;
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          window.removeEventListener("pointercancel", onUp);
+          tile.classList.remove("dragging");
+          tile.style.left = "";
+          tile.style.top = "";
+          tile.style.width = "";
+          const zr = zone.getBoundingClientRect();
+          const inside = ev.clientX >= zr.left - 18 && ev.clientX <= zr.right + 18 && ev.clientY >= zr.top - 18 && ev.clientY <= zr.bottom + 18;
+          zone.classList.remove("over");
+          if (!moved || inside) commit(oi, tile);
+        }
+
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointercancel", onUp);
+      });
+    });
+  }
+  MS.renderDragDropAnswer = renderDragDropAnswer;
+
   /* ---------- Top Header ---------- */
   function renderTopBar() {
     const t = getTotals();
@@ -2510,6 +2898,10 @@ input[type="range"] {
       clearInterval(MS.bossTimer);
       MS.bossTimer = null;
     }
+    if (MS.stepTimer) {
+      clearInterval(MS.stepTimer);
+      MS.stepTimer = null;
+    }
   }
 
   function navigate(next) {
@@ -2563,14 +2955,14 @@ input[type="range"] {
     const filter = MS.route.part || "all";
     const visible = MS.chapters.filter(c => filter === "all" || String(c.part) === String(filter));
 
-    const cards = visible.map(ch => {
+    const cards = visible.map((ch, cIdx) => {
       const doneL = ch.lessons.filter(l => MS.state.completedLessons[l.id]).length;
       const labOk = !!MS.state.labExplored[String(ch.id)];
       const stars = Number(MS.state.chapterStars[String(ch.id)] || 0);
       const pct = Math.round(((doneL + (labOk ? 1 : 0) + (stars > 0 ? 1 : 0)) / (ch.lessons.length + 2)) * 100);
       const tint = TINTS[ch.tint] || TINTS.sky;
       return `
-        <article class="ch-card">
+        <article class="ch-card" style="animation-delay:${Math.min(cIdx * 38, 460)}ms">
           <div class="ch-card-top" style="background:${tint}">
             <div class="ch-icon-wrap">${chapterIcon(ch.id)}</div>
             <div class="ch-meta">
@@ -2610,12 +3002,13 @@ input[type="range"] {
     main.innerHTML = `
       <section class="hero">
         <div>
+          <div class="interactive-pill">✋ Draw · Plot · Drag &amp; Drop · Live Labs · EN / മല Voice</div>
           <h1>${esc(ui("heroTitle"))}</h1>
-          <p>Master all <strong>15 chapters</strong> from Parts 1 &amp; 2 through hands-on mini-explorers, interactive Canvas/SVG labs, and 6-stage challenge games—100% offline in your browser.</p>
+          <p>Learn every concept by <strong>drawing lines, plotting points, dragging sliders, and snapping answers</strong> across all 15 chapters — with live step-by-step <em>Why</em> reveals and English/Malayalam voice coaching.</p>
           <div class="hero-actions">
-            <button class="btn btn-gold" id="hero-start">▶ Continue Ch 1</button>
-            <button class="btn btn-mint" id="hero-vault">📚 Reference Vault</button>
-            <button class="btn btn-sky" id="hero-boss">🏆 Grand Mastery Arena</button>
+            <button class="btn btn-gold" id="hero-draw">✋ Draw &amp; Plot Ch 13</button>
+            <button class="btn btn-mint" id="hero-start">▶ Continue Ch 1</button>
+            <button class="btn btn-sky" id="hero-boss">🏆 Interactive Arena</button>
           </div>
         </div>
         <div class="hero-summary">
@@ -2647,7 +3040,8 @@ input[type="range"] {
       const idx = Math.max(0, nextCh.lessons.findIndex(l => !MS.state.completedLessons[l.id]));
       navigate({ view: "chapter", chId: nextCh.id, tab: "study", lessonIdx: idx });
     };
-    main.querySelector("#hero-vault").onclick = () => { Sfx.click(); navigate({ view: "vault" }); };
+    const drawBtn = main.querySelector("#hero-draw");
+    if (drawBtn) drawBtn.onclick = () => { Sfx.click(); navigate({ view: "chapter", chId: 13, tab: "game" }); };
     main.querySelector("#hero-boss").onclick = () => { Sfx.click(); navigate({ view: "boss" }); };
 
     main.querySelectorAll("[data-part]").forEach(btn => {
@@ -2778,6 +3172,7 @@ input[type="range"] {
               ${audButtons(`${lesson.example.problem} ${lesson.example.steps.join(". ")} Answer: ${lesson.example.answer}`, `${mll?.title || lesson.title}. ഉദാഹരണം: ${lesson.example.problem}`)}
             </div>
             <div class="example-problem">${lesson.example.problem}</div>
+            <div class="step-rail" aria-hidden="true"><div class="step-rail-fill" id="step-rail-fill" style="width:${Math.round(100 / Math.max(1, lesson.example.steps.length))}%"></div></div>
             <div class="steps-list" id="ex-steps">
               ${lesson.example.steps.map((s, si) => `
                 <div class="step-row ${si > 0 ? "hidden-step" : ""}" data-step="${si}">
@@ -2788,12 +3183,23 @@ input[type="range"] {
             <div class="example-answer" id="ex-ans" style="display:none;">Answer: ${lesson.example.answer}</div>
             <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
               <button class="btn btn-sm btn-sky" id="btn-next-step">Reveal Next Step</button>
+              <button class="btn btn-sm btn-gold" id="btn-auto-steps">▶ Auto-Play Steps</button>
               <button class="btn btn-sm" id="btn-all-steps">Show All Steps</button>
+            </div>
+            <div class="draw-cta-bar">
+              <div>
+                <div class="cta-title">✋ Want to see HOW &amp; WHY hands-on?</div>
+                <div class="cta-sub">Draw, plot, drag, and build Chapter ${ch.id} live with voice feedback!</div>
+              </div>
+              <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+                <button class="btn btn-sm btn-mint" id="btn-cta-lab">🔬 Open Visual Lab</button>
+                <button class="btn btn-sm btn-gold" id="btn-cta-draw">✋ Draw &amp; Build Play</button>
+              </div>
             </div>
           </section>
 
           <section class="card">
-            <div class="block-label">5 · Concept Check ${isDone ? "· ✓ Completed" : "· +25 XP"}</div>
+            <div class="block-label">5 · Interactive Drag &amp; Drop Check ${isDone ? "· ✓ Completed" : "· +25 XP"}</div>
             <div id="checks-host"></div>
           </section>
 
@@ -2821,24 +3227,53 @@ input[type="range"] {
     let revealed = 1;
     const totalSteps = lesson.example.steps.length;
     const nextStepBtn = host.querySelector("#btn-next-step");
+    const autoStepsBtn = host.querySelector("#btn-auto-steps");
     const allStepsBtn = host.querySelector("#btn-all-steps");
+    const railFill = host.querySelector("#step-rail-fill");
     const ansBox = host.querySelector("#ex-ans");
+    function stopAuto() {
+      if (MS.stepTimer) { clearInterval(MS.stepTimer); MS.stepTimer = null; }
+      if (autoStepsBtn) autoStepsBtn.textContent = "▶ Auto-Play Steps";
+    }
     function updateSteps() {
       host.querySelectorAll("[data-step]").forEach(row => {
         row.classList.toggle("hidden-step", Number(row.dataset.step) >= revealed);
       });
+      if (railFill) railFill.style.width = `${Math.round((revealed / Math.max(1, totalSteps)) * 100)}%`;
       if (revealed >= totalSteps) {
         ansBox.style.display = "block";
         nextStepBtn.disabled = true;
+        stopAuto();
+      } else {
+        nextStepBtn.disabled = false;
       }
     }
     updateSteps();
     nextStepBtn.onclick = () => { Sfx.click(); revealed = Math.min(totalSteps, revealed + 1); updateSteps(); };
-    allStepsBtn.onclick = () => { Sfx.click(); revealed = totalSteps; updateSteps(); };
+    allStepsBtn.onclick = () => { Sfx.click(); stopAuto(); revealed = totalSteps; updateSteps(); };
+    autoStepsBtn.onclick = () => {
+      Sfx.click();
+      if (MS.stepTimer) { stopAuto(); return; }
+      if (revealed >= totalSteps) { revealed = 1; ansBox.style.display = "none"; updateSteps(); }
+      autoStepsBtn.textContent = "⏸ Pause Steps";
+      if (!MS.state.muted && window.Voice) window.Voice.speak(lesson.example.steps[revealed - 1].replace(/<[^>]+>/g, ""), "en");
+      MS.stepTimer = setInterval(() => {
+        if (revealed >= totalSteps) { stopAuto(); return; }
+        revealed++;
+        updateSteps();
+        Sfx.click();
+        if (!MS.state.muted && window.Voice && revealed <= totalSteps) {
+          window.Voice.speak(lesson.example.steps[revealed - 1].replace(/<[^>]+>/g, ""), "en");
+        }
+      }, 2400);
+    };
+    const ctaLab = host.querySelector("#btn-cta-lab");
+    if (ctaLab) ctaLab.onclick = () => { Sfx.click(); navigate({ view: "chapter", chId: ch.id, tab: "lab" }); };
+    const ctaDraw = host.querySelector("#btn-cta-draw");
+    if (ctaDraw) ctaDraw.onclick = () => { Sfx.click(); navigate({ view: "chapter", chId: ch.id, tab: "game" }); };
 
-    // Concept Checks
+    // Concept Checks — Tactile Drag-and-Drop (or Tap-to-Snap)
     const checksHost = host.querySelector("#checks-host");
-    const keys = ["A", "B", "C", "D"];
     lesson.checks.forEach((chk, ci) => {
       const ckId = `${lesson.id}:${ci}`;
       const savedOk = !!MS.state.checkAnswers[ckId];
@@ -2847,39 +3282,35 @@ input[type="range"] {
       box.innerHTML = `
         <div class="block-head-row" style="margin-bottom:0.45rem;">
           <div class="check-q" style="margin-bottom:0;">Q${ci + 1}. ${chk.q}</div>
-          ${audButtons(`${chk.q}. Options: ${chk.options.join(", ")}`, `${mll?.title || lesson.title}. ചോദ്യം ${ci + 1}: ${chk.q}`)}
+          ${audButtons(`${chk.q}. ${chk.explain}`, `${mll?.title || lesson.title}. ചോദ്യം ${ci + 1}: ${chk.q}`)}
         </div>
-        <div class="mcq-grid">
-          ${chk.options.map((opt, oi) => `
-            <button class="mcq-opt ${savedOk && oi === chk.ans ? "correct" : ""}" data-oi="${oi}" ${savedOk ? "disabled" : ""}>
-              <span class="opt-key">${keys[oi]}</span>
-              <span>${opt}</span>
-            </button>`).join("")}
-        </div>
+        <div class="dnd-slot-host"></div>
         <div class="feedback-banner ${savedOk ? "ok" : ""}" style="${savedOk ? "" : "display:none;"}">
-          ${savedOk ? `✓ ${chk.explain}` : ""}
+          ${savedOk ? `✓ <strong>Why:</strong> ${chk.explain}` : ""}
         </div>`;
       checksHost.appendChild(box);
+      const fb = box.querySelector(".feedback-banner");
 
-      box.querySelectorAll("[data-oi]").forEach(btn => {
-        btn.onclick = () => {
-          const picked = Number(btn.dataset.oi);
-          const fb = box.querySelector(".feedback-banner");
+      renderDragDropAnswer(box.querySelector(".dnd-slot-host"), {
+        options: chk.options,
+        ansIndex: chk.ans,
+        locked: savedOk,
+        dropLabel: "✋ Drag the answer tile here (or tap a tile)",
+        onPick(picked, tile, zone) {
           if (picked === chk.ans) {
             Sfx.correct();
-            btn.classList.add("correct");
-            box.querySelectorAll("[data-oi]").forEach(b => (b.disabled = true));
+            tile.classList.add("correct");
+            zone.className = "dnd-zone ok";
+            zone.innerHTML = `<span>✓ ${chk.options[chk.ans]}</span>`;
             fb.className = "feedback-banner ok";
             fb.style.display = "block";
-            fb.innerHTML = `✓ ${chk.explain}`;
+            fb.innerHTML = `✓ <strong>Why:</strong> ${chk.explain}`;
             MS.state.checkAnswers[ckId] = true;
-            // Check if all checks in this lesson passed
             const allPassed = lesson.checks.every((_, k) => MS.state.checkAnswers[`${lesson.id}:${k}`]);
             if (allPassed && !MS.state.completedLessons[lesson.id]) {
               MS.state.completedLessons[lesson.id] = true;
               addXp(25);
               celebrate(18);
-              // Update sidebar dot immediately
               const sideBtn = host.querySelector(`[data-li="${idx}"]`);
               if (sideBtn) {
                 sideBtn.classList.add("done");
@@ -2888,16 +3319,26 @@ input[type="range"] {
             } else {
               saveState();
             }
+            return { lock: true };
           } else {
             Sfx.wrong();
-            btn.classList.remove("wrong");
-            void btn.offsetWidth;
-            btn.classList.add("wrong");
+            tile.classList.remove("wrong");
+            void tile.offsetWidth;
+            tile.classList.add("wrong");
+            zone.className = "dnd-zone bad";
+            zone.innerHTML = `<span>↺ Not quite — try another tile!</span>`;
             fb.className = "feedback-banner bad";
             fb.style.display = "block";
-            fb.innerHTML = `Not quite — try again! Hint: re-read the Core Rule above.`;
+            fb.innerHTML = `Hint: re-read the Core Rule above and drag the matching tile in.`;
+            setTimeout(() => {
+              if (!zone.classList.contains("ok")) {
+                zone.className = "dnd-zone";
+                zone.innerHTML = `<span>✋ Drag the answer tile here (or tap a tile)</span>`;
+              }
+            }, 950);
+            return { lock: false };
           }
-        };
+        },
       });
     });
 
@@ -3059,33 +3500,45 @@ input[type="range"] {
     if (typeof cleanup === "function") MS.activeLabCleanup = cleanup;
   }
 
-  /* ---------- Tab 3: 6-Stage Chapter Game Arena ---------- */
+  /* ---------- Tab 3: Interactive Draw / Plot / Drag / Build Arena ---------- */
   function renderGameTab(host, ch) {
     const stages = ch.stages || [];
     const chBest = MS.state.highScores[String(ch.id)] || 0;
     const chStars = MS.state.chapterStars[String(ch.id)] || 0;
+    const hasInteractive = !!(window.INTERACTIVE_PLAY && typeof window.INTERACTIVE_PLAY[ch.id] === "function");
+    let playMode = hasInteractive ? "interactive" : "quiz";
 
     function showLauncher() {
       host.innerHTML = `
         <section class="card">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.65rem;">
             <div>
-              <h2>6-Stage Challenge Arena</h2>
-              <p style="color:var(--ink-soft);margin-top:0.25rem;">Progress from foundational recall (Stage 1) to multi-step synthesis (Stage 6). 3 Hearts · Streak Multiplier ×1–×4 · Fresh randomized problems every run!</p>
+              <h2>${playMode === "interactive" ? "✋ Draw, Plot & Build Arena" : "⚡ Quick Drag-and-Drop Drill"}</h2>
+              <p style="color:var(--ink-soft);margin-top:0.25rem;">
+                ${playMode === "interactive"
+                  ? "Solve by plotting points, dragging handles, resizing shapes, and balancing models — see <strong>HOW &amp; WHY</strong> step by step with EN/ML voice!"
+                  : "Speed drill across 6 stages where you drag answer tiles into the slot. 3 Hearts · Streak Multiplier ×1–×4."}
+              </p>
             </div>
             <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
               ${renderStars(chStars)}
               <span class="stat-pill xp">Best: ${chBest} pts</span>
-              <button class="btn btn-gold" id="btn-full-run">▶ Full 6-Stage Run</button>
+              <button class="btn btn-gold" id="btn-full-run">${playMode === "interactive" ? "✋ Play All 6 Stages" : "▶ Full 6-Stage Drill"}</button>
             </div>
           </div>
+
+          ${hasInteractive ? `
+          <div class="play-mode-bar" role="tablist" aria-label="Game play mode">
+            <button class="play-mode-btn ${playMode === "interactive" ? "active" : ""}" data-mode="interactive">✋ Draw, Plot &amp; Build (Recommended)</button>
+            <button class="play-mode-btn ${playMode === "quiz" ? "active" : ""}" data-mode="quiz">⚡ Quick Drag-Drop Drill</button>
+          </div>` : ""}
 
           <div class="stage-grid">
             ${stages.map((st, si) => {
               const sStar = MS.state.stageStars[`${ch.id}-${si + 1}`] || 0;
               return `<button class="stage-card" data-stage="${si + 1}">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
-                  <span class="st-num">Stage ${si + 1}</span>
+                  <span class="st-num">${playMode === "interactive" ? "✋ Stage" : "Stage"} ${si + 1}</span>
                   ${renderStars(sStar)}
                 </div>
                 <span class="st-title">${esc(st.title)}</span>
@@ -3095,40 +3548,211 @@ input[type="range"] {
           </div>
         </section>
       `;
+      host.querySelectorAll("[data-mode]").forEach(btn => {
+        btn.onclick = () => {
+          Sfx.click();
+          playMode = btn.dataset.mode;
+          showLauncher();
+        };
+      });
       host.querySelector("#btn-full-run").onclick = () => {
         Sfx.click();
-        startRun(null);
+        if (playMode === "interactive") startInteractiveRun(null);
+        else startRun(null);
       };
       host.querySelectorAll("[data-stage]").forEach(btn => {
         btn.onclick = () => {
           Sfx.click();
-          startRun(Number(btn.dataset.stage));
+          const stNum = Number(btn.dataset.stage);
+          if (playMode === "interactive") startInteractiveRun(stNum);
+          else startRun(stNum);
         };
       });
     }
 
-    function startRun(singleStage) {
-      const questions = [];
-      if (singleStage) {
-        for (let i = 0; i < 5; i++) {
-          questions.push(ch.genQuestion(singleStage));
-        }
-      } else {
-        for (let s = 1; s <= 6; s++) {
-          questions.push(ch.genQuestion(s));
-        }
-      }
+    function startInteractiveRun(singleStage) {
+      const stageList = singleStage ? [singleStage, singleStage, singleStage] : [1, 2, 3, 4, 5, 6];
       const sess = {
-        questions,
+        total: stageList.length,
         i: 0,
         hearts: 3,
         score: 0,
         streak: 0,
         correct: 0,
-        hintShown: false,
-        answered: false,
         bySub: {},
         singleStage,
+      };
+
+      function drawStage() {
+        if (sess.i >= sess.total || sess.hearts <= 0) {
+          finishRun({
+            questions: stageList,
+            correct: sess.correct,
+            hearts: sess.hearts,
+            score: sess.score,
+            bySub: sess.bySub,
+            singleStage: sess.singleStage,
+            wasInteractive: true,
+          });
+          return;
+        }
+        const stNum = stageList[sess.i];
+        const chObj = window.INTERACTIVE_PLAY[ch.id](stNum);
+        const mult = Math.min(4, 1 + Math.floor(sess.streak / 2));
+        let settled = false;
+        let hintShown = false;
+        let revealFn = () => {};
+
+        host.innerHTML = `
+          <div class="game-hud">
+            <div class="hud-group">
+              <button class="btn btn-sm" id="g-quit">✕ Exit</button>
+              <span class="stat-pill">✋ Round ${sess.i + 1}/${sess.total} · Stage ${stNum}</span>
+            </div>
+            <div class="hud-group">
+              <span class="hearts" id="g-hearts" aria-label="${sess.hearts} hearts remaining">${"❤️".repeat(sess.hearts)}${"🤍".repeat(Math.max(0, 3 - sess.hearts))}</span>
+              <span class="streak-badge" id="g-streak">Streak ${sess.streak} · ×${mult}</span>
+              <span class="stat-pill xp num" id="g-score">${sess.score} pts</span>
+            </div>
+          </div>
+
+          <section class="question-card">
+            <div class="block-head-row">
+              <div class="block-label">✋ Hands-On · Stage ${stNum} · ${esc(chObj.subtopic || "")}</div>
+              ${audButtons(
+                `${chObj.prompt.replace(/<[^>]+>/g, "")}. Hint: ${chObj.hint}`,
+                `${chObj.mlPrompt || chObj.prompt.replace(/<[^>]+>/g, "")}`
+              )}
+            </div>
+            <div class="q-stem">${chObj.prompt}</div>
+            ${lang() === "ml" && chObj.mlPrompt ? `<div class="ml-summary-box" style="margin-top:0;margin-bottom:0.65rem;">${esc(chObj.mlPrompt)}</div>` : ""}
+
+            <div id="iplay-mount"></div>
+
+            <div style="display:flex;gap:0.55rem;align-items:center;margin-top:0.85rem;flex-wrap:wrap;">
+              <button class="btn btn-sm btn-gold" id="g-hint">💡 Hint</button>
+              <button class="btn btn-sm" id="g-why">🔍 Show Why / How</button>
+              <button class="btn btn-sm btn-sky" id="g-next" style="display:none;">Next Stage →</button>
+            </div>
+            <div id="g-hint-box" class="hint-box" style="display:none;"></div>
+            <div id="g-fb" style="display:none;"></div>
+            <div id="g-why-box" class="why-box" style="display:none;"></div>
+          </section>
+        `;
+
+        wireAudio(host);
+        if (MS.state.autoRead && window.Voice && !MS.state.muted) {
+          const spoken = lang() === "ml" ? (chObj.mlPrompt || chObj.prompt.replace(/<[^>]+>/g, "")) : chObj.prompt.replace(/<[^>]+>/g, "");
+          window.Voice.speak(spoken, lang());
+        }
+
+        const fb = host.querySelector("#g-fb");
+        const whyBox = host.querySelector("#g-why-box");
+        const nextBtn = host.querySelector("#g-next");
+
+        function updateHud() {
+          const liveMult = Math.min(4, 1 + Math.floor(sess.streak / 2));
+          const hEl = host.querySelector("#g-hearts");
+          const sEl = host.querySelector("#g-streak");
+          const pEl = host.querySelector("#g-score");
+          if (hEl) {
+            hEl.textContent = `${"❤️".repeat(sess.hearts)}${"🤍".repeat(Math.max(0, 3 - sess.hearts))}`;
+            hEl.setAttribute("aria-label", `${sess.hearts} hearts remaining`);
+          }
+          if (sEl) sEl.textContent = `Streak ${sess.streak} · ×${liveMult}`;
+          if (pEl) pEl.textContent = `${sess.score} pts`;
+        }
+
+        function showWhyBanner() {
+          whyBox.innerHTML = `<div class="block-head-row" style="margin-bottom:0.25rem;">
+              <strong>🔍 How &amp; Why This Answer Works</strong>
+              ${audButtons(chObj.why.replace(/<[^>]+>/g, ""), `${chObj.mlPrompt || ""} ${chObj.why.replace(/<[^>]+>/g, "")}`)}
+            </div><div>${chObj.why}</div>`;
+          whyBox.style.display = "block";
+          wireAudio(whyBox);
+          nextBtn.style.display = "inline-flex";
+          nextBtn.textContent = sess.i + 1 >= sess.total || sess.hearts <= 0 ? "See Results →" : "Next Stage →";
+          whyBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+
+        const subKey = chObj.subtopic || `Stage ${stNum}`;
+        if (!sess.bySub[subKey]) sess.bySub[subKey] = { right: 0, total: 0 };
+
+        host.querySelector("#g-quit").onclick = () => { Sfx.click(); showLauncher(); };
+        host.querySelector("#g-hint").onclick = () => {
+          Sfx.click();
+          hintShown = true;
+          const hb = host.querySelector("#g-hint-box");
+          hb.style.display = "block";
+          hb.innerHTML = `<div class="block-head-row" style="margin-bottom:0;"><span>💡 ${chObj.hint}</span>${audButtons(chObj.hint, chObj.mlPrompt || chObj.hint)}</div>`;
+          wireAudio(hb);
+        };
+        host.querySelector("#g-why").onclick = () => {
+          Sfx.click();
+          if (!settled) {
+            settled = true;
+            sess.bySub[subKey].total++;
+          }
+          try { revealFn(); } catch (_) {}
+          showWhyBanner();
+        };
+        nextBtn.onclick = () => { Sfx.click(); sess.i++; drawStage(); };
+
+        chObj.mount(host.querySelector("#iplay-mount"), {
+          onReveal(fn) {
+            if (typeof fn === "function") revealFn = fn;
+          },
+          onSolved(msg) {
+            if (settled) return;
+            settled = true;
+            sess.bySub[subKey].total++;
+            sess.bySub[subKey].right++;
+            sess.correct++;
+            sess.streak++;
+            if (sess.streak > MS.state.bestStreak) MS.state.bestStreak = sess.streak;
+            const newMult = Math.min(4, 1 + Math.floor(sess.streak / 2));
+            const pts = (hintShown ? 85 : 120) * newMult;
+            sess.score += pts;
+            updateHud();
+            if (sess.streak >= 3) Sfx.streak(); else Sfx.correct();
+            celebrate(14);
+            fb.className = "feedback-banner ok";
+            fb.style.display = "block";
+            fb.innerHTML = `✓ ${esc(msg)} <strong>+${pts} pts</strong> (×${newMult})`;
+            showWhyBanner();
+          },
+          onWrong(msg) {
+            if (settled) return;
+            sess.streak = 0;
+            sess.hearts = Math.max(0, sess.hearts - 1);
+            updateHud();
+            Sfx.wrong();
+            fb.className = "feedback-banner bad";
+            fb.style.display = "block";
+            fb.innerHTML = `✕ ${esc(msg)}`;
+            if (sess.hearts <= 0) {
+              settled = true;
+              sess.bySub[subKey].total++;
+              try { revealFn(); } catch (_) {}
+              showWhyBanner();
+            }
+          },
+        });
+      }
+
+      drawStage();
+    }
+
+    function startRun(singleStage) {
+      const questions = [];
+      if (singleStage) {
+        for (let i = 0; i < 5; i++) questions.push(ch.genQuestion(singleStage));
+      } else {
+        for (let s = 1; s <= 6; s++) questions.push(ch.genQuestion(s));
+      }
+      const sess = {
+        questions, i: 0, hearts: 3, score: 0, streak: 0, correct: 0,
+        hintShown: false, answered: false, bySub: {}, singleStage,
       };
 
       function drawQ() {
@@ -3138,7 +3762,6 @@ input[type="range"] {
         }
         const q = sess.questions[sess.i];
         const mult = Math.min(4, 1 + Math.floor(sess.streak / 2));
-        const keys = ["A", "B", "C", "D"];
         sess.hintShown = false;
         sess.answered = false;
 
@@ -3162,13 +3785,7 @@ input[type="range"] {
             </div>
             <div class="q-stem">${q.stem}</div>
             ${q.visual ? `<div class="q-visual">${q.visual}</div>` : ""}
-            <div class="mcq-grid">
-              ${q.options.map((opt, oi) => `
-                <button class="mcq-opt" data-oi="${oi}">
-                  <span class="opt-key">${keys[oi]}</span>
-                  <span>${opt}</span>
-                </button>`).join("")}
-            </div>
+            <div id="g-dnd-host"></div>
             <div style="display:flex;gap:0.55rem;align-items:center;margin-top:0.85rem;flex-wrap:wrap;">
               <button class="btn btn-sm btn-gold" id="g-hint">💡 Hint</button>
               <button class="btn btn-sm btn-sky" id="g-next" style="display:none;">Next →</button>
@@ -3179,9 +3796,6 @@ input[type="range"] {
         `;
 
         wireAudio(host);
-        if (MS.state.autoRead && window.Voice && !MS.state.muted) {
-          window.Voice.speak(lang() === "ml" ? `${mlCh(ch.id)?.title || ch.title}. ${q.stem}` : `${q.stem}`, lang());
-        }
         host.querySelector("#g-quit").onclick = () => { Sfx.click(); showLauncher(); };
         host.querySelector("#g-hint").onclick = () => {
           Sfx.click();
@@ -3192,18 +3806,19 @@ input[type="range"] {
         };
         const nextBtn = host.querySelector("#g-next");
         nextBtn.onclick = () => { Sfx.click(); sess.i++; drawQ(); };
+        const fb = host.querySelector("#g-fb");
 
-        host.querySelectorAll("[data-oi]").forEach(btn => {
-          btn.onclick = () => {
-            if (sess.answered) return;
+        renderDragDropAnswer(host.querySelector("#g-dnd-host"), {
+          options: q.options,
+          ansIndex: q.ans,
+          dropLabel: "✋ Drag the right answer tile here (or tap a tile)",
+          onPick(picked, tile, zone, tiles) {
+            if (sess.answered) return { lock: true };
             sess.answered = true;
-            const picked = Number(btn.dataset.oi);
             const subKey = q.subtopic || `Stage ${q.stage}`;
             if (!sess.bySub[subKey]) sess.bySub[subKey] = { right: 0, total: 0 };
             sess.bySub[subKey].total++;
 
-            const fb = host.querySelector("#g-fb");
-            host.querySelectorAll("[data-oi]").forEach(b => (b.disabled = true));
             if (picked === q.ans) {
               sess.correct++;
               sess.streak++;
@@ -3212,34 +3827,33 @@ input[type="range"] {
               const newMult = Math.min(4, 1 + Math.floor(sess.streak / 2));
               const pts = (sess.hintShown ? 75 : 100) * newMult;
               sess.score += pts;
-              btn.classList.add("correct");
+              tile.classList.add("correct");
+              zone.className = "dnd-zone ok";
+              zone.innerHTML = `<span>✓ ${q.options[q.ans]}</span>`;
               if (sess.streak >= 3) Sfx.streak(); else Sfx.correct();
               fb.className = "feedback-banner ok";
               fb.innerHTML = `✓ Correct! <strong>+${pts} pts</strong> (×${newMult})<br><span style="font-weight:500;">${q.solution}</span>`;
             } else {
               sess.streak = 0;
-              sess.hearts--;
-              btn.classList.add("wrong");
-              host.querySelector(`[data-oi="${q.ans}"]`)?.classList.add("correct");
+              sess.hearts = Math.max(0, sess.hearts - 1);
+              tile.classList.add("wrong");
+              tiles[q.ans]?.classList.add("correct");
+              zone.className = "dnd-zone bad";
+              zone.innerHTML = `<span>✕ Answer: ${q.options[q.ans]}</span>`;
               Sfx.wrong();
               fb.className = "feedback-banner bad";
               fb.innerHTML = `✕ Not quite.<br><span style="font-weight:500;">${q.solution}</span>`;
             }
             const liveMult = Math.min(4, 1 + Math.floor(sess.streak / 2));
-            const hEl = host.querySelector("#g-hearts");
-            const sEl = host.querySelector("#g-streak");
-            const pEl = host.querySelector("#g-score");
-            if (hEl) {
-              hEl.textContent = `${"❤️".repeat(sess.hearts)}${"🤍".repeat(Math.max(0, 3 - sess.hearts))}`;
-              hEl.setAttribute("aria-label", `${sess.hearts} hearts remaining`);
-            }
-            if (sEl) sEl.textContent = `Streak ${sess.streak} · ×${liveMult}`;
-            if (pEl) pEl.textContent = `${sess.score} pts`;
+            host.querySelector("#g-hearts").textContent = `${"❤️".repeat(sess.hearts)}${"🤍".repeat(Math.max(0, 3 - sess.hearts))}`;
+            host.querySelector("#g-streak").textContent = `Streak ${sess.streak} · ×${liveMult}`;
+            host.querySelector("#g-score").textContent = `${sess.score} pts`;
             fb.style.display = "block";
             nextBtn.style.display = "inline-flex";
             nextBtn.textContent = sess.i + 1 >= sess.questions.length || sess.hearts <= 0 ? "See Results →" : "Next Question →";
             fb.scrollIntoView({ behavior: "smooth", block: "nearest" });
-          };
+            return { lock: true };
+          },
         });
       }
 
@@ -3259,14 +3873,14 @@ input[type="range"] {
         MS.state.chapterStars[chKey] = Math.max(MS.state.chapterStars[chKey] || 0, stars);
       }
       MS.state.highScores[chKey] = Math.max(MS.state.highScores[chKey] || 0, sess.score);
-      const earnedXp = Math.max(15, Math.round(sess.score / 10));
+      const earnedXp = Math.max(20, Math.round(sess.score / 10));
       addXp(earnedXp);
       if (stars >= 2) { celebrate(32); Sfx.levelUp(); }
       const tabBadge = document.querySelector('.tab-btn[data-tab="game"] .tab-badge');
       if (tabBadge) tabBadge.textContent = `${MS.state.chapterStars[chKey] || 0}/3 ★`;
 
       const bdRows = Object.entries(sess.bySub).map(([name, st]) => {
-        const sp = Math.round((st.right / st.total) * 100);
+        const sp = st.total ? Math.round((st.right / st.total) * 100) : 0;
         return `<div class="bd-row">
           <strong>${esc(name)}</strong>
           <span>${st.right}/${st.total} (${sp}%)</span>
@@ -3277,8 +3891,8 @@ input[type="range"] {
       host.innerHTML = `
         <div class="result-hero">
           <div style="font-size:2.4rem;margin-bottom:0.3rem;">${renderStars(stars)}</div>
-          <h2>${sess.hearts === 0 ? "Out of Hearts — Good Try!" : stars === 3 ? "Chapter Arena Mastered!" : "Run Complete!"}</h2>
-          <p style="color:var(--ink-soft);margin-top:0.3rem;">${sess.correct}/${total} correct (${pct}%) · Score: <strong class="num">${sess.score}</strong> pts · <strong>+${earnedXp} XP</strong></p>
+          <h2>${sess.hearts === 0 ? "Out of Hearts — Good Try!" : stars === 3 ? "Hands-On Mastery!" : "Run Complete!"}</h2>
+          <p style="color:var(--ink-soft);margin-top:0.3rem;">${sess.correct}/${total} solved (${pct}%) · Score: <strong class="num">${sess.score}</strong> pts · <strong>+${earnedXp} XP</strong></p>
           <div style="display:flex;gap:0.6rem;justify-content:center;flex-wrap:wrap;margin-top:0.9rem;">
             <button class="btn btn-gold" id="res-again">↻ Play Again</button>
             <button class="btn btn-sky" id="res-menu">All 6 Stages</button>
@@ -3291,7 +3905,11 @@ input[type="range"] {
         </section>
       `;
 
-      host.querySelector("#res-again").onclick = () => { Sfx.click(); startRun(sess.singleStage); };
+      host.querySelector("#res-again").onclick = () => {
+        Sfx.click();
+        if (sess.wasInteractive) startInteractiveRun(sess.singleStage);
+        else startRun(sess.singleStage);
+      };
       host.querySelector("#res-menu").onclick = () => { Sfx.click(); showLauncher(); };
       host.querySelector("#res-hub").onclick = () => { Sfx.click(); navigate({ view: "hub" }); };
       host.querySelectorAll("[data-revisit]").forEach(btn => {
@@ -3328,9 +3946,10 @@ input[type="range"] {
       <div class="vault-toolbar">
         <input class="vault-input" id="v-search" type="search" placeholder="Search formula, theorem, keyword (e.g. Pythagoras, Heron, π, centroid, slope)…">
         <select class="vault-select" id="v-ch">
-          <option value="all">All 15 Chapters</option>
+          <option value="all">All ${MS.chapters.length} Chapters</option>
           ${MS.chapters.map(c => `<option value="${c.id}">Ch ${c.id}: ${esc(c.title)}</option>`).join("")}
         </select>
+        <button class="btn btn-sm btn-gold" id="v-quiz-toggle">🙈 Self-Test Mode: Off</button>
       </div>
       <div id="v-count" style="font-size:0.84rem;color:var(--ink-muted);font-weight:700;margin-bottom:0.75rem;"></div>
       <div class="vault-grid" id="v-grid"></div>
@@ -3340,6 +3959,17 @@ input[type="range"] {
     const chEl = main.querySelector("#v-ch");
     const countEl = main.querySelector("#v-count");
     const grid = main.querySelector("#v-grid");
+    const maskBtn = main.querySelector("#v-quiz-toggle");
+    let quizMask = false;
+
+    maskBtn.onclick = () => {
+      Sfx.click();
+      quizMask = !quizMask;
+      maskBtn.textContent = quizMask ? "👁 Reveal Mode: Tap Cards" : "🙈 Self-Test Mode: Off";
+      maskBtn.classList.toggle("btn-mint", quizMask);
+      maskBtn.classList.toggle("btn-gold", !quizMask);
+      draw();
+    };
 
     function draw() {
       const q = searchEl.value.trim().toLowerCase();
@@ -3349,24 +3979,38 @@ input[type="range"] {
         if (!q) return true;
         return (`${e.title} ${e.formula} ${e.note} ${e.chTitle}`).toLowerCase().includes(q);
       });
-      countEl.textContent = `Showing ${filtered.length} of ${entries.length} reference cards`;
-      grid.innerHTML = filtered.map(e => `
-        <article class="vault-card">
+      countEl.textContent = `Showing ${filtered.length} of ${entries.length} reference cards${quizMask ? " · Tap any blurred card to reveal!" : ""}`;
+      grid.innerHTML = filtered.map((e, i) => `
+        <article class="vault-card ${quizMask ? "masked" : ""}" style="animation-delay:${Math.min(i * 20, 300)}ms">
           <div class="block-head-row" style="margin-bottom:0;">
             <div class="ch-num">Part ${e.part} · Ch ${e.chId} · ${esc(lang() === "ml" && mlCh(e.chId) ? mlCh(e.chId).title : e.chTitle)}</div>
             ${audButtons(`${e.title}. Formula: ${e.formula}. ${e.note}`, `${mlCh(e.chId)?.title || e.chTitle}. ${e.title}. ${e.formula}`)}
           </div>
           <h3 style="font-size:1.02rem;">${esc(e.title)}</h3>
-          <div class="vault-formula">${e.formula}</div>
-          <p style="font-size:0.84rem;color:var(--ink-soft);flex:1;">${e.note}</p>
-          <button class="btn btn-sm btn-sky" data-jump="${e.chId}:${e.lessonIdx ?? 0}">Jump to Lesson →</button>
+          <div class="vault-reveal-body" title="${quizMask ? "Tap to reveal formula" : ""}">
+            <div class="vault-formula">${e.formula}</div>
+            <p style="font-size:0.84rem;color:var(--ink-soft);margin-top:0.35rem;">${e.note}</p>
+          </div>
+          <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:auto;">
+            <button class="btn btn-sm btn-sky" data-jump="${e.chId}:${e.lessonIdx ?? 0}">Jump to Lesson →</button>
+            <button class="btn btn-sm btn-gold" data-play="${e.chId}">✋ Draw It</button>
+          </div>
         </article>`).join("");
       wireAudio(grid);
+      grid.querySelectorAll(".vault-card.masked .vault-reveal-body").forEach(el => {
+        el.onclick = () => { Sfx.click(); el.parentElement.classList.toggle("masked"); };
+      });
       grid.querySelectorAll("[data-jump]").forEach(btn => {
         btn.onclick = () => {
           Sfx.click();
           const [cid, li] = btn.dataset.jump.split(":").map(Number);
           navigate({ view: "chapter", chId: cid, tab: "study", lessonIdx: li });
+        };
+      });
+      grid.querySelectorAll("[data-play]").forEach(btn => {
+        btn.onclick = () => {
+          Sfx.click();
+          navigate({ view: "chapter", chId: Number(btn.dataset.play), tab: "game" });
         };
       });
     }
@@ -3377,9 +4021,10 @@ input[type="range"] {
     draw();
   }
 
-  /* ---------- View 4: Final Grand Mastery Arena ---------- */
+  /* ---------- View 4: Final Grand Mastery Arena (Interactive First!) ---------- */
   function renderBossArena(main) {
-    const TOTAL_TIME = 20 * 60; // 20 min for 30 questions (2 per chapter)
+    const TOTAL_TIME = 20 * 60;
+    const hasInteractive = !!(window.INTERACTIVE_PLAY && MS.chapters.every(c => typeof window.INTERACTIVE_PLAY[c.id] === "function"));
 
     function showIntro() {
       const best = MS.state.bossBest;
@@ -3387,24 +4032,122 @@ input[type="range"] {
         <div style="margin-bottom:0.6rem;"><button class="btn btn-sm btn-ghost" id="b-back">← Back to Chapter Hub</button></div>
         <section class="hero">
           <div>
+            <div class="interactive-pill">✋ Hands-On Draw, Plot &amp; Drag Gauntlet</div>
             <h1>🏆 Grand Mastery Arena</h1>
-            <p>The timed, balanced boss gauntlet pulling <strong>2 randomized questions from every chapter</strong> (30 questions total, 20:00 timer). Earn your Mastery Grade (<span class="math">A+</span> to <span class="math">C</span>) and get a chapter-by-chapter accuracy chart.</p>
+            <p>Conquer every chapter by <strong>drawing, plotting, dragging, and snapping answers</strong> — with live step-by-step <em>Why</em> reveals, per-chapter mastery bars, and English/Malayalam voice coaching.</p>
             <div class="hero-actions">
-              <button class="btn btn-gold" id="b-start">▶ Start 30-Question Gauntlet</button>
-              <button class="btn btn-sky" id="b-quick">⚡ Quick 15-Question Run (1/ch)</button>
+              ${hasInteractive ? `<button class="btn btn-gold" id="b-iplay">✋ Hands-On Interactive Run (${MS.chapters.length} ch)</button>` : ""}
+              <button class="btn btn-mint" id="b-start">⚡ Timed Drag-Drop Gauntlet (${MS.chapters.length * 2} Q)</button>
+              <button class="btn btn-sky" id="b-quick">Quick Run (1/ch)</button>
             </div>
           </div>
           <div class="hero-summary">
             <div class="hs-box"><strong>${best ? best.grade : "—"}</strong><span>Best Grade</span></div>
             <div class="hs-box"><strong class="num">${best ? `${best.pct}%` : "—"}</strong><span>Best Accuracy</span></div>
             <div class="hs-box"><strong class="num">${MS.chapters.length}</strong><span>Chapters Covered</span></div>
-            <div class="hs-box"><strong>20:00</strong><span>Full Timer</span></div>
+            <div class="hs-box"><strong>20:00</strong><span>Timed Mode</span></div>
           </div>
         </section>
       `;
       main.querySelector("#b-back").onclick = () => { Sfx.click(); navigate({ view: "hub" }); };
+      const iplayBtn = main.querySelector("#b-iplay");
+      if (iplayBtn) iplayBtn.onclick = () => { Sfx.click(); runInteractiveBoss(); };
       main.querySelector("#b-start").onclick = () => { Sfx.click(); runBoss(2, TOTAL_TIME); };
       main.querySelector("#b-quick").onclick = () => { Sfx.click(); runBoss(1, 10 * 60); };
+    }
+
+    function runInteractiveBoss() {
+      cleanupLabAndTimers();
+      const pool = shuffle(MS.chapters.slice());
+      const sess = { pool, i: 0, right: 0, score: 0, streak: 0, byCh: {} };
+      MS.chapters.forEach(c => { sess.byCh[c.id] = { title: c.title, right: 0, total: 0 }; });
+
+      function drawStep() {
+        if (sess.i >= pool.length) { finishBoss(sess); return; }
+        const ch = pool[sess.i];
+        const stageNum = randInt(2, 6);
+        const chObj = window.INTERACTIVE_PLAY[ch.id](stageNum);
+        let settled = false, revealFn = () => {};
+
+        main.innerHTML = `
+          <div class="game-hud">
+            <div class="hud-group">
+              <button class="btn btn-sm" id="bq-exit">✕ Exit Arena</button>
+              <span class="stat-pill">✋ Challenge ${sess.i + 1}/${pool.length}</span>
+              <span class="stat-pill">Ch ${ch.id}: ${esc(ch.title)}</span>
+            </div>
+            <div class="hud-group">
+              <span class="streak-badge" id="bq-streak">Streak ${sess.streak}</span>
+              <span class="stat-pill xp num" id="bq-score">${sess.score} pts</span>
+            </div>
+          </div>
+          <section class="question-card">
+            <div class="block-head-row">
+              <div class="block-label">Chapter ${ch.id} · ${esc(chObj.subtopic || "Hands-On")}</div>
+              ${audButtons(chObj.prompt.replace(/<[^>]+>/g, ""), chObj.mlPrompt || chObj.prompt.replace(/<[^>]+>/g, ""))}
+            </div>
+            <div class="q-stem">${chObj.prompt}</div>
+            <div id="bi-mount"></div>
+            <div style="display:flex;gap:0.55rem;margin-top:0.85rem;flex-wrap:wrap;">
+              <button class="btn btn-sm btn-gold" id="bq-hint">💡 Hint</button>
+              <button class="btn btn-sm" id="bq-why">🔍 Show Why / How</button>
+              <button class="btn btn-sm btn-sky" id="bq-next" style="display:none;">Next Chapter →</button>
+            </div>
+            <div id="bq-hint-box" class="hint-box" style="display:none;"></div>
+            <div id="bq-fb" style="display:none;"></div>
+            <div id="bq-why-box" class="why-box" style="display:none;"></div>
+          </section>
+        `;
+        wireAudio(main);
+        const fb = main.querySelector("#bq-fb");
+        const whyBox = main.querySelector("#bq-why-box");
+        const nxt = main.querySelector("#bq-next");
+        const showWhy = () => {
+          whyBox.innerHTML = `<strong>🔍 Why:</strong> ${chObj.why}`;
+          whyBox.style.display = "block";
+          nxt.style.display = "inline-flex";
+          nxt.textContent = sess.i + 1 >= pool.length ? "Finish Arena →" : "Next Chapter →";
+        };
+        main.querySelector("#bq-exit").onclick = () => { Sfx.click(); showIntro(); };
+        main.querySelector("#bq-hint").onclick = () => {
+          Sfx.click();
+          const hb = main.querySelector("#bq-hint-box");
+          hb.style.display = "block"; hb.innerHTML = `💡 ${chObj.hint}`;
+        };
+        main.querySelector("#bq-why").onclick = () => {
+          Sfx.click();
+          if (!settled) { settled = true; sess.byCh[ch.id].total++; }
+          try { revealFn(); } catch (_) {}
+          showWhy();
+        };
+        nxt.onclick = () => { Sfx.click(); sess.i++; drawStep(); };
+
+        chObj.mount(main.querySelector("#bi-mount"), {
+          onReveal(fn) { if (typeof fn === "function") revealFn = fn; },
+          onSolved(msg) {
+            if (settled) return;
+            settled = true;
+            sess.byCh[ch.id].total++; sess.byCh[ch.id].right++;
+            sess.right++; sess.streak++;
+            sess.score += 140 * Math.min(4, 1 + Math.floor(sess.streak / 2));
+            main.querySelector("#bq-streak").textContent = `Streak ${sess.streak}`;
+            main.querySelector("#bq-score").textContent = `${sess.score} pts`;
+            Sfx.correct(); celebrate(16);
+            fb.className = "feedback-banner ok"; fb.style.display = "block";
+            fb.innerHTML = `✓ ${esc(msg)}`;
+            showWhy();
+          },
+          onWrong(msg) {
+            if (settled) return;
+            sess.streak = 0;
+            main.querySelector("#bq-streak").textContent = `Streak 0`;
+            Sfx.wrong();
+            fb.className = "feedback-banner bad"; fb.style.display = "block";
+            fb.innerHTML = `✕ ${esc(msg)} (Or click "Show Why / How" to reveal!)`;
+          },
+        });
+      }
+      drawStep();
     }
 
     function runBoss(perCh, timeLimit) {
@@ -3414,21 +4157,12 @@ input[type="range"] {
         const pickedStages = shuffle([1, 2, 3, 4, 5, 6]).slice(0, perCh);
         for (const s of pickedStages) {
           const q = ch.genQuestion(s);
-          q.chId = ch.id;
-          q.chTitle = ch.title;
+          q.chId = ch.id; q.chTitle = ch.title;
           qs.push(q);
         }
       }
       const pool = shuffle(qs);
-      const sess = {
-        pool,
-        i: 0,
-        right: 0,
-        score: 0,
-        streak: 0,
-        timeLeft: timeLimit,
-        byCh: {},
-      };
+      const sess = { pool, i: 0, right: 0, score: 0, streak: 0, timeLeft: timeLimit, byCh: {} };
       MS.chapters.forEach(c => { sess.byCh[c.id] = { title: c.title, right: 0, total: 0 }; });
 
       MS.bossTimer = setInterval(() => {
@@ -3441,22 +4175,15 @@ input[type="range"] {
           te.classList.toggle("urgent", sess.timeLeft < 60);
         }
         if (sess.timeLeft <= 0) {
-          clearInterval(MS.bossTimer);
-          MS.bossTimer = null;
-          finishBoss(sess);
+          clearInterval(MS.bossTimer); MS.bossTimer = null; finishBoss(sess);
         }
       }, 1000);
 
       function drawQ() {
-        if (sess.i >= pool.length) {
-          cleanupLabAndTimers();
-          finishBoss(sess);
-          return;
-        }
+        if (sess.i >= pool.length) { cleanupLabAndTimers(); finishBoss(sess); return; }
         const q = pool[sess.i];
         const m = Math.floor(Math.max(0, sess.timeLeft) / 60);
         const s = Math.max(0, sess.timeLeft) % 60;
-        const keys = ["A", "B", "C", "D"];
         let locked = false;
 
         main.innerHTML = `
@@ -3467,7 +4194,7 @@ input[type="range"] {
               <span class="stat-pill">Ch ${q.chId}: ${esc(q.chTitle)}</span>
             </div>
             <div class="hud-group">
-              <span class="streak-badge">Streak ${sess.streak}</span>
+              <span class="streak-badge" id="bq-streak">Streak ${sess.streak}</span>
               <span class="timer-badge ${sess.timeLeft < 60 ? "urgent" : ""}" id="boss-timer">${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}</span>
             </div>
           </div>
@@ -3479,13 +4206,7 @@ input[type="range"] {
             </div>
             <div class="q-stem">${q.stem}</div>
             ${q.visual ? `<div class="q-visual">${q.visual}</div>` : ""}
-            <div class="mcq-grid">
-              ${q.options.map((opt, oi) => `
-                <button class="mcq-opt" data-oi="${oi}">
-                  <span class="opt-key">${keys[oi]}</span>
-                  <span>${opt}</span>
-                </button>`).join("")}
-            </div>
+            <div id="bq-dnd-host"></div>
             <div style="display:flex;gap:0.55rem;margin-top:0.85rem;flex-wrap:wrap;">
               <button class="btn btn-sm btn-gold" id="bq-hint">💡 Hint</button>
               <button class="btn btn-sm btn-sky" id="bq-next" style="display:none;">Next →</button>
@@ -3500,41 +4221,44 @@ input[type="range"] {
         main.querySelector("#bq-hint").onclick = () => {
           Sfx.click();
           const hb = main.querySelector("#bq-hint-box");
-          hb.style.display = "block";
-          hb.innerHTML = `💡 ${q.hint}`;
+          hb.style.display = "block"; hb.innerHTML = `💡 ${q.hint}`;
         };
         const nxt = main.querySelector("#bq-next");
         nxt.onclick = () => { Sfx.click(); sess.i++; drawQ(); };
+        const fb = main.querySelector("#bq-fb");
 
-        main.querySelectorAll("[data-oi]").forEach(btn => {
-          btn.onclick = () => {
-            if (locked) return;
+        renderDragDropAnswer(main.querySelector("#bq-dnd-host"), {
+          options: q.options,
+          ansIndex: q.ans,
+          dropLabel: "✋ Drag the answer tile here (or tap a tile)",
+          onPick(picked, tile, zone, tiles) {
+            if (locked) return { lock: true };
             locked = true;
-            const picked = Number(btn.dataset.oi);
             sess.byCh[q.chId].total++;
-            main.querySelectorAll("[data-oi]").forEach(b => (b.disabled = true));
-            const fb = main.querySelector("#bq-fb");
             if (picked === q.ans) {
-              sess.right++;
-              sess.streak++;
+              sess.right++; sess.streak++;
               sess.byCh[q.chId].right++;
               sess.score += 100 * Math.min(4, 1 + Math.floor(sess.streak / 3));
-              btn.classList.add("correct");
+              tile.classList.add("correct");
+              zone.className = "dnd-zone ok"; zone.innerHTML = `<span>✓ ${q.options[q.ans]}</span>`;
               Sfx.correct();
               fb.className = "feedback-banner ok";
               fb.innerHTML = `✓ Correct! ${q.solution}`;
             } else {
               sess.streak = 0;
-              btn.classList.add("wrong");
-              main.querySelector(`[data-oi="${q.ans}"]`)?.classList.add("correct");
+              tile.classList.add("wrong");
+              tiles[q.ans]?.classList.add("correct");
+              zone.className = "dnd-zone bad"; zone.innerHTML = `<span>✕ Answer: ${q.options[q.ans]}</span>`;
               Sfx.wrong();
               fb.className = "feedback-banner bad";
               fb.innerHTML = `✕ ${q.solution}`;
             }
+            main.querySelector("#bq-streak").textContent = `Streak ${sess.streak}`;
             fb.style.display = "block";
             nxt.style.display = "inline-flex";
             nxt.textContent = sess.i + 1 >= pool.length ? "Finish Gauntlet →" : "Next →";
-          };
+            return { lock: true };
+          },
         });
       }
       drawQ();
@@ -3583,7 +4307,7 @@ input[type="range"] {
         <div class="result-hero">
           <div class="big-grade">${grade}</div>
           <h2>Grand Mastery Complete!</h2>
-          <p style="color:var(--ink-soft);margin-top:0.35rem;">${sess.right}/${total} correct (${pct}%) · Score: <strong class="num">${sess.score}</strong> · <strong>+${earnedXp} XP</strong></p>
+          <p style="color:var(--ink-soft);margin-top:0.35rem;">${sess.right}/${total} solved (${pct}%) · Score: <strong class="num">${sess.score}</strong> · <strong>+${earnedXp} XP</strong></p>
           <div style="display:flex;gap:0.6rem;justify-content:center;flex-wrap:wrap;margin-top:1rem;">
             <button class="btn btn-gold" id="bf-retry">↻ Run Again</button>
             <button class="btn btn-sky" id="bf-hub">Back to Hub</button>
@@ -3604,7 +4328,10 @@ input[type="range"] {
             : `<div class="breakdown-list">${weak.map(c => `
               <div class="bd-row">
                 <strong>Ch ${c.id}: ${esc(c.title)}</strong>
-                <button class="btn btn-sm btn-sky" data-rev="${c.id}">Review Chapter →</button>
+                <div style="display:flex;gap:0.4rem;">
+                  <button class="btn btn-sm btn-gold" data-rev-play="${c.id}">✋ Draw Practice</button>
+                  <button class="btn btn-sm btn-sky" data-rev="${c.id}">Review Study →</button>
+                </div>
               </div>`).join("")}</div>`}
         </section>
       `;
@@ -3613,6 +4340,9 @@ input[type="range"] {
       main.querySelector("#bf-hub").onclick = () => { Sfx.click(); navigate({ view: "hub" }); };
       main.querySelectorAll("[data-rev]").forEach(b => {
         b.onclick = () => { Sfx.click(); navigate({ view: "chapter", chId: Number(b.dataset.rev), tab: "study", lessonIdx: 0 }); };
+      });
+      main.querySelectorAll("[data-rev-play]").forEach(b => {
+        b.onclick = () => { Sfx.click(); navigate({ view: "chapter", chId: Number(b.dataset.revPlay), tab: "game" }); };
       });
     }
 
@@ -8056,6 +8786,881 @@ input[type="range"] {
   };
 
   window.MS.registerLabs(labs);
+})();
+
+
+/* ===== interactive_play.js ===== */
+(() => {
+  "use strict";
+
+  const { fmt, randInt, pick, signed, simpFrac } = window.MS;
+
+  /* ---------- SVG Pointer Helpers (Mouse + Touch with Snap-to-Grid) ---------- */
+  function svgPt(svg, evt, vw, vh) {
+    const r = svg.getBoundingClientRect();
+    return {
+      x: ((evt.clientX - r.left) / r.width) * vw,
+      y: ((evt.clientY - r.top) / r.height) * vh,
+    };
+  }
+
+  function makeGridSvg(opts) {
+    const { w = 440, h = 320, xMin = -5, xMax = 5, yMin = -5, yMax = 5, pad = 34 } = opts;
+    const gx = x => pad + ((x - xMin) / (xMax - xMin)) * (w - pad * 2);
+    const gy = y => h - pad - ((y - yMin) / (yMax - yMin)) * (h - pad * 2);
+    const ix = px => Math.max(xMin, Math.min(xMax, Math.round(xMin + ((px - pad) / (w - pad * 2)) * (xMax - xMin))));
+    const iy = py => Math.max(yMin, Math.min(yMax, Math.round(yMin + ((h - pad - py) / (h - pad * 2)) * (yMax - yMin))));
+
+    let grid = `<rect x="0" y="0" width="${w}" height="${h}" rx="12" fill="#FFFEFA"/>`;
+    for (let x = xMin; x <= xMax; x++) {
+      const px = gx(x);
+      grid += `<line x1="${px}" y1="${pad}" x2="${px}" y2="${h - pad}" stroke="${x === 0 ? "#2F203D" : "#E5DEC9"}" stroke-width="${x === 0 ? 2.4 : 1}"/>`;
+      if (x !== 0) grid += `<text x="${px}" y="${Math.min(h - 8, gy(0) + 15)}" text-anchor="middle" font-size="10" font-weight="700" fill="#6E5F7D">${signed(x)}</text>`;
+    }
+    for (let y = yMin; y <= yMax; y++) {
+      const py = gy(y);
+      grid += `<line x1="${pad}" y1="${py}" x2="${w - pad}" y2="${py}" stroke="${y === 0 ? "#2F203D" : "#E5DEC9"}" stroke-width="${y === 0 ? 2.4 : 1}"/>`;
+      if (y !== 0) grid += `<text x="${Math.max(12, gx(0) - 10)}" y="${py + 4}" text-anchor="end" font-size="10" font-weight="700" fill="#6E5F7D">${signed(y)}</text>`;
+    }
+    grid += `<text x="${w - pad + 12}" y="${gy(0) + 4}" font-size="11" font-weight="900" fill="#2F203D">x</text>`;
+    grid += `<text x="${gx(0)}" y="${pad - 12}" text-anchor="middle" font-size="11" font-weight="900" fill="#2F203D">y</text>`;
+    grid += `<text x="${gx(0) - 8}" y="${gy(0) + 14}" text-anchor="end" font-size="9" font-weight="800" fill="#2F203D">0</text>`;
+    return { w, h, gx, gy, ix, iy, grid };
+  }
+
+  /* =====================================================================
+     HANDS-ON INTERACTIVE CHALLENGE BUILDERS (ALL 15 CHAPTERS!)
+     Each builder returns:
+       { title, prompt, mlPrompt, hint, why, mount(host, { onSolved, onWrong, showWhyRef }) }
+     ===================================================================== */
+  const PLAY = {
+    /* CH 1: Plot a Line & Tap the Exact Intersection Point (x, y) */
+    1(stage) {
+      const xAns = randInt(-3, 3), yAns = randInt(-3, 3);
+      const m1 = pick([1, -1]), c1 = yAns - m1 * xAns;
+      const m2 = -m1, c2 = yAns - m2 * xAns;
+      const eq = (m, c) => `y = ${m === 1 ? "" : "−"}x${c === 0 ? "" : c > 0 ? ` + ${c}` : ` − ${Math.abs(c)}`}`;
+      const eq1 = eq(m1, c1), eq2 = eq(m2, c2);
+      const modePlot = stage >= 4;
+      const g = makeGridSvg({ w: 460, h: 320, xMin: -5, xMax: 5, yMin: -5, yMax: 5 });
+
+      return {
+        subtopic: modePlot ? "Two Equations & Intersection" : "Mental Math & Crossing Lines",
+        prompt: modePlot
+          ? `Plot <strong>2 points on Line 1</strong> (<span class="math">${eq1}</span>), then <strong>tap where both lines cross</strong> (<span class="math">${eq2}</span>)!`
+          : `Both equations are drawn. <strong>Tap the exact grid point (x, y)</strong> where <span class="math">${eq1}</span> and <span class="math">${eq2}</span> meet!`,
+        mlPrompt: `രണ്ട് സമവാക്യങ്ങളും മുട്ടുന്ന കൃത്യമായ ബിന്ദു ഗ്രാഫിൽ തൊട്ട് അടയാളപ്പെടുത്തൂ.`,
+        hint: `Plug x = ${xAns} into ${eq1}: you get y = ${yAns}. Check ${eq2} at x = ${xAns}!`,
+        why: `At the crossing point both equations are TRUE at the same time. Setting ${eq1} equal to ${eq2} gives ${signed(m1 - m2)}x = ${signed(c2 - c1)} ⇒ <strong>x = ${signed(xAns)}, y = ${signed(yAns)}</strong>.`,
+        mount(host, api) {
+          let pts = [];
+          let pickPt = null;
+          let hover = null;
+          host.innerHTML = `<div class="iplay-canvas-wrap"><svg id="ip-svg" viewBox="0 0 ${g.w} ${g.h}" style="cursor:crosshair;"></svg></div>
+            <div class="iplay-status" id="ip-st">${modePlot ? "Step 1: Tap 2 grid points on Line 1 (" + eq1 + ")" : "Tap a grid intersection to place your solution dot!"}</div>
+            <div class="iplay-actions">
+              <button class="btn btn-sm" id="ip-clear">↺ Clear Points</button>
+              <button class="btn btn-sm btn-mint" id="ip-check">✓ Check Answer</button>
+            </div>`;
+          const svg = host.querySelector("#ip-svg");
+          const st = host.querySelector("#ip-st");
+
+          function draw(reveal = false) {
+            let layer = g.grid;
+            // Line 2 always shown (dashed blue) so crossing is discoverable
+            layer += `<line x1="${g.gx(-5)}" y1="${g.gy(m2 * -5 + c2)}" x2="${g.gx(5)}" y2="${g.gy(m2 * 5 + c2)}" stroke="#1E82B8" stroke-width="2.8" opacity="0.85"/>`;
+            if (!modePlot || reveal || pts.length === 2) {
+              if (!modePlot || reveal) {
+                layer += `<line x1="${g.gx(-5)}" y1="${g.gy(m1 * -5 + c1)}" x2="${g.gx(5)}" y2="${g.gy(m1 * 5 + c1)}" stroke="#D9534F" stroke-width="2.8" opacity="${reveal ? 0.95 : 0.85}"/>`;
+              }
+            }
+            if (pts.length === 2) {
+              const dx = pts[1].x - pts[0].x, dy = pts[1].y - pts[0].y;
+              if (dx !== 0 || dy !== 0) {
+                layer += `<line x1="${g.gx(pts[0].x - dx * 5)}" y1="${g.gy(pts[0].y - dy * 5)}" x2="${g.gx(pts[1].x + dx * 5)}" y2="${g.gy(pts[1].y + dy * 5)}" stroke="#D9534F" stroke-width="2.6" stroke-dasharray="6 4"/>`;
+              }
+            }
+            pts.forEach(p => {
+              layer += `<circle cx="${g.gx(p.x)}" cy="${g.gy(p.y)}" r="6" fill="#D9534F" stroke="#FFF" stroke-width="2"/>`;
+            });
+            if (hover) {
+              layer += `<circle cx="${g.gx(hover.x)}" cy="${g.gy(hover.y)}" r="7" fill="rgba(255,201,60,0.45)" stroke="#8C5900" stroke-width="1.5"/>`;
+              layer += `<text x="${g.gx(hover.x) + 10}" y="${g.gy(hover.y) - 8}" font-size="11" font-weight="900" fill="#2F203D">(${signed(hover.x)}, ${signed(hover.y)})</text>`;
+            }
+            if (pickPt) {
+              layer += `<circle cx="${g.gx(pickPt.x)}" cy="${g.gy(pickPt.y)}" r="8.5" fill="#FFC93C" stroke="#2F203D" stroke-width="2.4"/>`;
+              layer += `<text x="${g.gx(pickPt.x)}" y="${g.gy(pickPt.y) - 13}" text-anchor="middle" font-size="12" font-weight="900" fill="#2F203D">(${signed(pickPt.x)}, ${signed(pickPt.y)})</text>`;
+            }
+            if (reveal) {
+              layer += `<circle cx="${g.gx(xAns)}" cy="${g.gy(yAns)}" r="10" fill="#2D9E6E" stroke="#FFF" stroke-width="2.5"/>`;
+            }
+            svg.innerHTML = layer;
+          }
+
+          svg.addEventListener("pointermove", e => {
+            const p = svgPt(svg, e, g.w, g.h);
+            hover = { x: g.ix(p.x), y: g.iy(p.y) };
+            draw();
+          });
+          svg.addEventListener("pointerleave", () => { hover = null; draw(); });
+          svg.addEventListener("pointerdown", e => {
+            const p = svgPt(svg, e, g.w, g.h);
+            const pt = { x: g.ix(p.x), y: g.iy(p.y) };
+            if (modePlot && pts.length < 2) {
+              if (!pts.some(q => q.x === pt.x && q.y === pt.y)) pts.push(pt);
+              st.textContent = pts.length === 1 ? `Point 1 at (${signed(pt.x)}, ${signed(pt.y)}). Tap a 2nd point on ${eq1}!` : `Line drawn! Now tap the crossing point (x, y) where both lines meet.`;
+            } else {
+              pickPt = pt;
+              st.textContent = `Selected crossing point: (${signed(pt.x)}, ${signed(pt.y)}). Click Check Answer!`;
+            }
+            window.MS.Sfx.click();
+            draw();
+          });
+          host.querySelector("#ip-clear").onclick = () => { pts = []; pickPt = null; st.textContent = "Cleared! Try again."; draw(); };
+          host.querySelector("#ip-check").onclick = () => {
+            if (!pickPt) { st.textContent = "Tap a grid intersection first!"; return; }
+            const lineOk = !modePlot || pts.every(p => p.y === m1 * p.x + c1);
+            if (pickPt.x === xAns && pickPt.y === yAns && lineOk) {
+              draw(true);
+              api.onSolved(`Spot on! (${signed(xAns)}, ${signed(yAns)}) satisfies both equations simultaneously.`);
+            } else if (pickPt.x === xAns && pickPt.y === yAns && !lineOk) {
+              api.onWrong(`Right intersection, but one plotted point wasn't on ${eq1}. Check y = ${m1 === 1 ? "x" : "−x"}${c1 >= 0 ? "+" : ""}${c1}!`);
+            } else {
+              api.onWrong(`At (${signed(pickPt.x)}, ${signed(pickPt.y)}), ${eq1} gives y = ${signed(m1 * pickPt.x + c1)} and ${eq2} gives y = ${signed(m2 * pickPt.x + c2)}. Keep looking where both match!`);
+            }
+          };
+          api.onReveal(() => draw(true));
+          draw();
+        },
+      };
+    },
+
+    /* CH 2: New Numbers — Drag √n Marker onto the Number Line */
+    2(stage) {
+      const target = pick(stage <= 2 ? [2, 3, 5, 6] : [7, 8, 10, 11, 13, 14]);
+      const exact = Math.sqrt(target);
+      const tol = stage <= 3 ? 0.25 : 0.15;
+      return {
+        subtopic: "Nearer & Nearer / √n Position",
+        prompt: `<strong>Drag the amber marker</strong> onto the number line to place <span class="math">√${target}</span>! (Watch the live <span class="math">x²</span> square readout!)`,
+        mlPrompt: `വർഗ്ഗമൂലം ${target} എന്ന സംഖ്യ സംഖ്യാരേഖയിൽ ശരിയായ സ്ഥലത്ത് വലിച്ചിടൂ.`,
+        hint: `Find a number whose square x² is closest to ${target}. Try squaring ${Math.floor(exact)}.5!`,
+        why: `Since ${exact.toFixed(2)}² ≈ ${fmt(exact * exact, 2)} ≈ ${target}, <strong>√${target} ≈ ${exact.toFixed(3)}</strong> sits between ${Math.floor(exact)} and ${Math.floor(exact) + 1}.`,
+        mount(host, api) {
+          let val = 2.0, drag = false;
+          const xMin = 1, xMax = 4, w = 480, h = 150, pad = 34;
+          const toX = v => pad + ((v - xMin) / (xMax - xMin)) * (w - pad * 2);
+          const fromX = px => Math.max(xMin, Math.min(xMax, Math.round((xMin + ((px - pad) / (w - pad * 2)) * (xMax - xMin)) * 20) / 20));
+          host.innerHTML = `<div class="iplay-canvas-wrap"><svg id="ip-svg" viewBox="0 0 ${w} ${h}" style="cursor:ew-resize;"></svg></div>
+            <div class="iplay-status" id="ip-st">Drag the pin left/right until x² gets as close to ${target} as possible!</div>
+            <div class="iplay-actions"><button class="btn btn-sm btn-mint" id="ip-check">✓ Lock &amp; Check</button></div>`;
+          const svg = host.querySelector("#ip-svg");
+          function draw(reveal = false) {
+            let s = `<rect width="${w}" height="${h}" rx="12" fill="#FFFEFA"/>`;
+            s += `<line x1="${pad}" y1="88" x2="${w - pad}" y2="88" stroke="#2F203D" stroke-width="3"/>`;
+            for (let t = 10; t <= 40; t += 2) {
+              const v = t / 10, px = toX(v), major = t % 10 === 0;
+              s += `<line x1="${px}" y1="${major ? 74 : 82}" x2="${px}" y2="${major ? 102 : 94}" stroke="#2F203D" stroke-width="${major ? 2.4 : 1.1}"/>`;
+              if (major) s += `<text x="${px}" y="122" text-anchor="middle" font-size="13" font-weight="900" fill="#2F203D">${v}</text>`;
+            }
+            if (reveal) {
+              s += `<circle cx="${toX(exact)}" cy="88" r="10" fill="#2D9E6E" opacity="0.85"/><text x="${toX(exact)}" y="140" text-anchor="middle" font-size="11" font-weight="900" fill="#1E7550">√${target} ≈ ${exact.toFixed(2)}</text>`;
+            }
+            const px = toX(val);
+            s += `<circle cx="${px}" cy="88" r="11" fill="#FFC93C" stroke="#2F203D" stroke-width="2.6"/>`;
+            s += `<rect x="${Math.max(8, Math.min(w - 138, px - 65))}" y="16" width="130" height="44" rx="10" fill="#DFF1FA" stroke="#1E82B8" stroke-width="1.8"/>`;
+            s += `<text x="${Math.max(73, Math.min(w - 73, px))}" y="35" text-anchor="middle" font-size="12" font-weight="900" fill="#145D85">x = ${val.toFixed(2)}</text>`;
+            s += `<text x="${Math.max(73, Math.min(w - 73, px))}" y="52" text-anchor="middle" font-size="11" font-weight="800" fill="#D9534F">x² = ${(val * val).toFixed(2)} (goal ${target})</text>`;
+            svg.innerHTML = s;
+          }
+          svg.addEventListener("pointerdown", e => { drag = true; svg.setPointerCapture(e.pointerId); val = fromX(svgPt(svg, e, w, h).x); draw(); });
+          svg.addEventListener("pointermove", e => { if (!drag) return; val = fromX(svgPt(svg, e, w, h).x); draw(); });
+          svg.addEventListener("pointerup", () => { drag = false; });
+          host.querySelector("#ip-check").onclick = () => {
+            if (Math.abs(val - exact) <= tol) { draw(true); api.onSolved(`Pinned it! ${val.toFixed(2)}² = ${(val * val).toFixed(2)} is super close to ${target}!`); }
+            else api.onWrong(`You placed x = ${val.toFixed(2)}, giving x² = ${(val * val).toFixed(2)} — that's ${val < exact ? "too small! Slide RIGHT." : "too big! Slide LEFT."}`);
+          };
+          api.onReveal(() => draw(true));
+          draw();
+        },
+      };
+    },
+
+    /* CH 3: Parallel Lines — Drag Cut Line DE or Centroid Pin G on ΔABC */
+    3(stage) {
+      const targetRatio = pick(stage <= 2 ? [0.5] : stage <= 4 ? [0.25, 0.4, 0.6, 0.75] : [0.33, 0.67]);
+      const isCentroid = stage === 6;
+      const A = { x: 230, y: 32 }, B = { x: 75, y: 238 }, C = { x: 395, y: 238 };
+      const lerp = (P, Q, t) => ({ x: P.x + (Q.x - P.x) * t, y: P.y + (Q.y - P.y) * t });
+      const G = { x: (A.x + B.x + C.x) / 3, y: (A.y + B.y + C.y) / 3 };
+      const Mbc = lerp(B, C, 0.5);
+      return {
+        subtopic: isCentroid ? "Centroid (2:1 Balance Point)" : "Parallel Division & Midsection",
+        prompt: isCentroid
+          ? `<strong>Drag the pin along median AD</strong> to place the <strong>Centroid G</strong> (2:1 from vertex A)!`
+          : `<strong>Slide the green parallel line DE</strong> so <span class="math">AD / AB = ${Math.round(targetRatio * 100)}%</span> (parallel to BC)!`,
+        mlPrompt: isCentroid ? `മധ്യമം AD യിൽ 2:1 എന്ന അംശബന്ധത്തിൽ മധ്യകേന്ദ്രം G അടയാളപ്പെടുത്തൂ.` : `DE എന്ന സമാന്തരവര AD/AB = ${Math.round(targetRatio * 100)}% ആകുന്നിടത്ത് നീക്കൂ.`,
+        hint: isCentroid ? "AG must be 2/3 (67%) down from vertex A to midpoint D." : `Watch DE/BC match ${targetRatio.toFixed(2)} as you slide!`,
+        why: isCentroid ? "The centroid balances the triangle by dividing every median <strong>2 : 1</strong> from the vertex (67% from A, 33% from side BC)." : `By Parallel Division, AD/AB = AE/AC = DE/BC = <strong>${targetRatio.toFixed(2)}</strong>.`,
+        mount(host, api) {
+          let t = 0.25, drag = false;
+          host.innerHTML = `<div class="iplay-canvas-wrap"><svg id="ip-svg" viewBox="0 0 470 270"></svg></div>
+            <div class="ctrl-group" style="margin-top:0.5rem;"><label class="ctrl-label"><span>${isCentroid ? "Position along AD from A" : "Cut ratio AD / AB"}</span><span class="val" id="ip-tv">0.25</span></label><input type="range" id="ip-t" min="0.1" max="0.9" step="0.01" value="0.25"></div>
+            <div class="iplay-actions"><button class="btn btn-sm btn-mint" id="ip-check">✓ Check Placement</button></div>`;
+          const svg = host.querySelector("#ip-svg");
+          const slider = host.querySelector("#ip-t");
+          function draw(reveal = false) {
+            let s = `<rect width="470" height="270" rx="12" fill="#FFFEFA"/>`;
+            s += `<polygon points="${A.x},${A.y} ${B.x},${B.y} ${C.x},${C.y}" fill="#FFF7DE" stroke="#2F203D" stroke-width="2.5" stroke-linejoin="round"/>`;
+            if (isCentroid) {
+              const P = lerp(A, Mbc, t);
+              s += `<line x1="${A.x}" y1="${A.y}" x2="${Mbc.x}" y2="${Mbc.y}" stroke="#6C4BA0" stroke-width="2.4" stroke-dasharray="5 4"/>`;
+              if (reveal) s += `<circle cx="${G.x}" cy="${G.y}" r="11" fill="#2D9E6E" opacity="0.65"/>`;
+              s += `<circle cx="${P.x}" cy="${P.y}" r="9" fill="#FFC93C" stroke="#2F203D" stroke-width="2.4" style="cursor:grab"/>`;
+              s += `<text x="${P.x + 14}" y="${P.y + 4}" font-size="12" font-weight="900" fill="#6C4BA0">${Math.round(t * 100)}% from A</text>`;
+            } else {
+              const D = lerp(A, B, t), E = lerp(A, C, t);
+              if (reveal) {
+                const Dr = lerp(A, B, targetRatio), Er = lerp(A, C, targetRatio);
+                s += `<line x1="${Dr.x}" y1="${Dr.y}" x2="${Er.x}" y2="${Er.y}" stroke="#2D9E6E" stroke-width="7" opacity="0.35"/>`;
+              }
+              s += `<line x1="${D.x}" y1="${D.y}" x2="${E.x}" y2="${E.y}" stroke="#2D9E6E" stroke-width="3.4"/>`;
+              s += `<circle cx="${D.x}" cy="${D.y}" r="8" fill="#FFC93C" stroke="#2F203D" stroke-width="2.2"/>`;
+              s += `<circle cx="${E.x}" cy="${E.y}" r="8" fill="#FFC93C" stroke="#2F203D" stroke-width="2.2"/>`;
+              s += `<text x="${(D.x + E.x) / 2}" y="${D.y - 8}" text-anchor="middle" font-size="11" font-weight="900" fill="#1E7550">DE/BC = ${t.toFixed(2)}</text>`;
+            }
+            s += `<text x="${A.x}" y="${A.y - 10}" text-anchor="middle" font-size="12" font-weight="900">A</text><text x="${B.x - 14}" y="${B.y + 5}" font-size="12" font-weight="900">B</text><text x="${C.x + 8}" y="${C.y + 5}" font-size="12" font-weight="900">C</text>`;
+            svg.innerHTML = s;
+          }
+          slider.addEventListener("input", () => { t = parseFloat(slider.value); host.querySelector("#ip-tv").textContent = t.toFixed(2); draw(); });
+          svg.addEventListener("pointerdown", e => { drag = true; svg.setPointerCapture(e.pointerId); });
+          svg.addEventListener("pointermove", e => {
+            if (!drag) return;
+            const py = svgPt(svg, e, 470, 270).y;
+            t = Math.max(0.1, Math.min(0.9, (py - A.y) / (B.y - A.y)));
+            slider.value = t.toFixed(2); host.querySelector("#ip-tv").textContent = t.toFixed(2); draw();
+          });
+          svg.addEventListener("pointerup", () => { drag = false; });
+          host.querySelector("#ip-check").onclick = () => {
+            const goal = isCentroid ? 2 / 3 : targetRatio;
+            if (Math.abs(t - goal) <= 0.05) { draw(true); api.onSolved(isCentroid ? "Balanced! G divides median AD in ratio 2 : 1 (67% from A)." : `Exact cut! AD/AB = AE/AC = DE/BC = ${t.toFixed(2)}.`); }
+            else api.onWrong(`Currently at ${t.toFixed(2)} — slide ${t < goal ? "DOWN (larger ratio)" : "UP (smaller ratio)"} toward ${goal.toFixed(2)}.`);
+          };
+          api.onReveal(() => draw(true));
+          draw();
+        },
+      };
+    },
+
+    /* CH 4: Multiplication Identities — Build the Target Area Model (x+a)(x+b) */
+    4(stage) {
+      const tx = randInt(4, 7), ta = randInt(1, 4), tb = stage <= 2 ? ta : randInt(1, 4);
+      const goalArea = (tx + ta) * (tx + tb);
+      return {
+        subtopic: "Product of Sums Area Model",
+        prompt: `<strong>Resize the rectangle slices</strong> (drag sliders or tap corner) so total area equals <span class="math">${goalArea}</span> with <span class="math">x=${tx}</span> and <span class="math">${ta === tb ? `square (x+${ta})²` : `sides ${tx + ta} × ${tx + tb}`}</span>!`,
+        mlPrompt: `വിസ്തീർണം ${goalArea} ആകുന്ന തരത്തിൽ ചതുരത്തിലെ x, a, b ഭാഗങ്ങൾ ക്രമീകരിക്കൂ.`,
+        hint: `Set a = ${ta} and b = ${tb} so (${tx}+${ta})(${tx}+${tb}) = ${tx * tx} + ${ta * tx} + ${tb * tx} + ${ta * tb} = ${goalArea}.`,
+        why: `Splitting width into x + a and height into x + b creates 4 tiles: <strong>x² (${tx * tx}) + ax (${ta * tx}) + bx (${tb * tx}) + ab (${ta * tb}) = ${goalArea}</strong>.`,
+        mount(host, api) {
+          let a = 1, b = 1;
+          host.innerHTML = `<div class="iplay-canvas-wrap"><svg id="ip-svg" viewBox="0 0 460 270"></svg></div>
+            <div class="widget-controls" style="margin-top:0.5rem;">
+              <div class="ctrl-group"><label class="ctrl-label"><span>Add width a</span><span class="val" id="ip-va">1</span></label><input type="range" id="ip-a" min="1" max="5" step="1" value="1"></div>
+              <div class="ctrl-group"><label class="ctrl-label"><span>Add height b</span><span class="val" id="ip-vb">1</span></label><input type="range" id="ip-b" min="1" max="5" step="1" value="1"></div>
+            </div>
+            <div class="iplay-actions"><button class="btn btn-sm btn-mint" id="ip-check">✓ Check Area</button></div>`;
+          const svg = host.querySelector("#ip-svg");
+          function draw() {
+            const sc = 17, xw = tx * sc, aw = a * sc, bw = b * sc, ox = 110, oy = 32;
+            const tot = (tx + a) * (tx + b);
+            svg.innerHTML = `<rect width="460" height="270" rx="12" fill="#FFFEFA"/>
+              <rect x="${ox}" y="${oy}" width="${xw}" height="${xw}" fill="#C6E7F6" stroke="#2F203D" stroke-width="2"/>
+              <rect x="${ox + xw}" y="${oy}" width="${aw}" height="${xw}" fill="#FFEBAD" stroke="#2F203D" stroke-width="2"/>
+              <rect x="${ox}" y="${oy + xw}" width="${xw}" height="${bw}" fill="#CDEBD3" stroke="#2F203D" stroke-width="2"/>
+              <rect x="${ox + xw}" y="${oy + xw}" width="${aw}" height="${bw}" fill="#FFD9BF" stroke="#2F203D" stroke-width="2"/>
+              <text x="${ox + xw / 2}" y="${oy + xw / 2 + 5}" text-anchor="middle" font-size="13" font-weight="900">${tx * tx}</text>
+              <text x="${ox + xw + aw / 2}" y="${oy + xw / 2 + 4}" text-anchor="middle" font-size="10" font-weight="800">${a * tx}</text>
+              <text x="${ox + xw / 2}" y="${oy + xw + bw / 2 + 4}" text-anchor="middle" font-size="10" font-weight="800">${b * tx}</text>
+              <text x="${ox + xw + aw / 2}" y="${oy + xw + bw / 2 + 4}" text-anchor="middle" font-size="10" font-weight="800">${a * b}</text>
+              <text x="${ox + (xw + aw) / 2}" y="${oy - 10}" text-anchor="middle" font-size="11" font-weight="900">${tx}+${a} = ${tx + a}</text>
+              <text x="${ox - 10}" y="${oy + (xw + bw) / 2}" text-anchor="end" font-size="11" font-weight="900">${tx}+${b}</text>
+              <text x="355" y="135" font-size="14" font-weight="900" fill="${tot === goalArea ? "#1E7550" : "#2F203D"}">Area = ${tot}</text>
+              <text x="355" y="156" font-size="12" font-weight="700" fill="#594B66">Goal = ${goalArea}</text>`;
+          }
+          host.querySelector("#ip-a").addEventListener("input", e => { a = +e.target.value; host.querySelector("#ip-va").textContent = a; draw(); });
+          host.querySelector("#ip-b").addEventListener("input", e => { b = +e.target.value; host.querySelector("#ip-vb").textContent = b; draw(); });
+          host.querySelector("#ip-check").onclick = () => {
+            if ((tx + a) * (tx + b) === goalArea) api.onSolved(`Built! ${tx * tx} + ${a * tx} + ${b * tx} + ${a * b} = ${goalArea}.`);
+            else api.onWrong(`Your total area is ${(tx + a) * (tx + b)}, not ${goalArea}. Try changing a or b!`);
+          };
+          api.onReveal(() => { a = ta; b = tb; host.querySelector("#ip-a").value = ta; host.querySelector("#ip-b").value = tb; host.querySelector("#ip-va").textContent = ta; host.querySelector("#ip-vb").textContent = tb; draw(); });
+          draw();
+        },
+      };
+    },
+
+    /* CH 5: Irrational Multiplication — Build Factor Pair to Simplify √n */
+    5() {
+      const [n, out, inside] = pick([[18, 3, 2], [32, 4, 2], [45, 3, 5], [48, 4, 3], [50, 5, 2], [72, 6, 2], [75, 5, 3]]);
+      return {
+        subtopic: "Factor Out the Largest Perfect Square",
+        prompt: `<strong>Adjust the outside factor <span class="math">a</span> and inside root <span class="math">b</span></strong> to simplify <span class="math">√${n} = a√b</span> in simplest form!`,
+        mlPrompt: `√${n} ലളിതമാക്കി a√b രൂപത്തിൽ a ഉം b ഉം ക്രമീകരിക്കൂ.`,
+        hint: `Find the largest perfect square (4, 9, 16, 25, 36…) that divides ${n}!`,
+        why: `Because <strong>${n} = ${out * out} × ${inside}</strong>, pulling out √${out * out} = ${out} gives simplest form <strong>${out}√${inside}</strong>.`,
+        mount(host, api) {
+          let a = 1, b = n;
+          host.innerHTML = `<div class="iplay-canvas-wrap" style="padding:1.25rem;text-align:center;">
+              <div style="font-size:1.75rem;font-weight:900;font-family:var(--font-mono);" id="ip-eq">√${n} = ${a}√${b}</div>
+              <div style="font-size:0.88rem;color:var(--ink-soft);margin-top:0.4rem;" id="ip-chk">Check: a² × b = ${a * a * b}</div>
+            </div>
+            <div class="widget-controls" style="margin-top:0.5rem;">
+              <div class="ctrl-group"><label class="ctrl-label"><span>Outside integer a</span><span class="val" id="ip-va">1</span></label><input type="range" id="ip-a" min="1" max="8" step="1" value="1"></div>
+              <div class="ctrl-group"><label class="ctrl-label"><span>Inside root b</span><span class="val" id="ip-vb">${n}</span></label><input type="range" id="ip-b" min="2" max="${n}" step="1" value="${n}"></div>
+            </div>
+            <div class="iplay-actions"><button class="btn btn-sm btn-mint" id="ip-check">✓ Check Simplification</button></div>`;
+          function draw() {
+            host.querySelector("#ip-eq").textContent = `√${n} = ${a}√${b}`;
+            host.querySelector("#ip-chk").textContent = `Check: a² × b = ${a}² × ${b} = ${a * a * b}  (need ${n})`;
+          }
+          host.querySelector("#ip-a").addEventListener("input", e => { a = +e.target.value; host.querySelector("#ip-va").textContent = a; draw(); });
+          host.querySelector("#ip-b").addEventListener("input", e => { b = +e.target.value; host.querySelector("#ip-vb").textContent = b; draw(); });
+          host.querySelector("#ip-check").onclick = () => {
+            if (a === out && b === inside) api.onSolved(`Perfect! √${n} = √(${out * out}×${inside}) = ${out}√${inside}.`);
+            else if (a * a * b === n) api.onWrong(`Equal value, but b = ${b} still contains a perfect square! Pull a BIGGER a out.`);
+            else api.onWrong(`Right now a² × b = ${a * a * b}, not ${n}. Adjust so a² × b = ${n}!`);
+          };
+          api.onReveal(() => { a = out; b = inside; host.querySelector("#ip-a").value = a; host.querySelector("#ip-b").value = b; host.querySelector("#ip-va").textContent = a; host.querySelector("#ip-vb").textContent = b; draw(); });
+          draw();
+        },
+      };
+    },
+
+    /* CH 6: Similar Triangles — Slide Foot D on Semicircle for Target Altitude h = √(pq) */
+    6() {
+      const [gp, gq, gh] = pick([[2, 8, 4], [4, 9, 6], [3, 12, 6], [1, 9, 3], [4, 16, 8]]);
+      const D = gp + gq;
+      return {
+        subtopic: "Right Triangle Altitude h² = pq",
+        prompt: `<strong>Slide foot point D</strong> along the semicircle diameter (length <span class="math">${D}</span>) so the red altitude hits <span class="math">h = ${gh}</span>!`,
+        mlPrompt: `അർദ്ധവൃത്തത്തിൽ ലംബത്തിന്റെ ഉയരം h = ${gh} ആകുന്നിടത്ത് ബിന്ദു D നീക്കൂ.`,
+        hint: `Find p and q summing to ${D} with p × q = ${gh * gh}!`,
+        why: `Because <strong>p = ${gp}</strong> and <strong>q = ${gq}</strong>, <strong>h = √(${gp} × ${gq}) = √${gh * gh} = ${gh}</strong>!`,
+        mount(host, api) {
+          let p = 1;
+          host.innerHTML = `<div class="iplay-canvas-wrap"><svg id="ip-svg" viewBox="0 0 460 220"></svg></div>
+            <div class="ctrl-group" style="margin-top:0.5rem;"><label class="ctrl-label"><span>Left segment p</span><span class="val" id="ip-vp">1</span></label><input type="range" id="ip-p" min="1" max="${D - 1}" step="1" value="1"></div>
+            <div class="iplay-actions"><button class="btn btn-sm btn-mint" id="ip-check">✓ Check Altitude</button></div>`;
+          const svg = host.querySelector("#ip-svg");
+          function draw() {
+            const q = D - p, r = 155, cx = 230, cy = 185, lx = cx - r, rx = cx + r;
+            const sx = lx + (2 * r * p) / D, dx = sx - cx, hy = Math.sqrt(Math.max(0, r * r - dx * dx));
+            const hVal = Math.sqrt(p * q);
+            svg.innerHTML = `<rect width="460" height="220" rx="12" fill="#FFFEFA"/>
+              <path d="M${lx},${cy} A${r},${r} 0 0 1 ${rx},${cy} Z" fill="#EFEAF8" stroke="#2F203D" stroke-width="2"/>
+              <polygon points="${lx},${cy} ${rx},${cy} ${sx},${cy - hy}" fill="#DFF1FA" stroke="#1E82B8" stroke-width="2.4"/>
+              <line x1="${sx}" y1="${cy}" x2="${sx}" y2="${cy - hy}" stroke="#D9534F" stroke-width="3.4"/>
+              <text x="${(lx + sx) / 2}" y="${cy + 18}" text-anchor="middle" font-size="11" font-weight="800">p=${p}</text>
+              <text x="${(sx + rx) / 2}" y="${cy + 18}" text-anchor="middle" font-size="11" font-weight="800">q=${q}</text>
+              <text x="${sx + 8}" y="${cy - hy / 2}" font-size="12" font-weight="900" fill="#D9534F">h=${fmt(hVal, 2)}</text>`;
+          }
+          host.querySelector("#ip-p").addEventListener("input", e => { p = +e.target.value; host.querySelector("#ip-vp").textContent = p; draw(); });
+          host.querySelector("#ip-check").onclick = () => {
+            const hVal = Math.sqrt(p * (D - p));
+            if (Math.abs(hVal - gh) < 0.05) api.onSolved(`Boom! p=${p}, q=${D - p} ⇒ h = √(${p}×${D - p}) = ${gh}!`);
+            else api.onWrong(`Right now h = √(${p}×${D - p}) = ${fmt(hVal, 2)}, target is ${gh}. Slide toward p = ${gp} or ${gq}!`);
+          };
+          api.onReveal(() => { p = gp; host.querySelector("#ip-p").value = gp; host.querySelector("#ip-vp").textContent = gp; draw(); });
+          draw();
+        },
+      };
+    },
+
+    /* CH 7: Negative Numbers — Drag Token on Number Line to Land on Result */
+    7(stage) {
+      let expr, ans, hint, why;
+      if (stage <= 2) {
+        const a = randInt(-4, 5), b = randInt(-6, -1);
+        expr = `${signed(a)} − (${signed(b)})`; ans = a - b;
+        hint = `Subtracting ${signed(b)} means adding +${Math.abs(b)} (move RIGHT!).`;
+        why = `${signed(a)} − (${signed(b)}) = ${signed(a)} + ${Math.abs(b)} = <strong>${signed(ans)}</strong>.`;
+      } else {
+        const v = randInt(-4, -1), t = randInt(-3, 3) || -2;
+        expr = `s = vt  with  v = ${signed(v)}, t = ${signed(t)}`; ans = v * t;
+        hint = `Same signs give POSITIVE (right side); opposite signs give NEGATIVE (left side)!`;
+        why = `(${signed(v)}) × (${signed(t)}) = <strong>${signed(ans)}</strong>.`;
+      }
+      return {
+        subtopic: "Signed Position & s = vt",
+        prompt: `<strong>Drag the glowing hopper token</strong> onto the exact answer for <span class="math">${expr}</span>!`,
+        mlPrompt: `${expr} എന്നതിന്റെ കൃത്യമായ ഉത്തരം സംഖ്യാരേഖയിൽ വലിച്ചിട്ട് അടയാളപ്പെടുത്തൂ.`,
+        hint, why,
+        mount(host, api) {
+          let val = 0, drag = false;
+          const w = 480, h = 140, pad = 26, toX = v => pad + ((v + 12) / 24) * (w - pad * 2);
+          const fromX = px => Math.max(-12, Math.min(12, Math.round(-12 + ((px - pad) / (w - pad * 2)) * 24)));
+          host.innerHTML = `<div class="iplay-canvas-wrap"><svg id="ip-svg" viewBox="0 0 ${w} ${h}" style="cursor:ew-resize;"></svg></div>
+            <div class="iplay-status" id="ip-st">Drag the token to your answer! Current: 0</div>
+            <div class="iplay-actions"><button class="btn btn-sm btn-mint" id="ip-check">✓ Check Landing</button></div>`;
+          const svg = host.querySelector("#ip-svg");
+          function draw(reveal = false) {
+            let s = `<rect width="${w}" height="${h}" rx="12" fill="#FFFEFA"/><line x1="${pad}" y1="76" x2="${w - pad}" y2="76" stroke="#2F203D" stroke-width="3"/>`;
+            for (let v = -12; v <= 12; v += 2) {
+              s += `<line x1="${toX(v)}" y1="${v === 0 ? 60 : 69}" x2="${toX(v)}" y2="${v === 0 ? 92 : 83}" stroke="#2F203D" stroke-width="${v === 0 ? 3 : 1.3}"/>`;
+              s += `<text x="${toX(v)}" y="110" text-anchor="middle" font-size="10" font-weight="700" fill="#594B66">${signed(v)}</text>`;
+            }
+            if (reveal) s += `<circle cx="${toX(ans)}" cy="76" r="11" fill="#2D9E6E" opacity="0.7"/>`;
+            s += `<circle cx="${toX(val)}" cy="76" r="11" fill="#FFC93C" stroke="#2F203D" stroke-width="2.5"/>`;
+            s += `<text x="${toX(val)}" y="46" text-anchor="middle" font-size="14" font-weight="900" fill="#2F203D">${signed(val)}</text>`;
+            svg.innerHTML = s;
+          }
+          svg.addEventListener("pointerdown", e => { drag = true; svg.setPointerCapture(e.pointerId); val = fromX(svgPt(svg, e, w, h).x); host.querySelector("#ip-st").textContent = `Current position: ${signed(val)}`; draw(); });
+          svg.addEventListener("pointermove", e => { if (!drag) return; val = fromX(svgPt(svg, e, w, h).x); host.querySelector("#ip-st").textContent = `Current position: ${signed(val)}`; draw(); });
+          svg.addEventListener("pointerup", () => { drag = false; });
+          host.querySelector("#ip-check").onclick = () => {
+            if (val === ans) { draw(true); api.onSolved(`Landed perfectly on ${signed(ans)}!`); }
+            else api.onWrong(`You landed on ${signed(val)}, which is ${val < ans ? "to the LEFT" : "to the RIGHT"} of the true answer.`);
+          };
+          api.onReveal(() => draw(true));
+          draw();
+        },
+      };
+    },
+
+    /* CH 8: Circle Measures — Tune Radius or Polygon Sides for Target C / π */
+    8() {
+      const targetR = randInt(3, 10);
+      const goalC = 2 * Math.PI * targetR;
+      return {
+        subtopic: "Circumference C = 2πr",
+        prompt: `<strong>Resize the wheel radius</strong> so one full unrolled turn reaches approximately <span class="math">${fmt(goalC, 1)} cm</span> (<span class="math">${2 * targetR}π cm</span>)!`,
+        mlPrompt: `ചക്രം ഒരു തവണ ഉരുളുമ്പോൾ ${fmt(goalC, 1)} സെന്റീമീറ്റർ ദൂരം പോകാൻ ആരം (r) ക്രമീകരിക്കൂ.`,
+        hint: `Remember C = 2πr ≈ 6.28 × r. Divide ${fmt(goalC, 1)} by 6.28!`,
+        why: `With radius <strong>r = ${targetR} cm</strong>, one roll unrolls <strong>2π × ${targetR} = ${2 * targetR}π ≈ ${fmt(goalC, 2)} cm</strong>.`,
+        mount(host, api) {
+          let r = 2;
+          host.innerHTML = `<div class="iplay-canvas-wrap"><svg id="ip-svg" viewBox="0 0 460 160"></svg></div>
+            <div class="ctrl-group" style="margin-top:0.5rem;"><label class="ctrl-label"><span>Wheel Radius r (cm)</span><span class="val" id="ip-vr">2 cm</span></label><input type="range" id="ip-r" min="1" max="12" step="1" value="2"></div>
+            <div class="iplay-actions"><button class="btn btn-sm btn-mint" id="ip-check">✓ Roll &amp; Check</button></div>`;
+          const svg = host.querySelector("#ip-svg");
+          function draw() {
+            const C = 2 * Math.PI * r;
+            const tapeW = Math.min(280, C * 4.2);
+            svg.innerHTML = `<rect width="460" height="160" rx="12" fill="#FFFEFA"/>
+              <circle cx="72" cy="78" r="${16 + r * 3.5}" fill="#DFF1FA" stroke="#1E82B8" stroke-width="3"/>
+              <line x1="72" y1="78" x2="${72 + 16 + r * 3.5}" y2="78" stroke="#D9534F" stroke-width="2.4"/>
+              <text x="72" y="146" text-anchor="middle" font-size="11" font-weight="800">r = ${r} cm</text>
+              <line x1="150" y1="98" x2="${150 + tapeW}" y2="98" stroke="#2D9E6E" stroke-width="8" stroke-linecap="round"/>
+              <text x="150" y="76" font-size="13" font-weight="900" fill="#1E7550">Tape = ${fmt(C, 1)} cm (${2 * r}π)</text>
+              <text x="150" y="128" font-size="11" font-weight="700" fill="#594B66">Goal: ${fmt(goalC, 1)} cm</text>`;
+          }
+          host.querySelector("#ip-r").addEventListener("input", e => { r = +e.target.value; host.querySelector("#ip-vr").textContent = `${r} cm`; draw(); });
+          host.querySelector("#ip-check").onclick = () => {
+            if (r === targetR) api.onSolved(`Exact roll! r = ${r} cm unrolls ${2 * r}π ≈ ${fmt(goalC, 1)} cm.`);
+            else api.onWrong(`Radius ${r} cm gives ${fmt(2 * Math.PI * r, 1)} cm — ${r < targetR ? "make it BIGGER" : "make it SMALLER"}!`);
+          };
+          api.onReveal(() => { r = targetR; host.querySelector("#ip-r").value = r; host.querySelector("#ip-vr").textContent = `${r} cm`; draw(); });
+          draw();
+        },
+      };
+    },
+
+    /* CH 9: Real Numbers — Drag A & B for exact |A − B| and Midpoint */
+    9() {
+      const targetD = randInt(4, 12);
+      const fixA = randInt(-6, -1);
+      const goalB = fixA + targetD;
+      return {
+        subtopic: "Distance |x − y| & Midpoint",
+        prompt: `Pin <strong>A</strong> is fixed at <span class="math">${signed(fixA)}</span>. <strong>Drag pin B</strong> so the distance <span class="math">|A − B| = ${targetD}</span>!`,
+        mlPrompt: `A = ${signed(fixA)} ആണ്. ദൂരം |A − B| = ${targetD} ആകുന്നിടത്ത് ബിന്ദു B വലിച്ചിടൂ.`,
+        hint: `Move ${targetD} units right (or left) from ${signed(fixA)}.`,
+        why: `|${signed(fixA)} − ${signed(goalB)}| = <strong>${targetD}</strong>, and their midpoint is (${signed(fixA)} + ${signed(goalB)}) / 2 = <strong>${fmt((fixA + goalB) / 2)}</strong>.`,
+        mount(host, api) {
+          let b = 0, drag = false;
+          const w = 480, h = 145, pad = 26, toX = v => pad + ((v + 10) / 20) * (w - pad * 2);
+          const fromX = px => Math.max(-10, Math.min(10, Math.round(-10 + ((px - pad) / (w - pad * 2)) * 20)));
+          host.innerHTML = `<div class="iplay-canvas-wrap"><svg id="ip-svg" viewBox="0 0 ${w} ${h}" style="cursor:ew-resize;"></svg></div>
+            <div class="iplay-actions" style="margin-top:0.5rem;"><button class="btn btn-sm btn-mint" id="ip-check">✓ Check Distance</button></div>`;
+          const svg = host.querySelector("#ip-svg");
+          function draw(reveal = false) {
+            const d = Math.abs(fixA - b), m = (fixA + b) / 2;
+            let s = `<rect width="${w}" height="${h}" rx="12" fill="#FFFEFA"/><line x1="${pad}" y1="84" x2="${w - pad}" y2="84" stroke="#2F203D" stroke-width="3"/>`;
+            for (let v = -10; v <= 10; v += 2) {
+              s += `<line x1="${toX(v)}" y1="${v === 0 ? 68 : 77}" x2="${toX(v)}" y2="${v === 0 ? 100 : 91}" stroke="#2F203D" stroke-width="${v === 0 ? 2.8 : 1.3}"/>`;
+              s += `<text x="${toX(v)}" y="118" text-anchor="middle" font-size="10" font-weight="700" fill="#594B66">${signed(v)}</text>`;
+            }
+            s += `<line x1="${toX(fixA)}" y1="52" x2="${toX(b)}" y2="52" stroke="#2D9E6E" stroke-width="4"/>`;
+            s += `<text x="${toX(m)}" y="40" text-anchor="middle" font-size="12" font-weight="900" fill="#1E7550">|A−B| = ${d}</text>`;
+            if (reveal) s += `<circle cx="${toX(goalB)}" cy="84" r="12" fill="#2D9E6E" opacity="0.55"/>`;
+            s += `<circle cx="${toX(fixA)}" cy="84" r="9" fill="#1E82B8" stroke="#FFF" stroke-width="2"/><text x="${toX(fixA)}" y="136" text-anchor="middle" font-size="10" font-weight="900" fill="#1E82B8">A=${signed(fixA)}</text>`;
+            s += `<circle cx="${toX(b)}" cy="84" r="11" fill="#FFC93C" stroke="#2F203D" stroke-width="2.4"/>`;
+            svg.innerHTML = s;
+          }
+          svg.addEventListener("pointerdown", e => { drag = true; svg.setPointerCapture(e.pointerId); b = fromX(svgPt(svg, e, w, h).x); draw(); });
+          svg.addEventListener("pointermove", e => { if (!drag) return; b = fromX(svgPt(svg, e, w, h).x); draw(); });
+          svg.addEventListener("pointerup", () => { drag = false; });
+          host.querySelector("#ip-check").onclick = () => {
+            if (Math.abs(fixA - b) === targetD) { draw(true); api.onSolved(`Exact distance! |${signed(fixA)} − ${signed(b)}| = ${targetD}.`); }
+            else api.onWrong(`Currently |A − B| = ${Math.abs(fixA - b)}. Move B until the green bar reads ${targetD}!`);
+          };
+          api.onReveal(() => draw(true));
+          draw();
+        },
+      };
+    },
+
+    /* CH 10: Polynomials — Drag Corner Cutout x for Max/Target Box Volume */
+    10() {
+      const targetX = pick([1, 2, 3]);
+      const vol = targetX * (12 - 2 * targetX) * (8 - 2 * targetX);
+      return {
+        subtopic: "Open-Box Volume v(x) = x(12−2x)(8−2x)",
+        prompt: `<strong>Adjust corner cutout <span class="math">x</span></strong> on the <span class="math">12×8 cm</span> sheet so the folded box holds exactly <span class="math">${vol} cm³</span>!`,
+        mlPrompt: `12×8 cm ഷീറ്റിൽ നിന്ന് x വശമുള്ള മൂലകൾ മുറിച്ച് വ്യാപ്തം ${vol} cm³ ആക്കൂ.`,
+        hint: `Volume = x × (12 − 2x) × (8 − 2x). Watch the live folded box volume!`,
+        why: `At <strong>x = ${targetX} cm</strong>, the box is ${12 - 2 * targetX} × ${8 - 2 * targetX} × ${targetX} = <strong>${vol} cm³</strong>.`,
+        mount(host, api) {
+          let x = 0.5;
+          host.innerHTML = `<div class="iplay-canvas-wrap"><svg id="ip-svg" viewBox="0 0 460 190"></svg></div>
+            <div class="ctrl-group" style="margin-top:0.5rem;"><label class="ctrl-label"><span>Corner cutout x (cm)</span><span class="val" id="ip-vx">0.5 cm</span></label><input type="range" id="ip-x" min="0.5" max="3.5" step="0.5" value="0.5"></div>
+            <div class="iplay-actions"><button class="btn btn-sm btn-mint" id="ip-check">✓ Fold &amp; Check</button></div>`;
+          const svg = host.querySelector("#ip-svg");
+          function draw() {
+            const v = x * (12 - 2 * x) * (8 - 2 * x);
+            const sc = 17, ox = 50, oy = 25;
+            svg.innerHTML = `<rect width="460" height="190" rx="12" fill="#FFFEFA"/>
+              <rect x="${ox}" y="${oy}" width="${12 * sc}" height="${8 * sc}" fill="#C6E7F6" stroke="#2F203D" stroke-width="2"/>
+              ${[[ox, oy], [ox + (12 - x) * sc, oy], [ox, oy + (8 - x) * sc], [ox + (12 - x) * sc, oy + (8 - x) * sc]].map(([cx, cy]) => `<rect x="${cx}" y="${cy}" width="${x * sc}" height="${x * sc}" fill="#FCE5E4" stroke="#D9534F" stroke-width="1.8"/>`).join("")}
+              <text x="345" y="88" text-anchor="middle" font-size="16" font-weight="900" fill="${Math.abs(v - vol) < 0.1 ? "#1E7550" : "#2F203D"}">v(${fmt(x)}) = ${fmt(v, 1)} cm³</text>
+              <text x="345" y="114" text-anchor="middle" font-size="12" font-weight="700" fill="#594B66">Goal: ${vol} cm³</text>`;
+          }
+          host.querySelector("#ip-x").addEventListener("input", e => { x = +e.target.value; host.querySelector("#ip-vx").textContent = `${fmt(x)} cm`; draw(); });
+          host.querySelector("#ip-check").onclick = () => {
+            const v = x * (12 - 2 * x) * (8 - 2 * x);
+            if (Math.abs(v - vol) < 0.1) api.onSolved(`Folded cleanly! ${fmt(x)} × ${fmt(12 - 2 * x)} × ${fmt(8 - 2 * x)} = ${vol} cm³.`);
+            else api.onWrong(`Right now v(${fmt(x)}) = ${fmt(v, 1)} cm³ — goal is ${vol} cm³.`);
+          };
+          api.onReveal(() => { x = targetX; host.querySelector("#ip-x").value = targetX; host.querySelector("#ip-vx").textContent = `${targetX} cm`; draw(); });
+          draw();
+        },
+      };
+    },
+
+    /* CH 11: Parts of Circles — Drag Rotating Handle to Sweep Exact Sector Angle θ */
+    11() {
+      const targetTh = pick([60, 90, 120, 150, 180, 240, 270]);
+      const frac = simpFrac(targetTh, 360);
+      return {
+        subtopic: "Arc Length & Sector Angle",
+        prompt: `<strong>Drag the glowing dot around the circle</strong> to sweep out <span class="math">${frac}</span> of the full circle (<span class="math">θ = ${targetTh}°</span>)!`,
+        mlPrompt: `വൃത്തത്തിന്റെ ${frac} ഭാഗം (കേന്ദ്രകോൺ ${targetTh}°) ആകുന്നിടത്തേക്ക് ബിന്ദു തിരിക്കൂ.`,
+        hint: `Full turn = 360°. ${frac} × 360° = ${targetTh}°.`,
+        why: `Because <strong>${targetTh}° / 360° = ${frac}</strong>, both arc length and sector area are ${frac} of the whole circle!`,
+        mount(host, api) {
+          let th = 30, drag = false;
+          const cx = 220, cy = 135, R = 95;
+          host.innerHTML = `<div class="iplay-canvas-wrap"><svg id="ip-svg" viewBox="0 0 440 270" style="cursor:grab;"></svg></div>
+            <div class="iplay-actions" style="margin-top:0.5rem;"><button class="btn btn-sm btn-mint" id="ip-check">✓ Check Sector</button></div>`;
+          const svg = host.querySelector("#ip-svg");
+          function draw() {
+            const rad = (th * Math.PI) / 180;
+            const x2 = cx + R * Math.cos(rad), y2 = cy - R * Math.sin(rad);
+            const large = th > 180 ? 1 : 0;
+            svg.innerHTML = `<rect width="440" height="270" rx="12" fill="#FFFEFA"/>
+              <circle cx="${cx}" cy="${cy}" r="${R}" fill="#F3EDE1" stroke="#B5A8C0" stroke-width="2" stroke-dasharray="5 4"/>
+              <path d="M${cx},${cy} L${cx + R},${cy} A${R},${R} 0 ${large} 0 ${x2},${y2} Z" fill="#FFC93C" opacity="0.72" stroke="#2F203D" stroke-width="2.4"/>
+              <circle cx="${x2}" cy="${y2}" r="11" fill="#D9534F" stroke="#FFF" stroke-width="2.5"/>
+              <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="14" font-weight="900">${th}°</text>
+              <text x="220" y="252" text-anchor="middle" font-size="12" font-weight="800" fill="#2F203D">Swept: ${th}° (${simpFrac(th, 360)} of circle) · Goal: ${frac}</text>`;
+          }
+          function updateAngle(e) {
+            const p = svgPt(svg, e, 440, 270);
+            let deg = (Math.atan2(cy - p.y, p.x - cx) * 180) / Math.PI;
+            if (deg < 0) deg += 360;
+            th = Math.round(deg / 15) * 15 || 360;
+            draw();
+          }
+          svg.addEventListener("pointerdown", e => { drag = true; svg.setPointerCapture(e.pointerId); updateAngle(e); });
+          svg.addEventListener("pointermove", e => { if (!drag) return; updateAngle(e); });
+          svg.addEventListener("pointerup", () => { drag = false; });
+          host.querySelector("#ip-check").onclick = () => {
+            if (th === targetTh) api.onSolved(`Exact sweep! ${targetTh}° is ${frac} of 360°.`);
+            else api.onWrong(`You swept ${th}° (${simpFrac(th, 360)}). Rotate to ${targetTh}°!`);
+          };
+          api.onReveal(() => { th = targetTh; draw(); });
+          draw();
+        },
+      };
+    },
+
+    /* CH 12: Prisms — Tune Base & Height for Target Volume */
+    12() {
+      const gr = pick([3, 4, 5, 6]), gh = pick([4, 5, 6, 8]);
+      const goalV = gr * gr * gh;
+      return {
+        subtopic: "Volume = Base Area × height",
+        prompt: `<strong>Adjust square base side and height</strong> so this prism holds exact volume <span class="math">${goalV} cm³</span>!`,
+        mlPrompt: `വ്യാപ്തം ${goalV} cm³ ആകുന്ന തരത്തിൽ സമചതുരസ്തംഭത്തിന്റെ പാദവശവും ഉയരവും ക്രമീകരിക്കൂ.`,
+        hint: `V = s² × h. Try checking which square (9, 16, 25, 36) divides ${goalV}!`,
+        why: `Base area <strong>${gr}² = ${gr * gr} cm²</strong> × height <strong>${gh} cm</strong> = <strong>${goalV} cm³</strong>.`,
+        mount(host, api) {
+          let r = 2, h = 3;
+          host.innerHTML = `<div class="iplay-canvas-wrap"><svg id="ip-svg" viewBox="0 0 460 200"></svg></div>
+            <div class="widget-controls" style="margin-top:0.5rem;">
+              <div class="ctrl-group"><label class="ctrl-label"><span>Base Side s (cm)</span><span class="val" id="ip-vr">2</span></label><input type="range" id="ip-r" min="2" max="7" step="1" value="2"></div>
+              <div class="ctrl-group"><label class="ctrl-label"><span>Height h (cm)</span><span class="val" id="ip-vh">3</span></label><input type="range" id="ip-h" min="2" max="10" step="1" value="3"></div>
+            </div>
+            <div class="iplay-actions"><button class="btn btn-sm btn-mint" id="ip-check">✓ Check Volume</button></div>`;
+          const svg = host.querySelector("#ip-svg");
+          function draw() {
+            const V = r * r * h, ww = r * 16, hh = h * 11, ox = 110, oy = 175;
+            svg.innerHTML = `<rect width="460" height="200" rx="12" fill="#FFFEFA"/>
+              <rect x="${ox}" y="${oy - hh}" width="${ww}" height="${hh}" fill="#DFD6F8" stroke="#2F203D" stroke-width="2"/>
+              <polygon points="${ox},${oy - hh} ${ox + ww},${oy - hh} ${ox + ww + 22},${oy - hh - 18} ${ox + 22},${oy - hh - 18}" fill="#FFEBAD" stroke="#2F203D" stroke-width="2"/>
+              <polygon points="${ox + ww},${oy - hh} ${ox + ww + 22},${oy - hh - 18} ${ox + ww + 22},${oy - 18} ${ox + ww},${oy}" fill="#C6E7F6" stroke="#2F203D" stroke-width="2"/>
+              <text x="335" y="92" text-anchor="middle" font-size="16" font-weight="900" fill="${V === goalV ? "#1E7550" : "#2F203D"}">V = ${V} cm³</text>
+              <text x="335" y="118" text-anchor="middle" font-size="12" font-weight="700" fill="#594B66">Goal: ${goalV} cm³</text>`;
+          }
+          host.querySelector("#ip-r").addEventListener("input", e => { r = +e.target.value; host.querySelector("#ip-vr").textContent = r; draw(); });
+          host.querySelector("#ip-h").addEventListener("input", e => { h = +e.target.value; host.querySelector("#ip-vh").textContent = h; draw(); });
+          host.querySelector("#ip-check").onclick = () => {
+            if (r * r * h === goalV) api.onSolved(`Built! ${r}² × ${h} = ${goalV} cm³.`);
+            else api.onWrong(`Volume is ${r}² × ${h} = ${r * r * h} cm³ — goal is ${goalV} cm³.`);
+          };
+          api.onReveal(() => { r = gr; h = gh; host.querySelector("#ip-r").value = r; host.querySelector("#ip-h").value = h; host.querySelector("#ip-vr").textContent = r; host.querySelector("#ip-vh").textContent = h; draw(); });
+          draw();
+        },
+      };
+    },
+
+    /* CH 13: Polynomial Pictures — SIGNATURE 9thstndardmath DRAW-BY-PLOTTING-POINTS! */
+    13(stage) {
+      const isQuad = stage >= 5;
+      const g = makeGridSvg({ w: 460, h: 320, xMin: -4, xMax: 4, yMin: -4, yMax: 5 });
+      if (!isQuad) {
+        const a = pick([1, -1, 2, -2]), b = randInt(-2, 2);
+        const eq = `p(x) = ${a === 1 ? "" : a === -1 ? "−" : a}x${b === 0 ? "" : b > 0 ? ` + ${b}` : ` − ${Math.abs(b)}`}`;
+        return {
+          subtopic: "Draw a First-Degree Line by Plotting Points",
+          prompt: `<strong>Plot 3 points directly on the graph paper</strong> to draw <span class="math">${eq}</span>! (Tap grid intersections!)`,
+          mlPrompt: `${eq} എന്ന നേർവര വരയ്ക്കാൻ ഗ്രാഫ് പേപ്പറിൽ 3 ബിന്ദുക്കൾ തൊട്ട് അടയാളപ്പെടുത്തൂ!`,
+          hint: `Try x = 0 (y = ${signed(b)}), x = 1 (y = ${signed(a + b)}), and x = −1 (y = ${signed(-a + b)})!`,
+          why: `Every input x gives height <strong>p(x) = ${a}x ${b >= 0 ? "+" : "−"} ${Math.abs(b)}</strong>. All points line up cleanly along one straight line!`,
+          mount(host, api) {
+            let pts = [], hover = null;
+            host.innerHTML = `<div class="iplay-canvas-wrap"><svg id="ip-svg" viewBox="0 0 ${g.w} ${g.h}" style="cursor:crosshair;"></svg></div>
+              <div class="iplay-status" id="ip-st">Tap 3 points on the grid where y = ${eq.replace("p(x) = ", "")}! (0/3 plotted)</div>
+              <div class="iplay-actions">
+                <button class="btn btn-sm" id="ip-clear">↺ Clear</button>
+                <button class="btn btn-sm btn-mint" id="ip-check">✓ Check My Line</button>
+              </div>`;
+            const svg = host.querySelector("#ip-svg"), st = host.querySelector("#ip-st");
+            function draw(reveal = false) {
+              let layer = g.grid;
+              if (reveal) {
+                const segPts = [];
+                for (let x = -4; x <= 4; x += 0.1) {
+                  const y = a * x + b;
+                  if (y >= -4 && y <= 5) segPts.push(`${g.gx(x)},${g.gy(y)}`);
+                }
+                if (segPts.length >= 2) layer += `<polyline fill="none" stroke="#2D9E6E" stroke-width="3.6" points="${segPts.join(" ")}"/>`;
+              }
+              if (pts.length >= 2) {
+                const sorted = pts.slice().sort((p, q) => p.x - q.x);
+                layer += `<polyline fill="none" stroke="#1E82B8" stroke-width="2.8" stroke-dasharray="6 4" points="${sorted.map(p => `${g.gx(p.x)},${g.gy(p.y)}`).join(" ")}"/>`;
+              }
+              pts.forEach(p => {
+                const ok = p.y === a * p.x + b;
+                layer += `<circle cx="${g.gx(p.x)}" cy="${g.gy(p.y)}" r="7.5" fill="${ok ? "#2D9E6E" : "#D9534F"}" stroke="#FFF" stroke-width="2"/>`;
+              });
+              if (hover) {
+                layer += `<circle cx="${g.gx(hover.x)}" cy="${g.gy(hover.y)}" r="7" fill="rgba(255,201,60,0.45)" stroke="#8C5900" stroke-width="1.5"/>`;
+                layer += `<text x="${g.gx(hover.x) + 10}" y="${g.gy(hover.y) - 8}" font-size="11" font-weight="900">(${signed(hover.x)}, ${signed(hover.y)})</text>`;
+              }
+              svg.innerHTML = layer;
+            }
+            svg.addEventListener("pointermove", e => { const p = svgPt(svg, e, g.w, g.h); hover = { x: g.ix(p.x), y: g.iy(p.y) }; draw(); });
+            svg.addEventListener("pointerleave", () => { hover = null; draw(); });
+            svg.addEventListener("pointerdown", e => {
+              const p = svgPt(svg, e, g.w, g.h), pt = { x: g.ix(p.x), y: g.iy(p.y) };
+              if (pts.some(q => q.x === pt.x && q.y === pt.y)) pts = pts.filter(q => !(q.x === pt.x && q.y === pt.y));
+              else pts.push(pt);
+              st.textContent = `Plotted ${pts.length} point(s). Green dots lie on ${eq}, red dots are off!`;
+              window.MS.Sfx.click();
+              draw();
+            });
+            host.querySelector("#ip-clear").onclick = () => { pts = []; st.textContent = "Cleared! Tap 3 grid points."; draw(); };
+            host.querySelector("#ip-check").onclick = () => {
+              if (pts.length < 3) { st.textContent = `Plot at least 3 distinct points (${pts.length}/3)!`; return; }
+              if (pts.every(p => p.y === a * p.x + b)) { draw(true); api.onSolved(`Line drawn cleanly! All ${pts.length} points lie on ${eq}.`); }
+              else api.onWrong(`One or more red dots are off the line! Tap a red dot to remove it and re-check p(x).`);
+            };
+            api.onReveal(() => draw(true));
+            draw();
+          },
+        };
+      }
+      // Second-degree PARABOLA plotter!
+      const c = pick([-3, -2, -1, 0, 1]);
+      const eq = `p(x) = x²${c === 0 ? "" : c > 0 ? ` + ${c}` : ` − ${Math.abs(c)}`}`;
+      return {
+        subtopic: "Draw a Parabola by Plotting Points",
+        prompt: `<strong>Plot the 5 symmetric points</strong> (x = −2, −1, 0, 1, 2) to draw the parabola <span class="math">${eq}</span>!`,
+        mlPrompt: `${eq} എന്ന പരാബൊള വരയ്ക്കാൻ x = −2, −1, 0, 1, 2 ലെ ബിന്ദുക്കൾ അടയാളപ്പെടുത്തൂ!`,
+        hint: `Remember (−2)² = +4! So compute y = x² ${c >= 0 ? "+" : "−"} ${Math.abs(c)} for each x.`,
+        why: `Because negative and positive x give the same x², the curve forms a mirror-symmetric U-shape called a <strong>parabola</strong> with vertex (0, ${signed(c)}).`,
+        mount(host, api) {
+          let pts = [], hover = null;
+          host.innerHTML = `<div class="iplay-canvas-wrap"><svg id="ip-svg" viewBox="0 0 ${g.w} ${g.h}" style="cursor:crosshair;"></svg></div>
+            <div class="iplay-status" id="ip-st">Tap 5 points for x = −2, −1, 0, 1, 2!</div>
+            <div class="iplay-actions"><button class="btn btn-sm" id="ip-clear">↺ Clear</button><button class="btn btn-sm btn-mint" id="ip-check">✓ Check Parabola</button></div>`;
+          const svg = host.querySelector("#ip-svg"), st = host.querySelector("#ip-st");
+          function draw(reveal = false) {
+            let layer = g.grid;
+            if (reveal) {
+              const cp = [];
+              for (let x = -2.8; x <= 2.8; x += 0.15) cp.push(`${g.gx(x)},${g.gy(x * x + c)}`);
+              layer += `<polyline fill="none" stroke="#6C4BA0" stroke-width="3.6" points="${cp.join(" ")}"/>`;
+            }
+            pts.forEach(p => {
+              const ok = p.y === p.x * p.x + c;
+              layer += `<circle cx="${g.gx(p.x)}" cy="${g.gy(p.y)}" r="7.5" fill="${ok ? "#2D9E6E" : "#D9534F"}" stroke="#FFF" stroke-width="2"/>`;
+            });
+            if (hover) {
+              layer += `<circle cx="${g.gx(hover.x)}" cy="${g.gy(hover.y)}" r="7" fill="rgba(255,201,60,0.45)" stroke="#8C5900" stroke-width="1.5"/>`;
+              layer += `<text x="${g.gx(hover.x) + 10}" y="${g.gy(hover.y) - 8}" font-size="11" font-weight="900">(${signed(hover.x)}, ${signed(hover.y)})</text>`;
+            }
+            svg.innerHTML = layer;
+          }
+          svg.addEventListener("pointermove", e => { const p = svgPt(svg, e, g.w, g.h); hover = { x: g.ix(p.x), y: g.iy(p.y) }; draw(); });
+          svg.addEventListener("pointerleave", () => { hover = null; draw(); });
+          svg.addEventListener("pointerdown", e => {
+            const p = svgPt(svg, e, g.w, g.h), pt = { x: g.ix(p.x), y: g.iy(p.y) };
+            if (pts.some(q => q.x === pt.x && q.y === pt.y)) pts = pts.filter(q => !(q.x === pt.x && q.y === pt.y));
+            else pts.push(pt);
+            st.textContent = `Plotted ${pts.length} point(s). Tap red points to remove.`;
+            window.MS.Sfx.click(); draw();
+          });
+          host.querySelector("#ip-clear").onclick = () => { pts = []; st.textContent = "Cleared!"; draw(); };
+          host.querySelector("#ip-check").onclick = () => {
+            const need = [-2, -1, 0, 1, 2];
+            const okAll = need.every(x => pts.some(p => p.x === x && p.y === x * x + c)) && pts.every(p => p.y === p.x * p.x + c);
+            if (okAll) { draw(true); api.onSolved(`Gorgeous parabola! Every point mirrors cleanly across x = 0.`); }
+            else api.onWrong(`Make sure all 5 points (−2, ${4 + c}), (−1, ${1 + c}), (0, ${c}), (1, ${1 + c}), (2, ${4 + c}) are plotted with no red dots.`);
+          };
+          api.onReveal(() => draw(true));
+          draw();
+        },
+      };
+    },
+
+    /* CH 14: Proportion — Hang Mass on Spring to Hit Target Proportional Extension */
+    14() {
+      const k = 2, goalM = randInt(3, 8), goalExt = goalM * k;
+      return {
+        subtopic: "Direct Proportion (Spring Extension)",
+        prompt: `This spring stretches <strong>2 cm per 1 kg</strong>. <strong>Add weights</strong> until the extension reaches exactly <span class="math">${goalExt} cm</span>!`,
+        mlPrompt: `ഓരോ കിലോയ്ക്കും 2 cm നീളുന്ന സ്പ്രിംഗ് ${goalExt} cm നീളാൻ ആവശ്യമായ ഭാരം തൂക്കിയിടൂ.`,
+        hint: `Extension / Mass = 2 cm/kg ⇒ Mass = ${goalExt} ÷ 2.`,
+        why: `Direct proportion gives <strong>ext = 2 × mass</strong> ⇒ ${goalExt} = 2 × <strong>${goalM} kg</strong>.`,
+        mount(host, api) {
+          let m = 1;
+          host.innerHTML = `<div class="iplay-canvas-wrap"><svg id="ip-svg" viewBox="0 0 460 210"></svg></div>
+            <div class="ctrl-group" style="margin-top:0.5rem;"><label class="ctrl-label"><span>Hanging Mass</span><span class="val" id="ip-vm">1 kg</span></label><input type="range" id="ip-m" min="1" max="10" step="1" value="1"></div>
+            <div class="iplay-actions"><button class="btn btn-sm btn-mint" id="ip-check">✓ Check Extension</button></div>`;
+          const svg = host.querySelector("#ip-svg");
+          function draw() {
+            const len = 36 + m * 11, ext = m * k;
+            let pts = "230,22 ";
+            for (let i = 1; i <= 7; i++) pts += `${i % 2 === 0 ? 215 : 245},${22 + (len * i) / 8} `;
+            pts += `230,${22 + len}`;
+            svg.innerHTML = `<rect width="460" height="210" rx="12" fill="#FFFEFA"/>
+              <rect x="170" y="12" width="120" height="10" rx="4" fill="#2F203D"/>
+              <polyline points="${pts}" fill="none" stroke="#1E82B8" stroke-width="3.4"/>
+              <rect x="200" y="${22 + len}" width="60" height="36" rx="8" fill="#FFC93C" stroke="#2F203D" stroke-width="2.4"/>
+              <text x="230" y="${45 + len}" text-anchor="middle" font-size="13" font-weight="900">${m} kg</text>
+              <text x="315" y="${38 + len}" font-size="13" font-weight="900" fill="${ext === goalExt ? "#1E7550" : "#D9534F"}">ext = ${ext} cm</text>
+              <text x="315" y="${56 + len}" font-size="11" font-weight="700" fill="#594B66">Goal: ${goalExt} cm</text>`;
+          }
+          host.querySelector("#ip-m").addEventListener("input", e => { m = +e.target.value; host.querySelector("#ip-vm").textContent = `${m} kg`; draw(); });
+          host.querySelector("#ip-check").onclick = () => {
+            if (m === goalM) api.onSolved(`Balanced! ${goalM} kg × 2 cm/kg = ${goalExt} cm.`);
+            else api.onWrong(`At ${m} kg, extension is ${m * k} cm — goal is ${goalExt} cm.`);
+          };
+          api.onReveal(() => { m = goalM; host.querySelector("#ip-m").value = m; host.querySelector("#ip-vm").textContent = `${m} kg`; draw(); });
+          draw();
+        },
+      };
+    },
+
+    /* CH 15: Statistics — Drag/Adjust Histogram Bars to Balance Fulcrum on Target Mean */
+    15() {
+      const targetMean = pick([20, 25, 30]);
+      const mids = [5, 15, 25, 35, 45];
+      const labels = ["0–10", "10–20", "20–30", "30–40", "40–50"];
+      return {
+        subtopic: "Balance the Grouped Mean Fulcrum",
+        prompt: `<strong>Tap or adjust the bars</strong> (mid-values 5, 15, 25, 35, 45) to balance the red fulcrum triangle at exact mean <span class="math">${targetMean}</span>!`,
+        mlPrompt: `ബാർ ഉയരങ്ങൾ മാറ്റി ചുവന്ന ശരാശരി ത്രികോണം കൃത്യം ${targetMean} എന്ന മൂല്യത്തിൽ ബാലൻസ് ചെയ്യൂ!`,
+        hint: `Place higher bars toward the ${targetMean > 25 ? "RIGHT (35–45)" : targetMean < 25 ? "LEFT (5–15)" : "CENTER (symmetric around 25)"}!`,
+        why: `The arithmetic mean acts just like a physical seesaw fulcrum: <strong>Σ(xᵢ · fᵢ) / Σfᵢ = ${targetMean}</strong> balances left and right moments.`,
+        mount(host, api) {
+          let freqs = [6, 4, 2, 2, 2];
+          host.innerHTML = `<div class="iplay-canvas-wrap"><svg id="ip-svg" viewBox="0 0 460 225"></svg></div>
+            <div class="iplay-status" id="ip-st">Tap any bar to +1 height (wraps 8→0), or use sliders below!</div>
+            <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:0.4rem;margin-top:0.45rem;">
+              ${labels.map((lb, i) => `<input type="range" min="0" max="8" step="1" value="${freqs[i]}" data-bi="${i}" title="${lb}">`).join("")}
+            </div>
+            <div class="iplay-actions"><button class="btn btn-sm btn-mint" id="ip-check">✓ Check Balance</button></div>`;
+          const svg = host.querySelector("#ip-svg");
+          function draw() {
+            const sumF = freqs.reduce((a, b) => a + b, 0) || 1;
+            const sumXF = freqs.reduce((a, f, i) => a + f * mids[i], 0);
+            const mean = sumXF / sumF;
+            const xFor = v => 40 + (v / 50) * 380;
+            const bars = freqs.map((f, i) => {
+              const bh = f * 16, x = xFor(i * 10) + 6;
+              return `<rect data-tap="${i}" x="${x}" y="${158 - bh}" width="62" height="${Math.max(bh, 12)}" rx="6" fill="${bh ? "#8CCAE8" : "#EFE8DC"}" stroke="#2F203D" stroke-width="2" style="cursor:pointer"/>
+                <text x="${x + 31}" y="${Math.max(18, 152 - bh)}" text-anchor="middle" font-size="11" font-weight="900">${f}</text>
+                <text x="${x + 31}" y="174" text-anchor="middle" font-size="9.5" font-weight="700" fill="#594B66">${labels[i]}</text>`;
+            }).join("");
+            const fx = xFor(mean);
+              svg.innerHTML = `<rect width="460" height="225" rx="12" fill="#FFFEFA"/>${bars}
+              <line x1="36" y1="158" x2="424" y2="158" stroke="#2F203D" stroke-width="3"/>
+              <polygon points="${fx},179 ${fx - 10},199 ${fx + 10},199" fill="${Math.abs(mean - targetMean) < 0.35 ? "#2D9E6E" : "#D9534F"}" stroke="#2F203D" stroke-width="2"/>
+              <text x="${fx}" y="216" text-anchor="middle" font-size="11" font-weight="900" fill="#2F203D">Mean = ${fmt(mean, 2)} (Goal ${targetMean})</text>`;
+            svg.querySelectorAll("[data-tap]").forEach(el => {
+              el.onclick = () => {
+                const idx = +el.dataset.tap;
+                freqs[idx] = (freqs[idx] + 1) % 9;
+                host.querySelector(`[data-bi="${idx}"]`).value = freqs[idx];
+                window.MS.Sfx.click(); draw();
+              };
+            });
+          }
+          host.querySelectorAll("[data-bi]").forEach(inp => {
+            inp.addEventListener("input", () => { freqs[+inp.dataset.bi] = +inp.value; draw(); });
+          });
+          host.querySelector("#ip-check").onclick = () => {
+            const sumF = freqs.reduce((a, b) => a + b, 0) || 1;
+            const mean = freqs.reduce((a, f, i) => a + f * mids[i], 0) / sumF;
+            if (Math.abs(mean - targetMean) <= 0.35) api.onSolved(`Balanced! Fulcrum rests right at ${fmt(mean, 2)}.`);
+            else api.onWrong(`Current mean is ${fmt(mean, 2)} — add more frequency on the ${mean < targetMean ? "RIGHT" : "LEFT"} side!`);
+          };
+          api.onReveal(() => {
+            freqs = targetMean === 25 ? [2, 4, 6, 4, 2] : targetMean === 30 ? [1, 2, 4, 5, 4] : [4, 5, 4, 2, 1];
+            host.querySelectorAll("[data-bi]").forEach((el, i) => { el.value = freqs[i]; });
+            draw();
+          });
+          draw();
+        },
+      };
+    },
+  };
+
+  window.INTERACTIVE_PLAY = PLAY;
 })();
 
 window.addEventListener("DOMContentLoaded", () => window.MS.init());
