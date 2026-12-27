@@ -53,7 +53,9 @@ h1,h2,p,ul,ol{margin:0;padding:0}ol,ul{list-style:none}
 /* ---- a lesson: board and notebook ---- */
 body.inside{overflow:hidden;background:var(--paper)}
 body.inside #app{height:100vh;height:100dvh;display:flex;flex-direction:column}
-.bar{flex:none;background:var(--deep);color:#fff;display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center}
+.bar{flex:none;background:var(--deep);color:#fff;display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center}
+.mute{margin:4px 0 0 52px;font-size:16px;color:var(--soft)}.mute[hidden]{display:none}
+.snd{display:inline-flex;align-items:center;gap:6px;min-width:44px;min-height:44px;padding:0 12px;border:0;background:none;color:var(--chalk);font:inherit;font-size:15px;font-weight:600;cursor:pointer}.snd[hidden]{display:none}.snd[data-mode="off"]{color:#b9c9dc}.cta .snd{border:2px solid rgba(255,255,255,.4);border-radius:12px;padding:0 14px}
 .bar h1{font-size:19px;font-weight:680;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-top:3px}
 .home{display:grid;place-items:center;height:44px;color:inherit}
 .tabs{grid-column:1/-1;display:flex;overflow-x:auto;scrollbar-width:none;padding:0 6px;gap:2px}
@@ -152,7 +154,7 @@ body.inside #app{height:100vh;height:100dvh;display:flex;flex-direction:column}
 
 @media (min-width:480px){.keys{grid-template-columns:repeat(7,minmax(0,1fr))}}
 @media (min-width:640px) and (max-height:520px),(min-width:860px){
- .bar{grid-template-columns:52px auto minmax(0,1fr)}.bar h1{font-size:22px;padding-right:24px}.tabs{grid-column:auto;justify-content:flex-end}.tabs a{flex:0 0 auto;padding:13px 16px 8px}
+ .bar{grid-template-columns:52px auto minmax(0,1fr) auto}.bar .snd{grid-area:1/4}.bar h1{font-size:22px;padding-right:24px}.tabs{grid-column:auto;justify-content:flex-end}.tabs a{flex:0 0 auto;padding:13px 16px 8px}
  .desk{flex-direction:row}.board{flex:1 1 56%;min-width:0;position:relative;padding-right:11px}.board::after{position:absolute;right:0;top:0;bottom:0;width:11px;height:auto;background:repeating-linear-gradient(#17233f 0 1.5px,transparent 1.5px 50px) 100% 0/9px 100% no-repeat,repeating-linear-gradient(#17233fb0 0 1px,transparent 1px 10px) 100% 0/5px 100% no-repeat,var(--sun)}.board .bd{max-height:none;height:100%;min-height:0;flex:1;padding:10px 18px}.handy .board .bd,.typing.handy .board .bd{max-height:none}
  .note{flex:1 1 44%;min-width:0;max-width:640px}.scroll{padding:16px 24px 14px 26px}.foot{padding:12px 24px 16px}
  .gtop{padding:12px 24px 0}
@@ -161,11 +163,11 @@ body.inside #app{height:100vh;height:100dvh;display:flex;flex-direction:column}
 @media (min-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:end}.herot{padding:34px 0 52px}.heropic svg{max-height:460px}}
 @media (max-width:639px),(min-height:521px) and (max-width:859px){.keys{grid-template-columns:repeat(7,minmax(0,1fr))}.scroll{position:relative}}
 @media (max-width:639px) and (max-height:739px){
- .bar{grid-template-columns:40px minmax(0,1fr)}.bar h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.tabs{grid-column:auto;padding:0 4px 0 0}.tabs a{padding:11px 6px 5px;min-height:44px}
+ .bar{grid-template-columns:36px minmax(0,1fr) auto}.bar .snd{grid-area:1/3;padding:0 9px;min-width:40px}.bar .snd span{display:none}.bar h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.tabs{grid-column:auto;padding:0}.tabs a{padding:11px 5px 5px;min-height:44px}
  .tabs a.done::after{content:none}.tabs a.done:not(.here){color:#8fe0b3}
  .typing .board .bd{max-height:min(33vh,300px)}.typing.handy .board .bd{max-height:40vh}.key{height:38px}.foot{padding-top:7px}
 }
-@media (max-width:379px){.say{font-size:19px}.line{font-size:23px}.key{height:39px}.tabs a{font-size:15px;padding-left:7px;padding-right:7px}}
+@media (max-width:379px){.say{font-size:19px}.line{font-size:23px}.key{height:39px}.tabs a{font-size:15px;padding-left:5px;padding-right:5px}}
 @media (max-width:430px){.fig{width:36%;margin-left:8px}.scroll{padding-left:12px;padding-right:12px}.backsay,.aidbox{font-size:17px;line-height:1.3}.backsay.yes,.backsay.no,.backsay.info{padding:6px 10px 4px}}
 @media (max-height:640px) and (max-width:639px){.board .bd{max-height:41vh}.typing .board .bd{max-height:29vh}.handy .board .bd{max-height:47vh}.typing.handy .board .bd{max-height:36vh}.key{height:36px}.main,.help{min-height:44px}.say{font-size:18px;line-height:1.28}.voice{width:36px;height:36px}.scroll{padding-top:5px}.meta{font-size:14px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
