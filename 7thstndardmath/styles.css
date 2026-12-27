@@ -54,7 +54,7 @@ h1,h2,p,ul,ol{margin:0;padding:0}ol,ul{list-style:none}
 html:has(body.inside),body.inside{overscroll-behavior:none}
 body.inside{overflow:hidden;background:var(--board)}
 body.inside #app{height:100vh;height:100dvh;display:flex;flex-direction:column}
-.bar{flex:none;background:var(--deep);color:var(--chalk);display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center}
+.bar{flex:none;background:var(--deep);color:var(--chalk);display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center}
 .bar h1{font-size:19px;font-weight:680;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-top:3px}
 .home{display:grid;place-items:center;height:44px;color:inherit}
 .tabs{grid-column:1/-1;display:flex;overflow-x:auto;scrollbar-width:none;padding:0 6px;gap:2px}
@@ -81,6 +81,8 @@ body.inside #app{height:100vh;height:100dvh;display:flex;flex-direction:column}
 .ask{display:flex;gap:10px;align-items:flex-start;margin-top:4px}
 .say{font-size:20px;line-height:1.32;font-weight:620;padding-top:5px;background:#ffffffd8;border-radius:6px}
 .fin{font-size:27px;font-weight:740;font-stretch:90%}
+.mute{margin:4px 0 0 52px;font-size:16px;color:var(--soft)}.mute[hidden]{display:none}
+.snd{display:inline-flex;align-items:center;gap:6px;min-width:44px;min-height:44px;padding:0 12px;border:0;background:none;color:var(--chalk);font:inherit;font-size:15px;font-weight:600;cursor:pointer}.snd[hidden]{display:none}.snd[data-mode="off"]{color:#b9c9dc}.cta .snd{border:2px solid rgba(255,255,255,.4);border-radius:12px;padding:0 14px}
 .voice{flex:none;width:42px;height:42px;border-radius:50%;border:0;background:#e2ecff;color:var(--ink);display:grid;place-items:center;cursor:pointer}
 .work{margin-top:8px}
 .line{font-size:25px;line-height:1.7;font-weight:600;background:#ffffffd8;border-radius:8px;display:inline-block;padding:2px 6px;max-width:100%}
@@ -148,7 +150,7 @@ body.inside #app{height:100vh;height:100dvh;display:flex;flex-direction:column}
 
 @media (min-width:480px){.keys{grid-template-columns:repeat(7,minmax(0,1fr))}}
 @media (min-width:640px) and (max-height:520px),(min-width:860px){
- .bar{grid-template-columns:52px auto minmax(0,1fr)}.bar h1{font-size:22px;padding-right:24px}.tabs{grid-column:auto;justify-content:flex-end}.tabs a{flex:0 0 auto;padding:13px 16px 8px}
+ .bar{grid-template-columns:52px auto minmax(0,1fr) auto}.bar .snd{grid-area:1/4}.bar h1{font-size:22px;padding-right:24px}.tabs{grid-column:auto;justify-content:flex-end}.tabs a{flex:0 0 auto;padding:13px 16px 8px}
  .desk{flex-direction:row}.board{flex:1 1 56%;border-bottom:0;border-right:8px solid #b98a4e;min-width:0}.bwrap{flex:1}.typing.hands .bd,.bd{max-height:none;height:100%;min-height:0;flex:1;padding:10px 18px}.pill{top:12px;min-height:40px;font-size:17px}.pill.left{left:14px}.pill.right{right:14px}
  .note{flex:1 1 44%;min-width:0;max-width:640px}.scroll{padding:16px 24px 14px 26px}.foot{padding:12px 24px 16px}
  .gtop{padding:12px 24px 0}
@@ -157,11 +159,11 @@ body.inside #app{height:100vh;height:100dvh;display:flex;flex-direction:column}
 @media (min-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:end}.herot{padding:34px 0 52px}.heropic svg{max-height:440px}}
 @media (max-width:639px),(min-height:521px) and (max-width:859px){.keys{grid-template-columns:repeat(7,minmax(0,1fr))}.scroll{position:relative}}
 @media (max-width:639px) and (max-height:739px){
- .bar{grid-template-columns:40px minmax(0,1fr)}.bar h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.tabs{grid-column:auto;padding:0 4px 0 0}.tabs a{padding:11px 6px 5px;min-height:44px}
+ .bar{grid-template-columns:36px minmax(0,1fr) auto}.bar .snd{grid-area:1/3;padding:0 9px;min-width:40px}.bar .snd span{display:none}.bar h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.tabs{grid-column:auto;padding:0}.tabs a{padding:11px 5px 5px;min-height:44px}
  .tabs a.done::after{content:none}.tabs a.done:not(.here){color:#9be3ae}
  .typing .bd{max-height:min(33vh,300px)}.typing.hands .bd{max-height:min(38vh,330px)}.key{height:38px}.foot{padding-top:7px}
 }
-@media (max-width:379px){.say{font-size:19px}.line{font-size:23px}.key{height:39px}.tabs a{font-size:15px;padding-left:7px;padding-right:7px}}
+@media (max-width:379px){.say{font-size:19px}.line{font-size:23px}.key{height:39px}.tabs a{font-size:15px;padding-left:5px;padding-right:5px}}
 @media (max-height:640px) and (max-width:639px){.bd{max-height:37vh}.typing .bd{max-height:29vh}.typing.hands .bd{max-height:36vh}.key{height:36px}.main,.help{min-height:44px}.say{font-size:18px;line-height:1.28}.voice{width:36px;height:36px}.scroll{padding-top:5px}.meta{font-size:14px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.ring{stroke-opacity:0}html{scroll-behavior:auto}}
 .idea b{font-size:26px}.idea span{line-height:1.25}
