@@ -1,7 +1,7 @@
 /* An OMR answer sheet: pink printed form, blue ballpoint ink, green for the answer key. */
 @font-face{font-family:Anek;src:url(fonts/anek-malayalam.woff2) format('woff2');font-weight:100 800;font-stretch:75% 125%;font-display:swap;unicode-range:U+D00-D7F,U+200C-200D,U+25CC}
 @font-face{font-family:Anek;src:url(fonts/anek-latin-ext.woff2) format('woff2');font-weight:100 800;font-stretch:75% 125%;font-display:swap;unicode-range:U+20B9}
-@font-face{font-family:Anek;src:url(fonts/anek-latin.woff2) format('woff2');font-weight:100 800;font-stretch:75% 125%;font-display:swap;unicode-range:U+20-7E,U+A0-FF,U+2013-2026}
+@font-face{font-family:Anek;src:url(fonts/anek-latin.woff2) format('woff2');font-weight:400 700;font-stretch:80% 100%;font-display:swap;unicode-range:U+20-7E,U+A0-FF,U+2013-2026,U+2212,U+2715}
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#1d1022);--field:light-dark(#fbdbe7,#3a1a37);--ink:light-dark(#1c1226,#f7ebf3);--soft:light-dark(#5e4a66,#cbb3c8);
 --form:light-dark(#b81f63,#f58ab5);--rule:light-dark(#eba9c4,#7b4468);--pen:light-dark(#1b2f9c,#a9b8ff);--on-pen:light-dark(#ffffff,#141a45);--key:light-dark(#0a6b41,#6fdba6);--on-key:light-dark(#ffffff,#06301d)}
