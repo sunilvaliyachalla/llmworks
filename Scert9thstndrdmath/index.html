@@ -11661,7 +11661,7 @@ window.ML_FULL = {
             else api.onWrong(`Current mean is ${fmt(mean, 2)} — add more frequency on the ${mean < targetMean ? "RIGHT" : "LEFT"} side!`);
           };
           api.onReveal(() => {
-            freqs = targetMean === 25 ? [2, 4, 6, 4, 2] : targetMean === 30 ? [1, 2, 4, 5, 4] : [4, 5, 4, 2, 1];
+            freqs = targetMean === 25 ? [2, 4, 6, 4, 2] : targetMean === 30 ? [1, 1, 4, 3, 3] : [3, 3, 4, 1, 1];
             host.querySelectorAll("[data-bi]").forEach((el, i) => { el.value = freqs[i]; });
             draw();
           });
@@ -12429,6 +12429,390 @@ window.ML_FULL = {
       prompt: "A 20 cm × 10 cm sheet is rolled into a tube, once tall and once wide. Which tube holds <strong>more</strong>?", ml: "20 × 10 cm കടലാസ് ഒരിക്കൽ ഉയരത്തിലും ഒരിക്കൽ വീതിയിലും ചുരുട്ടി. ഏതിൽ കൂടുതൽ കൊള്ളും?", hint: "Volume uses the radius twice but the height only once.", hintMl: "വ്യാപ്തത്തിൽ ആരം രണ്ടു തവണ, ഉയരം ഒരു തവണ.",
       why: "The wide tube has twice the radius and half the height: 2 × 2 × ½ = <strong>2 times</strong> the volume.", whyMl: "വീതിയുള്ളതിന് ഇരട്ടി ആരം, പകുതി ഉയരം: വ്യാപ്തം 2 മടങ്ങ്.", ok: () => "318 cm³ against 159 cm³.",
     }),
+  ]);
+})();
+
+
+/* ===== scenes_ch13.js ===== */
+/* Chapter 13, Polynomial Pictures: columns of height p(x) rise, and their tops draw the line or the curve. */
+(() => {
+  "use strict";
+  const { P, clamp, lerp, ease, seg } = window.MS.motion, G = window.MS.geo, { n, fr } = G;
+  const lin = (a, b, f = n) => (a === 0 ? f(b) : `${a === 1 ? "" : a === -1 ? "−" : f(a)}x${b ? ` ${b < 0 ? "−" : "+"} ${Math.abs(b)}` : ""}`), sg = v => (v < 0 ? `(${n(v)})` : n(v));
+  const two = v => (v.pts ? { x1: v.pts[0], y1: v.pts[1], x2: v.pts[2], y2: v.pts[3] } : { x1: 0, y1: v.y1, x2: 2, y2: v.y2 });
+  const quad = (a, c) => (a === 0 ? n(c) : `${a === 1 ? "" : a === -1 ? "−" : n(a)}x²${c ? ` ${c < 0 ? "−" : "+"} ${Math.abs(c)}` : ""}`);
+
+  window.MS.registerScenes({
+    "13-1": {
+      h: 338, dur: 6.5,
+      cap: ["For every x a column grows to the height p(x). The tops stand in a straight line.",
+        "ഓരോ x-നും p(x) ഉയരത്തിൽ ഒരു തൂണ് വളരുന്നു. തൂണുകളുടെ മുകളറ്റങ്ങൾ ഒരു നേർവരയിൽ നിൽക്കുന്നു."],
+      ex: { a: 2, b: -6 }, c: [{ a: 3, b: -2 }, { a: 2, b: -1 }],
+      clock: u => (u < 0.55 ? "columns" : u < 0.8 ? "join the tops" : "crossings"),
+      read(u, v) { return [["p(x)", lin(v.a, v.b)], ["Crosses y-axis", u > 0.8 ? `(0, ${n(v.b)})` : "?"], ["Zero", u > 0.86 ? (v.a ? `x = ${n(-v.b / v.a)}` : v.b ? "none" : "every x") : "?"]]; },
+      draw(k, u, v) {
+        const { a, b } = v, p = x => a * x + b; k.bg("#EAF4FB", P.paper); const g = k.graph({ x: 30, y: 38, w: 298, h: 230, xr: [-4, 4], yr: [-8, 8], xl: "x", yl: "p(x)", xs: 1, ys: 2 });
+        k.clip(27, 34, 306, 238, () => { for (let i = 0; i <= 8; i++) { const x = i - 4, t = ease(clamp(seg(u, 0.03, 0.54) * 9 - i)); if (t > 0) { const y = p(x) * t; k.line(g.X(x), g.Y(0), g.X(x), g.Y(y), p(x) >= 0 ? "rgba(45,158,110,0.45)" : "rgba(217,83,79,0.4)", 11); k.circ(g.X(x), g.Y(y), 4.5, { f: P.gold, s: P.ink, w: 1.4 }); } } });
+        const e = seg(u, 0.56, 0.78); g.line(p, -4, lerp(-4, 4, e), P.sky, 3.6); if (e > 0 && e < 1) { const x = lerp(-4, 4, e); if (Math.abs(p(x)) < 7.6) k.person(g.X(x), g.Y(p(x)), { sc: 0.6, step: Math.sin(e * 50) * 5, col: P.plum }); }
+        if (u > 0.8 && Math.abs(b) <= 8) { k.circ(g.X(0), g.Y(b), 8, { s: P.coral, w: 3 }); const far = !a || !b || -b / a > 1; k.tag(`(0, ${n(b)})`, g.X(0) + (far ? 14 : -14), g.Y(b) + ((a > 0) === far ? 14 : -14), { a: far ? "left" : "right", size: 12.5, c: P.coralD }); } if (u > 0.86 && a && Math.abs(b / a) <= 4) { k.circ(g.X(-b / a), g.Y(0), 8, { s: P.mint, w: 3 }); if (b) k.tag(`zero: x = ${n(-b / a)}`, g.X(-b / a) + (-b / a > 1 ? -14 : 14), g.Y(0) + (a >= 0 === -b / a > 1 ? -16 : 16), { a: -b / a > 1 ? "right" : "left", size: 12.5, c: P.mintD }); }
+        k.text(`p(x) = ${lin(a, b)}`, 180, 14, { size: 16, c: P.plum }); const i = Math.min(8, Math.floor(seg(u, 0.03, 0.54) * 9)); if (u < 0.56) k.text(`p(${n(i - 4)}) = ${n(a)} × ${sg(i - 4)} ${b < 0 ? "−" : "+"} ${Math.abs(b)} = ${n(p(i - 4))}`, 180, 318, { size: 15 }); else G.say(k, seg(u, 0.78, 0.88), a ? `each step right ${a > 0 ? "climbs" : "drops"} ${n(Math.abs(a))}` : "always the same height", 180, 318, { size: 15.5, c: P.skyD });
+      },
+    },
+    "13-2": {
+      h: 338, dur: 6.5,
+      cap: ["Climb from the first point to the second. Rise divided by run is the slope a, and the height at x = 0 is b.",
+        "ആദ്യ ബിന്ദുവിൽ നിന്ന് രണ്ടാമത്തേതിലേക്ക് കയറൂ. ഉയർച്ച ÷ നീക്കം = a. x = 0-ലെ ഉയരമാണ് b."],
+      ex: { pts: [0, 2, 3, 8] }, c: [{ pts: [0, 3, 1, 5] }, { pts: [0, -2, 4, 0] }],
+      clock: u => (u < 0.2 ? "two points" : u < 0.44 ? "run" : u < 0.62 ? "rise" : "draw the line"),
+      read(u, v) { const q = two(v), dy = q.y2 - q.y1, dx = q.x2 - q.x1; return [["Run", u > 0.4 ? dx : "?"], ["Rise", u > 0.6 ? n(dy) : "?"], ["p(x)", u > 0.84 ? lin(dy / dx, q.y1) : "?"]]; },
+      draw(k, u, v) {
+        const q = two(v), dy = q.y2 - q.y1, dx = q.x2 - q.x1, a = dy / dx, b = q.y1 - a * q.x1, lo = Math.min(-4, q.y1 - 1, q.y2 - 1), hi = Math.max(6, q.y1 + 1, q.y2 + 1); k.bg("#EEF7F0", P.paper); const g = k.graph({ x: 30, y: 34, w: 298, h: 200, xr: [-2, 5], yr: [lo, hi], xl: "x", yl: "p(x)", xs: 1, ys: 2 }), p = x => a * x + b, A = [g.X(q.x1), g.Y(q.y1)], M = [g.X(q.x2), g.Y(q.y1)], B = [g.X(q.x2), g.Y(q.y2)];
+        const e = ease(seg(u, 0.66, 0.84)); if (e > 0) g.line(p, lerp((q.x1 + q.x2) / 2, -2, e), lerp((q.x1 + q.x2) / 2, 5, e), P.sky, 3.6); const r = ease(seg(u, 0.22, 0.42)), h = ease(seg(u, 0.44, 0.6)); G.grow(k, A, M, r, P.mint, 5); G.grow(k, M, B, h, P.coral, 5);
+        if (r >= 1) k.text(`run ${dx}`, (A[0] + M[0]) / 2, A[1] + (dy >= 0 ? 15 : -15), { size: 13.5, c: P.mintD }); if (h >= 1 && dy) k.text(`rise ${n(dy)}`, M[0] + 30, (M[1] + B[1]) / 2, { size: 13.5, c: P.coralD });
+        const w = u < 0.22 ? A : r < 1 ? G.mid(A, M, r) : h < 1 ? G.mid(M, B, h) : B; if (u < 0.66) k.person(w[0], w[1] - 3, { sc: 0.75, col: P.plum, step: (r > 0 && r < 1) || (h > 0 && h < 1) ? Math.sin(u * 160) * 5 : 0 }); G.pt(k, A, `(${q.x1}, ${n(q.y1)})`, -30, dy >= 0 ? -12 : 14, P.ink, 5.5); G.pt(k, B, `(${q.x2}, ${n(q.y2)})`, dy > 0 ? -34 : 32, -13, P.ink, 5.5);
+        G.say(k, seg(u, 0.6, 0.7), `a = rise ÷ run = ${n(dy)} ÷ ${dx} = ${fr(dy, dx)}`, 180, 276, { c: P.coralD }); G.say(k, seg(u, 0.74, 0.84), `at x = 0 the height is ${n(q.y1)}, so b = ${n(q.y1)}`, 180, 298, { c: P.skyD, size: 13.5 }); const fa = fr(dy, dx); G.say(k, seg(u, 0.86, 1), `p(x) = ${dy === 0 ? n(q.y1) : `${fa === "1" ? "" : fa === "−1" ? "−" : fa.includes("/") ? `(${fa})` : fa}x${b ? ` ${b < 0 ? "−" : "+"} ${n(Math.abs(b))}` : ""}`}`, 180, 323, { size: 17, c: P.plum });
+      },
+    },
+    "13-3": {
+      h: 338, dur: 6.5,
+      cap: ["The same distance left and right gives the same height, so the curve is its own mirror image.",
+        "ഇടത്തും വലത്തും ഒരേ ദൂരത്തിൽ ഒരേ ഉയരം. അതുകൊണ്ട് വളഞ്ഞ വര സ്വന്തം പ്രതിബിംബമാണ്."],
+      ex: { a: 1, c: -1, mk: 2 }, c: [{ a: -1, c: 4 }, { a: 1, c: 0, mk: 3 }],
+      clock: (u, v) => `x = ±${n(3 * seg(u, 0.05, 0.72), 1)}`,
+      read(u, v) { const x = 3 * seg(u, 0.05, 0.72), h = v.a * x * x + v.c, z = v.a ? -v.c / v.a : -1; return [[`p(±${n(x, 1)})`, n(h, 1)], ["Opens", v.a > 0 ? "up" : v.a < 0 ? "down" : "flat"], ["Zeros", u > 0.8 ? (v.a === 0 ? (v.c ? "none" : "every x") : z > 0 ? `±${n(Math.sqrt(z))}` : z === 0 ? "0" : "none") : "?"]]; },
+      draw(k, u, v) {
+        const { a, c } = v, p = x => a * x * x + c, up = a >= 0, yr = up ? [-5, 11] : [-11, 5]; k.bg("#F1EDFB", P.paper); const g = k.graph({ x: 30, y: 36, w: 298, h: 232, xr: [-4, 4], yr, xl: "x", yl: "p(x)", xs: 1, ys: 2 }), X = 3 * seg(u, 0.05, 0.72);
+        k.clip(27, 32, 306, 240, () => { for (let i = 0; i <= 6; i++) { const x = i / 2; if (X >= x - 1e-6) [x, -x].forEach(z => { k.line(g.X(z), g.Y(0), g.X(z), g.Y(p(z)), p(z) >= 0 ? "rgba(45,158,110,0.35)" : "rgba(217,83,79,0.32)", 9); }); } }); g.line(p, -X, X, P.plum, 3.8); const y = p(X); if (y < yr[1] && y > yr[0]) { k.line(g.X(-X), g.Y(y), g.X(X), g.Y(y), P.goldD, 1.6, [5, 4]); [X, -X].forEach(z => g.dot(z, y, P.gold)); } k.line(g.X(0), 32, g.X(0), 270, P.sky, 2, [6, 5]); k.text("mirror", g.X(0) - 26, 44, { size: 11.5, c: P.skyD });
+        const e = u > 0.78; if (e) { k.circ(g.X(0), g.Y(c), 7, { s: P.coral, w: 3 }); const z = a ? -c / a : -1; if (z > 0 && z <= 16) [1, -1].forEach(s => k.circ(g.X(s * Math.sqrt(z)), g.Y(0), 7, { s: P.mint, w: 3 })); if (v.mk) [1, -1].forEach(s => k.tag(`(${n(s * v.mk)}, ${n(p(v.mk))})`, g.X(s * v.mk) + s * 8, g.Y(p(v.mk)) + 13, { a: s > 0 ? "left" : "right", size: 12.5, c: P.coralD })); }
+        k.text(`p(x) = ${quad(a, c)}`, 180, 14, { size: 16, c: P.plum }); const xi = Math.floor(X); if (u < 0.76) k.text(`p(${xi}) = p(${n(-xi)}) = ${n(p(xi))}`, 180, 318, { size: 15.5 }); else G.say(k, seg(u, 0.78, 0.9), a === 0 ? "a = 0: only a flat line" : `opens ${up ? "upward" : "downward"}, turning point (0, ${n(c)})`, 180, 318, { size: 15.5, c: P.coralD });
+      },
+    },
+  });
+
+  /* ---- Visual Lab ---- */
+  const { pick, randInt } = window.MS;
+  window.MS.registerLabs({
+    13: window.MS.sceneLab({
+      missions: window.MS.labs[13].missions,
+      tabs: [{ label: "Linear p(x) = ax + b", scene: "13-1", vals: { a: 1, b: 1 }, controls: [{ id: "a", label: "a", min: -3, max: 3, step: 0.5 }, { id: "b", label: "b", min: -6, max: 6, step: 1 }] }, { label: "Quadratic p(x) = ax² + c", scene: "13-3", vals: { a: 1, c: 1 }, controls: [{ id: "a", label: "a", min: -2, max: 2, step: 0.5 }, { id: "c", label: "c", min: -4, max: 4, step: 1 }] }, { label: "Two points", scene: "13-2", vals: { y1: -1, y2: 3 }, controls: [{ id: "y1", label: "Height at x = 0", min: -4, max: 4, step: 1 }, { id: "y2", label: "Height at x = 2", min: -4, max: 6, step: 1 }] }],
+      check(v, tab, mark) { if (tab === 0 && v.a === 2 && v.b === -4) mark(1); if (tab === 1) { if (v.a < 0) mark(2); if (v.a && -v.c / v.a > 0) mark(3); } },
+    }),
+  });
+
+  /* ---- Six stages ---- */
+  const T = window.MS.sceneTask, plot = window.INTERACTIVE_PLAY[13];
+  window.MS.registerPlay(13, [
+    () => {
+      const a = pick([-2, -1, 1, 2, 3]), b = pick([-5, -4, -3, -2, 2, 3, 4, 5]); return T({
+        subtopic: "Intercepts", scene: "13-1", start: { a, b: 0 }, sol: { b }, goal: v => v.b === b, controls: [{ id: "b", label: "b", min: -6, max: 6, step: 1 }],
+        prompt: `The slope is ${n(a)}. Make the line cross the y-axis at <strong>(0, ${n(b)})</strong>.`, ml: `ചരിവ് ${n(a)}. വര y-അക്ഷത്തെ (0, ${n(b)})-ൽ മുറിക്കണം.`, hint: "Put x = 0. Only b is left.", hintMl: "x = 0 എന്ന് എടുക്കൂ. b മാത്രം ബാക്കി.",
+        why: `p(0) = ${n(a)} × 0 + b = b, so b = <strong>${n(b)}</strong>.`, whyMl: `p(0) = b, അതിനാൽ b = ${n(b)}.`, ok: () => `p(x) = ${lin(a, b)} crosses at (0, ${n(b)}).`, bad: v => `Now it crosses at (0, ${n(v.b)}).`,
+      });
+    },
+    () => {
+      const a = pick([-2, -1, 1, 2]), z = pick([-3, -2, -1, 1, 2, 3]), b = -a * z; return T({
+        subtopic: "Zeros", scene: "13-1", start: { a, b: 0 }, sol: { b }, goal: v => v.b === b, controls: [{ id: "b", label: "b", min: -6, max: 6, step: 1 }],
+        prompt: `p(x) = ${lin(a, 0)} + b. Slide the line until its <strong>zero is x = ${n(z)}</strong>.`, ml: `p(x) = ${lin(a, 0)} + b. p(x) = 0 ആകുന്നത് x = ${n(z)}-ൽ ആകണം.`, hint: `p(${n(z)}) must be 0: ${n(a)} × ${sg(z)} + b = 0.`, hintMl: `p(${n(z)}) = 0 ആകണം: ${n(a)} × ${sg(z)} + b = 0.`,
+        why: `${n(a * z)} + b = 0, so b = <strong>${n(b)}</strong>.`, whyMl: `${n(a * z)} + b = 0, b = ${n(b)}.`, ok: () => `p(${n(z)}) = 0.`, bad: v => `Its zero is x = ${n(-v.b / a)}. You need ${n(z)}.`,
+      });
+    },
+    () => {
+      const b = randInt(-3, 3), x = pick([1, 2]), a = pick([-3, -2, -1, 2, 3]), y = a * x + b; return T({
+        subtopic: "Slope a", scene: "13-1", start: { a: 0, b }, sol: { a }, goal: v => v.a === a, controls: [{ id: "a", label: "Slope a", min: -3, max: 3, step: 0.5 }],
+        prompt: `The line starts at (0, ${n(b)}). Tilt it so that it also passes through <strong>(${x}, ${n(y)})</strong>.`, ml: `വര (0, ${n(b)})-ലൂടെ പോകുന്നു. (${x}, ${n(y)})-ലൂടെയും പോകാൻ ചരിവ് എത്ര?`, hint: `From ${n(b)} to ${n(y)} in ${x} step${x > 1 ? "s" : ""}.`, hintMl: `${x} ചുവടിൽ ${n(b)}-ൽ നിന്ന് ${n(y)}-ലേക്ക്.`,
+        why: `(${n(y)} − ${sg(b)}) ÷ ${x} = <strong>${n(a)}</strong>.`, whyMl: `(${n(y)} − ${sg(b)}) ÷ ${x} = ${n(a)}.`, ok: () => `p(${x}) = ${n(y)}.`, bad: v => `With a = ${n(v.a)}, p(${x}) = ${n(v.a * x + b)}. You need ${n(y)}.`,
+      });
+    },
+    () => Object.assign(plot(2), { motion: { scene: "13-2", vals: { y1: 1, y2: 5 } } }),
+    () => Object.assign(plot(5), { motion: { scene: "13-3", vals: { a: 1, c: -1 } } }),
+    () => {
+      const z = pick([1, 2]), a = pick([-1, 1]), c = -a * z * z; return T({
+        subtopic: "Graph Boss", scene: "13-3", start: { a: a * 0.5, c: 0 }, sol: { a, c }, goal: v => v.a === a && v.c === c, controls: [{ id: "a", label: "a", min: -2, max: 2, step: 0.5 }, { id: "c", label: "c", min: -4, max: 4, step: 1 }],
+        prompt: `Make a parabola that turns at <strong>(0, ${n(c)})</strong> and has zeros <strong>x = ±${z}</strong>.`, ml: `(0, ${n(c)})-ൽ തിരിയുന്ന, x = ±${z}-ൽ പൂജ്യമാകുന്ന പരാബൊള ഉണ്ടാക്കൂ.`, hint: `c is the height at x = 0. Then a × ${z * z} + c = 0.`, hintMl: `x = 0-ലെ ഉയരമാണ് c. പിന്നെ a × ${z * z} + c = 0.`,
+        why: `c = <strong>${n(c)}</strong>, and a × ${z * z} = ${n(-c)} gives a = <strong>${n(a)}</strong>.`, whyMl: `c = ${n(c)}, a = ${n(a)}.`, ok: () => `p(x) = ${quad(a, c)}.`, bad: v => { const q = v.a ? -v.c / v.a : -1; return `It turns at (0, ${n(v.c)}) and ${q > 0 ? `its zeros are ±${n(Math.sqrt(q))}` : q === 0 && v.a ? "touches the x-axis only at 0" : "has no zeros"}.`; },
+      });
+    },
+  ]);
+})();
+
+
+/* ===== scenes_ch14.js ===== */
+/* Chapter 14, Proportion: a photo pulled by its corner, folded paper, a spring, rain on a roof, painters at a wall. */
+(() => {
+  "use strict";
+  const { P, clamp, lerp, ease, seg, rnd } = window.MS.motion, G = window.MS.geo, { n, fr } = G, R2 = Math.SQRT2;
+  function photo(k, x, y, w, h) { k.clip(x, y, w, h, () => { k.rect(x, y, w, h, { f: "#BFE6FA" }); k.circ(x + w * 0.78, y + h * 0.24, Math.min(w, h) * 0.12, { f: P.gold }); k.poly([[x - 2, y + h], [x + w * 0.32, y + h * 0.34], [x + w * 0.62, y + h]], { f: "#7FA5B8", close: true }); k.poly([[x + w * 0.36, y + h], [x + w * 0.68, y + h * 0.48], [x + w + 2, y + h]], { f: "#6DBB78", close: true }); k.rect(x, y + h * 0.84, w, h * 0.2, { f: "#A9D8A0" }); k.rect(x + w * 0.16, y + h * 0.66, w * 0.14, h * 0.2, { f: P.coralL, s: P.ink, w: 1 }); k.poly([[x + w * 0.13, y + h * 0.67], [x + w * 0.23, y + h * 0.54], [x + w * 0.33, y + h * 0.67]], { f: P.coral, close: true }); }); k.rect(x, y, w, h, { s: P.ink, w: 2.4 }); }
+  const REL = [{ nm: "P = 4s", f: s => 4 * s, xl: "side s", yl: "perimeter", ty: "direct" }, { nm: "A = s²", f: s => s * s, xl: "side s", yl: "area", ty: "goes with s²" }, { nm: "t = 100 ÷ v", f: s => 100 / s, xl: "speed v", yl: "time t", ty: "inverse" }, { nm: "180(n − 2)", f: s => 180 * (s - 2), xl: "sides n", yl: "angle sum", ty: "not proportional" }];
+  const job = v => (v.wk ? { a: v.wk[0], t: v.wk[1], b: v.nn ?? v.wk[2], w: "workers", one: "worker" } : { a: v.pp[0], t: v.pp[1], b: v.nn ?? v.pp[2], w: "pipes", one: "pipe" });
+
+  window.MS.registerScenes({
+    "14-1": {
+      h: 322, dur: 6,
+      cap: ["Pull the photo by its corner. Height divided by width never changes, so the points lie on a line through 0.",
+        "ഫോട്ടോയുടെ മൂലയിൽ പിടിച്ച് വലിക്കൂ. ഉയരം ÷ വീതി മാറുന്നില്ല. ബിന്ദുക്കൾ 0-ലൂടെയുള്ള നേർവരയിൽ."],
+      ex: { w: 15, k: 2 / 3, w0: 6 }, c: [{ w: 7, k: 3, w0: 4 }, { w: 20, k: 0.5, w0: 4 }],
+      clock: (u, v) => `width ${n(now(u, v), 1)} cm`,
+      read(u, v) { const w = now(u, v), k = v.k || 0.75; return [["Width x", `${n(w, 1)} cm`], ["Height y", `${n(w * k, 1)} cm`], ["y ÷ x", n(k, 2)]]; },
+      draw(k, u, v) {
+        k.bg("#F1EDFB", P.paper); const q = v.k || 0.75, w = now(u, v), s = Math.min(190 / v.w, 140 / (v.w * q)), X = 22, Y = 162; photo(k, X, Y - w * q * s, w * s, w * q * s); k.circ(X + w * s, Y - w * q * s, 7, { f: P.gold, s: P.ink, w: 2 }); if (u > 0.08 && u < 0.76) k.arrow(X + w * s + 5, Y - w * q * s - 5, X + w * s + 22, Y - w * q * s - 5 - 17 * Math.min(1.5, q), P.coral, 3.4); k.text(`${n(w, 1)}`, X + (w * s) / 2, Y + 13, { size: 14, c: P.skyD }); k.text(`${n(w * q, 1)}`, X + w * s + 8, Y - (w * q * s) / 2, { size: 14, c: P.coralD, a: "left" });
+        const xm = Math.ceil((v.w * 1.1) / 4) * 4, ym = Math.ceil((v.w * q * 1.15) / 4) * 4, g = k.graph({ x: 206, y: 196, w: 132, h: 80, xr: [0, xm], yr: [0, ym], xl: "width x", yl: "height y", xn: 4, yn: 3 }); g.line(z => q * z, 0, w, P.mint, 3.2); g.guide(w, w * q); g.dot(w, w * q, P.gold); k.text("y ÷ x", 90, 204, { size: 13, c: P.soft }); k.text(`${n(w * q, 1)} ÷ ${n(w, 1)}`, 90, 226, { size: 15 }); k.text(`= ${n(q, 2)}`, 90, 248, { size: 18, c: P.mintD }); G.say(k, seg(u, 0.84, 1), `y = ${fr(Math.round(q * 12), 12)} × ${n(v.w)} = ${n(v.w * q)}`, 90, 286, { size: 16, c: P.coralD }); if (u > 0.84) k.text("same shape", 90, 308, { size: 12.5, c: P.soft });
+      },
+    },
+    "14-2": {
+      h: 322, dur: v => (v.kg !== undefined ? 6 : v.fill ? 6 : 2.4 + v.sz * 1.3),
+      cap: ["Fold the sheet in half again and again. Every half has the same shape as the sheet you started with.",
+        "കടലാസ് വീണ്ടും വീണ്ടും പകുതിയായി മടക്കൂ. ഓരോ പകുതിക്കും ആദ്യത്തെ കടലാസിന്റെ അതേ ആകൃതി."],
+      ex: { kg: 5, q: 1.5 }, c: [{ sz: 1 }, { fill: 4 }],
+      clock: (u, v) => (v.kg !== undefined ? `${n(hung(u, v), 1)} kg` : v.fill ? "cut out" : `A${Math.min(v.sz, Math.floor(folded(u, v)))}`),
+      read(u, v) { if (v.kg !== undefined) { const m = hung(u, v); return [["Weight", `${n(m, 1)} kg`], ["Stretch", `${n(m * v.q, 1)} cm`], ["Stretch ÷ weight", `${v.q} cm/kg`]]; } if (v.fill) return [["A4 sheets", Math.floor(seg(u, 0.06, 0.8) * 16)], ["Fill", "one A0"]]; const i = Math.min(v.sz, Math.floor(folded(u, v))); return [["Size", `A${i}`], ["Sides", `${Math.round(841 / R2 ** i)} × ${Math.round(1189 / R2 ** i)} mm`], ["Long ÷ short", "1.414"]]; },
+      draw(k, u, v) {
+        if (v.kg !== undefined) return spring(k, u, v); k.bg("#FFF7E6", P.paper); const H = 236, W = H / R2, x0 = v.fill ? 96 : 26, y0 = 34;
+        if (v.fill) { k.rect(x0, y0, W, H, { f: P.white, s: P.ink, w: 2.4 }); const c = seg(u, 0.06, 0.8) * 16; for (let i = 0; i < 16; i++) { const t = ease(clamp(c - i)); if (t > 0) { const cx = i % 4, cy = Math.floor(i / 4), w = W / 4, h = H / 4; k.rect(lerp(320, x0 + cx * w, t), lerp(240, y0 + cy * h, t), w, h, { f: [P.skyL, P.goldL, P.mintL, P.coralL][(cx + cy) % 4], s: P.ink, w: 1.4 }); if (t >= 1) k.text(`${i + 1}`, x0 + (cx + 0.5) * w, y0 + (cy + 0.5) * h, { size: 13, halo: false }); } } k.text("one A0 sheet", 180, 18, { size: 14, c: P.plum }); G.say(k, seg(u, 0.84, 1), "2 × 2 × 2 × 2 = 16 sheets of A4", 180, 300, { size: 16.5, c: P.coralD }); return; }
+        const fz = folded(u, v), i = Math.min(v.sz, Math.floor(fz)), f = i >= v.sz ? 0 : ease(clamp((fz - i) / 0.8)), dim = j => { let w = W, h = H; for (let q = 0; q < j; q++) if (q % 2 === 0) h /= 2; else w /= 2; return [w, h]; }; k.rect(x0, y0, W, H, { s: P.line, w: 1.4, dash: [5, 4] }); for (let j = 1; j <= i; j++) { const [w, h] = dim(j - 1), [w2, h2] = dim(j); if (Math.min(w2, h2) < 24) continue; if (h2 < h) k.text(`A${j}`, x0 + w / 2, y0 + h2 + (h - h2) / 2, { size: Math.min(15, h2 / 2 + 5), c: P.mute }); else k.text(`A${j}`, x0 + w2 + (w - w2) / 2, y0 + h / 2, { size: Math.min(15, w2 / 2 + 5), c: P.mute }); }
+        const [w, h] = dim(i), c = Math.cos(f * Math.PI), th = 1 + i * 0.8; if (i % 2 === 0) { k.rect(x0, y0, w, h / 2, { f: P.goldL, s: P.ink, w: th + 0.8 }); if (i < v.sz) k.poly([[x0, y0 + h / 2], [x0 + w, y0 + h / 2], [x0 + w + Math.sin(f * Math.PI) * 12, y0 + h / 2 + (h / 2) * c], [x0 + Math.sin(f * Math.PI) * 12, y0 + h / 2 + (h / 2) * c]], { f: c < 0 ? P.peachL : P.goldL, s: P.ink, w: th + 0.8, close: true }); else k.rect(x0, y0 + h / 2, w, h / 2, { f: P.goldL }), k.rect(x0, y0, w, h, { f: P.goldL, s: P.ink, w: th + 0.8 }); } else { k.rect(x0, y0, w / 2, h, { f: P.goldL, s: P.ink, w: th + 0.8 }); if (i < v.sz) k.poly([[x0 + w / 2, y0], [x0 + w / 2, y0 + h], [x0 + w / 2 + (w / 2) * c, y0 + h + Math.sin(f * Math.PI) * 10], [x0 + w / 2 + (w / 2) * c, y0 + Math.sin(f * Math.PI) * 10]], { f: c < 0 ? P.peachL : P.goldL, s: P.ink, w: th + 0.8, close: true }); else k.rect(x0, y0, w, h, { f: P.goldL, s: P.ink, w: th + 0.8 }); }
+        if (f < 0.1) k.text(`A${i}`, x0 + w / 2, y0 + h / 2, { size: Math.min(22, Math.min(w, h) / 2.6), c: P.coralD, halo: false }); const a = Math.round(841 / R2 ** i), b = Math.round(1189 / R2 ** i); k.rect(214, 40, 136, 122, { f: P.white, s: P.line, w: 1.6, r: 10 }); k.text(`A${i}`, 282, 60, { size: 19, c: P.coralD }); k.text(`${a} × ${b} mm`, 282, 86, { size: 13.5 }); k.text(`${b} ÷ ${a}`, 282, 116, { size: 13, c: P.soft }); k.text("= 1.414 = √2", 282, 140, { size: 14.5, c: P.mintD });
+        const m = 1 / 2 ** i; k.text(`area ${i ? `1/${2 ** i}` : "1"} m²`, 282, 194, { size: 14.5, c: P.skyD }); k.text(`${n(m * 10000, 0)} cm²`, 282, 216, { size: 13, c: P.soft }); G.say(k, seg(u, 0.86, 1), v.sz ? `${v.sz} fold${v.sz > 1 ? "s" : ""}: same shape, 1/${2 ** v.sz} of the area` : "A0: area 1 m², sides in the ratio √2", 180, 298, { size: 15, c: P.coralD });
+      },
+    },
+    "14-3": {
+      h: 322, dur: 6.5,
+      cap: ["Rain covers the roof to the same depth everywhere. Area times depth is the water that runs into the tank.",
+        "മഴവെള്ളം മേൽക്കൂരയിൽ ഒരേ ആഴത്തിൽ വീഴുന്നു. പരപ്പളവ് × ആഴം ആണ് ടാങ്കിൽ എത്തുന്ന വെള്ളം."],
+      ex: { area: 100, depth: 2 }, c: [{ area: 50, depth: 1 }, { sc: [3, 0.5] }],
+      clock: (u, v) => (v.sc ? "scale twice" : `${n(v.depth * seg(u, 0.05, 0.55), 1)} cm of rain`),
+      read(u, v) { if (v.sc) return [["First", `× ${v.sc[0]}`], ["Then", `× ${n(v.sc[1])}`], ["Together", u > 0.82 ? `× ${n(v.sc[0] * v.sc[1])}` : "?"]]; const d = v.depth * seg(u, 0.05, 0.55); return [["Rain", `${n(d, 1)} cm`], ["Roof", `${v.area} m²`], ["In the tank", `${n(v.area * v.depth * 10 * seg(u, 0.12, 0.8), 0)} L`]]; },
+      draw(k, u, v) {
+        if (v.sc) { k.bg("#F1EDFB", P.paper); const [a, b] = v.sc, f = lerp(lerp(1, a, ease(seg(u, 0.1, 0.38))), a * b, ease(seg(u, 0.48, 0.76))), z = 44, t = (x, s) => [[x, 206], [x + z * s, 206], [x + z * s * 0.35, 206 - z * 0.9 * s]]; k.poly(t(26, 1), { f: P.skyL, s: P.ink, w: 2, close: true }); k.poly(t(130, a), { s: P.mute, w: 1.6, dash: [5, 4], close: true }); k.poly(t(130, f), { f: P.goldL, s: P.ink, w: 2.4, close: true }); k.text("1", 48, 222, { size: 14 }); k.text(`${n(f, 2)}`, 130 + (z * f) / 2, 222, { size: 16, c: P.coralD }); k.text(u < 0.44 ? `first × ${a}` : `then × ${fr(b * 2, 2)}`, 180, 30, { size: 16, c: P.plum }); G.say(k, seg(u, 0.8, 0.95), `${a} × ${fr(b * 2, 2)} = ${n(a * b)}`, 180, 262, { size: 19, c: P.coralD }); G.say(k, seg(u, 0.88, 1), "scale factors multiply", 180, 292); return; }
+        const d = seg(u, 0.05, 0.55), W = 60 + Math.sqrt(v.area) * 9, xl = 16, xr = xl + W, yR = 118, L = v.area * v.depth * 10, run = seg(u, 0.12, 0.8); k.bg("#B9CBD9", "#EDF3F2"); k.rect(0, 246, 360, 80, { f: P.grass }); [60, 150, 250, 320].forEach((x, i) => { k.oval(x + Math.sin(k.s * 0.4 + i) * 6, 22 + (i % 2) * 8, 46, 15, { f: "#8C9AA8" }); });
+        if (u < 0.56) for (let i = 0; i < 70; i++) { const x = rnd(i) * 356, sp = 170 + rnd(i + 9) * 60, y = 34 + ((rnd(i + 40) * 230 + k.s * sp) % 214), lim = x > xl && x < xr ? yR - 8 : 246; if (y < lim) k.line(x, y, x - 2, y + 8, "#4E8FBF", 1.6); }
+        k.rect(xl + 8, yR + 8, W - 16, 246 - yR - 8, { f: P.peachL, s: P.ink, w: 2 }); k.rect(xl + 22, yR + 34, 24, 26, { f: P.skyL, s: P.ink, w: 1.6 }); k.rect(xl + W - 58, yR + 52, 26, 76, { f: P.wood, s: P.ink, w: 1.6 }); k.rect(xl, yR, W, 9, { f: "#B9B2C4", s: P.ink, w: 1.8 }); k.line(xl, yR - 26, xl, yR + 6, P.ink, 3); k.line(xr, yR - 26, xr, yR + 6, P.ink, 3); const dp = Math.min(24, 4 + v.depth * 1.1), keep = dp * d * (1 - seg(u, 0.6, 0.8)); if (keep > 0.3) k.rect(xl + 1.5, yR - keep, W - 3, keep, { f: P.water });
+        k.line(xr + 4, yR + 4, xr + 12, yR + 4, P.steelD, 7); k.line(xr + 12, yR + 4, xr + 12, 170, P.steelD, 7); if (run > 0 && run < 1) for (let i = 0; i < 5; i++) k.circ(xr + 12, 126 + ((k.s * 90 + i * 11) % 54), 2.6, { f: P.water }); const TX = Math.min(xr + 4, 266), TW = 84; k.rect(TX, 170, TW, 76, { f: "rgba(255,255,255,0.75)", s: P.ink, w: 2.4, r: 5 }); const cap = Math.ceil(L / 1000) * 1000 || 1000, hh = 72 * ((L * run) / cap); k.rect(TX + 2, 244 - hh, TW - 4, hh, { f: P.waterD, r: 3 }); k.text(`${n(L * run, 0)} L`, TX + TW / 2, 208, { size: 14 });
+        k.text(`${v.area} m²`, xl + W / 2, yR + 22, { size: 13.5 }); k.text(`${n(v.depth * d, 1)} cm deep`, xl + W / 2, yR - 36, { size: 13, c: P.skyD }); G.say(k, seg(u, 0.72, 0.82), `${v.depth} cm = ${n(v.depth / 100)} m, volume ${v.area} × ${n(v.depth / 100)} = ${n((v.area * v.depth) / 100)} m³`, 180, 272, { size: 13 }); G.say(k, seg(u, 0.84, 1), `${n((v.area * v.depth) / 100)} × 1000 = ${n(L, 0)} litres`, 180, 300, { size: 17, c: P.coralD });
+      },
+    },
+    "14-4": {
+      h: 334, dur: 6.5,
+      cap: ["Double the first quantity and watch the second. Does it double, halve, or do something else?",
+        "ആദ്യത്തേത് ഇരട്ടിയാക്കൂ, രണ്ടാമത്തേതിന് എന്തു സംഭവിക്കുന്നു? ഇരട്ടിയോ, പകുതിയോ, അതോ മറ്റെന്തെങ്കിലുമോ?"],
+      ex: { wk: [4, 6, 8] }, c: [{ pp: [6, 4, 3] }, { i: 3 }],
+      clock: (u, v) => (v.wk || v.pp ? "same job, two teams" : "double it"),
+      read(u, v) { if (v.wk || v.pp) { const j = job(v), K = j.a * j.t; return [["Whole job", `${K} ${j.one}-hours`], [`${j.a} ${j.w}`, `${j.t} h`], [`${j.b} ${j.w}`, u > 0.84 ? `${n(K / j.b)} h` : "?"]]; } const r = REL[v.i || 0], x = relX(v.i || 0, u); return [[r.xl, n(x, v.i === 3 ? 0 : 1)], [r.yl, n(r.f(x), v.i === 3 ? 0 : 1)], ["Type", u > 0.84 ? r.ty : "?"]]; },
+      draw(k, u, v) {
+        if (v.wk || v.pp) return team(k, u, v); const i = v.i || 0, r = REL[i], x = relX(i, u), y = r.f(x); k.bg("#EAF4FB", P.paper); k.text(r.nm, 180, 18, { size: 17, c: P.plum });
+        if (i < 2) { const s = 14, S = x * s, X = 52, Y = 142; k.rect(X, Y - S, S, S, { f: i ? P.goldL : P.white, s: P.coral, w: 4 }); if (i) for (let q = 1; q < x; q++) { k.line(X + q * s, Y, X + q * s, Y - S, "rgba(47,32,61,0.3)", 1); k.line(X, Y - q * s, X + S, Y - q * s, "rgba(47,32,61,0.3)", 1); } k.text(`s = ${n(x, 1)}`, X + S / 2, Y + 14, { size: 13.5 }); if (i) { k.text(`${n(y, 1)} squares`, 262, 84, { size: 17, c: P.coralD }); } else { const z = 148 / 32; k.line(192, 84, 192 + y * z, 84, P.coral, 6); [1, 2, 3].forEach(q => k.line(192 + q * x * z, 76, 192 + q * x * z, 92, P.ink, 1.6)); k.text(`perimeter ${n(y, 1)}`, 262, 110, { size: 15, c: P.coralD }); } }
+        else if (i === 2) { k.rect(0, 110, 360, 30, { f: P.road }); for (let q = -1; q < 10; q++) k.line(q * 44 - (k.s * x * 1.2) % 44, 126, q * 44 + 20 - (k.s * x * 1.2) % 44, 126, "rgba(255,255,255,0.7)", 2); k.car(150, 124, { turn: k.s * x * 0.5, sc: 1.1 }); if (x > 45) for (let q = 0; q < 4; q++) k.line(60 - q * 6 - rnd(q) * 10, 92 + q * 8, 76, 92 + q * 8, P.white, 2); k.dial(254, 84, 34, x / 100, `${n(x, 0)} km/h`); k.text(`100 km takes ${n(y, 1)} h`, 100, 56, { size: 15, c: P.coralD }); }
+        else { const m = Math.round(x), C = [92, 92], R = 58, pts = Array.from({ length: m }, (_, q) => [C[0] + Math.sin((q * 2 * Math.PI) / m) * R, C[1] - Math.cos((q * 2 * Math.PI) / m) * R]); k.poly(pts, { f: P.goldL, s: P.ink, w: 2.4, close: true }); for (let q = 2; q < m - 1; q++) k.line(pts[0][0], pts[0][1], pts[q][0], pts[q][1], P.coral, 1.8, [5, 4]); k.text(`${m} sides`, 254, 70, { size: 16 }); k.text(`${m - 2} triangle${m > 3 ? "s" : ""}`, 254, 94, { size: 15, c: P.coralD }); k.text(`${m - 2} × 180° = ${(m - 2) * 180}°`, 254, 118, { size: 15, c: P.skyD }); }
+        const xr = [[0, 8.5], [0, 8.5], [0, 105], [0, 10]][i], ym = [34, 70, 11, 1500][i], g = k.graph({ x: 48, y: 180, w: 286, h: 74, xr, yr: [0, ym], xl: r.xl, yl: r.yl, yn: 3 }), a0 = [0, 0, 10, 3][i]; if (i === 3) { for (let q = 3; q <= Math.round(x); q++) g.dot(q, r.f(q), P.sky, "", { r: 4 }); } else g.line(r.f, a0, x, P.mint, 3.4); g.dot(x, i === 3 ? r.f(Math.round(x)) : y, P.gold);
+        const D = [["s: 4 → 8", "P: 16 → 32, doubled"], ["s: 4 → 8", "A: 16 → 64, four times"], ["v: 50 → 100", "t: 2 h → 1 h, halved"], ["n: 3 → 6", "sum: 180° → 720°, four times"]][i]; G.say(k, seg(u, 0.72, 0.84), `${D[0]}   ${D[1]}`, 180, 299, { size: 13.5 }); G.say(k, seg(u, 0.86, 1), ["direct proportion: P ÷ s = 4", "proportional to s², not to s", "inverse proportion: v × t = 100", "not proportional at all"][i], 180, 321, { size: 15.5, c: P.coralD });
+      },
+    },
+  });
+  const now = (u, v) => lerp(v.w0 || 4, v.w, ease(seg(u, 0.08, 0.78))), hung = (u, v) => v.kg * seg(u, 0.06, 0.78), folded = (u, v) => (v.sz ? seg(u, 0.06, 0.86) * v.sz : 0);
+  const relX = (i, u) => { const t = ease(seg(u, 0.05, 0.7)); return i === 2 ? lerp(10, 100, t) : i === 3 ? Math.round(lerp(3, 9, seg(u, 0.05, 0.7))) : lerp(1, 8, t); };
+  function spring(k, u, v) {
+    k.bg("#EEF7F0", P.paper); const m = hung(u, v), sag = u < 0.78 ? 0 : Math.sin((u - 0.78) * 60) * 5 * (1 - seg(u, 0.78, 0.94)), K = v.q, mx = Math.max(6, v.kg), sc = 110 / (mx * K), y0 = 66, y = y0 + 44 + m * K * sc + sag, X = 84; k.rect(24, 30, 120, 9, { f: P.wood, s: P.ink, w: 1.8 }); k.line(X, 39, X, 48, P.ink, 2.4); k.spring(X, 48, X, y, 11, 11, P.steelD); k.line(X, y, X, y + 8, P.ink, 2.4); k.rect(X - 24, y + 8, 48, 34, { f: P.gold, s: P.ink, w: 2.2, r: 5 }); k.text(`${n(m, 1)} kg`, X, y + 25.5, { size: 13.5, halo: false });
+    const rx = 30, st = mx * K > 16 ? 4 : mx * K > 8 ? 2 : 1; k.line(rx, y0 + 44, rx, y0 + 44 + mx * K * sc + 8, P.goldD, 2.4); for (let i = 0; i <= mx * K + 0.01; i += st) { k.line(rx - 5, y0 + 44 + i * sc, rx + 5, y0 + 44 + i * sc, P.goldD, 1.6); k.text(n(i), rx - 9, y0 + 44 + i * sc, { size: 10.5, c: P.goldD, a: "right" }); } k.line(rx, y, X, y, P.coral, 1.6, [4, 3]);
+    const g = k.graph({ x: 188, y: 52, w: 148, h: 152, xr: [0, mx], yr: [0, mx * K], xl: "weight (kg)", yl: "stretch (cm)", xn: 4 }); g.line(z => K * z, 0, m, P.mint, 3.4); g.guide(m, K * m); g.dot(m, K * m, P.gold); G.say(k, seg(u, 0.8, 0.9), `stretch ÷ weight = ${n(K)} cm for every kg`, 180, 282, { size: 14 }); G.say(k, seg(u, 0.88, 1), `${n(v.kg)} kg: ${n(K)} × ${n(v.kg)} = ${n(K * v.kg)} cm`, 180, 307, { size: 17, c: P.coralD });
+  }
+  /* a wall to paint or a tank to fill: both teams do the same number of worker-hours */
+  function team(k, u, v) {
+    const j = job(v), K = j.a * j.t, T2 = K / j.b, T = Math.max(j.t, T2), tm = T * seg(u, 0.08, 0.76); k.bg("#EAF4FB", P.paper); [[j.a, j.t, 14, P.sky], [j.b, T2, 190, P.coral]].forEach(([c, t, x, col], i) => {
+      const f = clamp(tm / t), w = 156, y = 62, h = 86; k.text(`${c} ${c === 1 ? j.one : j.w}`, x + w / 2, 44, { size: 15, c: i ? P.coralD : P.skyD });
+      if (v.wk) { k.rect(x, y, w, h, { f: P.white, s: P.ink, w: 2 }); k.rect(x + 1, y + 1, (w - 2) * f, h - 2, { f: i ? P.coralL : P.skyL }); for (let q = 1; q < 4; q++) k.line(x, y + (h * q) / 4, x + w, y + (h * q) / 4, "rgba(47,32,61,0.12)", 1); const sp = Math.min(18, w / c); for (let q = 0; q < c; q++) { const px = x + 8 + q * sp + (f < 1 ? Math.sin(k.s * 5 + q) * 2 : 0); k.person(px, 190, { sc: 0.8, col, arm: [Math.cos(k.s * 6 + q * 2) * (f < 1 ? 6 : 0) + 7, -24] }); } }
+      else { k.rect(x, y + 12, w, h + 24, { f: P.white, s: P.ink, w: 2.2, r: 4 }); k.rect(x + 2, y + 12 + (h + 22) * (1 - f), w - 4, (h + 22) * f, { f: P.water, r: 3 }); for (let q = 0; q < c; q++) { const px = x + (w * (q + 0.5)) / c; k.rect(px - 4, y - 6, 8, 12, { f: P.steel, s: P.ink, w: 1.4 }); if (f < 1) k.line(px, y + 6, px, y + 12 + (h + 22) * (1 - f), "#4E8FBF", 4); } }
+      k.text(`${n(Math.min(tm, t), 1)} h${f >= 1 ? " done" : ""}`, x + w / 2, 210, { size: 15.5, c: f >= 1 ? P.mintD : P.ink });
+    }); G.say(k, seg(u, 0.74, 0.82), `job = ${j.a} × ${j.t} = ${K} ${j.one}-hours`, 180, 244); G.say(k, seg(u, 0.84, 0.94), `${j.b} ${j.b === 1 ? j.one : j.w}: ${K} ÷ ${j.b} = ${n(T2)} hours`, 180, 272, { size: 17, c: P.coralD }); G.say(k, seg(u, 0.92, 1), j.b > j.a ? "more hands, less time" : "fewer, so more time", 180, 300, { size: 14, c: P.soft });
+  }
+
+  /* ---- Visual Lab ---- */
+  const { pick, randInt } = window.MS;
+  window.MS.registerLabs({
+    14: window.MS.sceneLab({
+      missions: window.MS.labs[14].missions,
+      tabs: [{ label: "A-series folding", scene: "14-2", vals: { sz: 1 }, controls: [{ id: "sz", label: "Fold A0 down to A?", min: 0, max: 6, step: 1 }] }, { label: "Spring Extension", scene: "14-2", vals: { kg: 2, q: 1.5 }, controls: [{ id: "kg", label: "Hang", min: 0.5, max: 10, step: 0.5, unit: "kg" }] }, { label: "Rainwater Harvest", scene: "14-3", vals: { area: 100, depth: 2 }, controls: [{ id: "area", label: "Roof", min: 20, max: 200, step: 10, unit: "m²" }, { id: "depth", label: "Rain", min: 1, max: 20, step: 1, unit: "cm" }] }],
+      check(v, tab, mark, u) { if (tab === 0 && v.sz >= 4 && u > 0.85) mark(1); if (tab === 1 && v.kg >= 6) mark(2); if (tab === 2 && v.depth >= 5) mark(3); },
+    }),
+  });
+
+  /* ---- Six stages ---- */
+  const T = window.MS.sceneTask, plot = window.INTERACTIVE_PLAY[14];
+  window.MS.registerPlay(14, [
+    () => {
+      const [a, b] = pick([[3, 2], [4, 3], [2, 1], [5, 2], [5, 4]]), m = randInt(3, 7), w = a * m, h = b * m; return T({
+        subtopic: "Direct y=kx", scene: "14-1", start: { k: b / a, w0: 2, w: 4 }, sol: { w }, goal: v => v.w === w, controls: [{ id: "w", label: "Photo width", min: 4, max: 40, step: 1, unit: "cm" }],
+        prompt: `A photo is ${a} cm wide and ${b} cm high. Enlarge it, without changing its shape, until it is <strong>${n(h)} cm high</strong>.`, ml: `ഫോട്ടോയുടെ വീതി ${a} cm, ഉയരം ${b} cm. ആകൃതി മാറാതെ ഉയരം ${n(h)} cm ആക്കണം. വീതി എത്ര?`, hint: `The height grew ${n(h)} ÷ ${b} = ${n(h / b)} times.`, hintMl: `ഉയരം ${n(h / b)} മടങ്ങായി.`,
+        why: `Width ${a} × ${n(h / b)} = <strong>${w} cm</strong>.`, whyMl: `വീതി ${a} × ${n(h / b)} = ${w} cm.`, ok: () => `${w} × ${n(h)} cm has the same shape as ${a} × ${b}.`, bad: v => `Width ${v.w} gives height ${n((v.w * b) / a)} cm. You need ${n(h)}.`,
+      });
+    },
+    () => {
+      const f = randInt(2, 5), N = 2 ** f; return T({
+        subtopic: "A4 Folding", scene: "14-2", start: { sz: 1 }, sol: { sz: f }, goal: v => v.sz === f, controls: [{ id: "sz", label: "Number of folds", min: 1, max: 6, step: 1 }],
+        prompt: `Fold an A0 sheet until <strong>${N} pieces</strong> of that size would cover it. Which size is it?`, ml: `A0 കടലാസ് മടക്കൂ. ${N} കഷണങ്ങൾ ചേർന്നാൽ A0 ആകുന്ന വലുപ്പം ഏത്?`, hint: "Each fold doubles the number of pieces: 2, 4, 8, 16 …", hintMl: "ഓരോ മടക്കിലും എണ്ണം ഇരട്ടി: 2, 4, 8, 16 …",
+        why: `2 multiplied ${f} times is ${N}, so ${f} folds give <strong>A${f}</strong>.`, whyMl: `${f} മടക്ക്: A${f}.`, ok: () => `${N} sheets of A${f} make one A0.`, bad: v => `A${v.sz} needs ${2 ** v.sz} sheets. You need ${N}.`,
+      });
+    },
+    () => Object.assign(plot(3), { motion: { scene: "14-2", vals: { kg: 5, q: 2 } } }),
+    () => {
+      const area = pick([40, 50, 60, 80, 100, 120, 150]), d = randInt(2, 15), L = area * d * 10; return T({
+        subtopic: "Rain Math", scene: "14-3", start: { area, depth: 1 }, sol: { depth: d }, goal: v => v.depth === d, controls: [{ id: "depth", label: "Rainfall", min: 1, max: 20, step: 1, unit: "cm" }],
+        prompt: `How much rain on a <strong>${area} m²</strong> roof gives exactly <strong>${L.toLocaleString("en-IN")} litres</strong>?`, ml: `${area} m² മേൽക്കൂരയിൽ എത്ര cm മഴ പെയ്താൽ ${L.toLocaleString("en-IN")} ലിറ്റർ കിട്ടും?`, hint: `1 cm on 1 m² is 10 litres, so 1 cm on this roof is ${area * 10} litres.`, hintMl: `1 m²-ൽ 1 cm മഴ = 10 ലിറ്റർ. ഈ മേൽക്കൂരയിൽ 1 cm = ${area * 10} ലിറ്റർ.`,
+        why: `${L} ÷ ${area * 10} = <strong>${d} cm</strong>.`, whyMl: `${L} ÷ ${area * 10} = ${d} cm.`, ok: () => `${area} m² × ${d} cm = ${L.toLocaleString("en-IN")} L.`, bad: v => `${v.depth} cm gives ${area * v.depth * 10} litres. You need ${L}.`,
+      });
+    },
+    () => {
+      const [a, t, b] = pick([[4, 6, 8], [3, 8, 6], [6, 4, 3], [5, 6, 10], [6, 5, 10], [4, 9, 6], [2, 12, 8]]), K = a * t, pipe = pick([0, 1]); return T({
+        subtopic: "Inverse xy=k", scene: "14-4", start: { [pipe ? "pp" : "wk"]: [a, t, b], nn: 1 }, sol: { nn: b }, goal: v => v.nn === b, controls: [{ id: "nn", label: pipe ? "Pipes" : "Workers", min: 1, max: 12, step: 1 }],
+        prompt: pipe ? `${a} pipes fill a tank in ${t} hours. How many pipes fill it in <strong>${n(K / b)} hours</strong>?` : `${a} workers paint a wall in ${t} hours. How many workers finish it in <strong>${n(K / b)} hours</strong>?`, ml: pipe ? `${a} പൈപ്പ് ${t} മണിക്കൂറിൽ ടാങ്ക് നിറയ്ക്കും. ${n(K / b)} മണിക്കൂറിൽ നിറയ്ക്കാൻ എത്ര പൈപ്പ്?` : `${a} പേർ ${t} മണിക്കൂറിൽ ചുവര് പെയിന്റ് ചെയ്യും. ${n(K / b)} മണിക്കൂറിൽ തീർക്കാൻ എത്ര പേർ?`, hint: `The whole job is ${a} × ${t} = ${K} hours of work.`, hintMl: `ആകെ ജോലി ${a} × ${t} = ${K} മണിക്കൂർ.`,
+        why: `${K} ÷ ${n(K / b)} = <strong>${b}</strong>.`, whyMl: `${K} ÷ ${n(K / b)} = ${b}.`, ok: () => `${b} × ${n(K / b)} = ${K}, the same job.`, bad: v => `${v.nn} would need ${n(K / v.nn)} hours. You need ${n(K / b)}.`,
+      });
+    },
+    () => {
+      const i = randInt(0, 3), N = ["Direct proportion", "Proportional to the square", "Inverse proportion", "Not proportional"], Q = ["the side of a square and its perimeter", "the side of a square and its area", "speed and time for a 100 km trip", "the number of sides of a polygon and its angle sum"], Qm = ["സമചതുരത്തിന്റെ വശവും ചുറ്റളവും", "സമചതുരത്തിന്റെ വശവും പരപ്പളവും", "100 km യാത്രയുടെ വേഗവും സമയവും", "ബഹുഭുജത്തിന്റെ വശങ്ങളുടെ എണ്ണവും കോണുകളുടെ തുകയും"], W = ["If s doubles, P doubles: P ÷ s = 4 always.", "If s doubles, the area becomes 4 times.", "If v doubles, t is halved: v × t = 100 always.", "3 sides give 180° but 6 sides give 720°, not 360°."]; return T({
+        subtopic: "Spot the Type", scene: "14-4", start: { i }, choices: N.map((l, q) => ({ label: l, ok: q === i, vals: { i }, why: `Look at the doubling: ${W[i]}` })),
+        prompt: `What kind of relation is it: <strong>${Q[i]}</strong>?`, ml: `${Qm[i]}: ഏത് തരം ബന്ധം?`, hint: "Double the first one. What happens to the second?", hintMl: "ആദ്യത്തേത് ഇരട്ടിയാക്കൂ. രണ്ടാമത്തേതിന് എന്തു സംഭവിക്കും?", why: W[i], whyMl: ["s ഇരട്ടിയായാൽ P-യും ഇരട്ടി.", "s ഇരട്ടിയായാൽ പരപ്പളവ് 4 മടങ്ങ്.", "വേഗം ഇരട്ടിയായാൽ സമയം പകുതി.", "3 വശം 180°, 6 വശം 720°. ഇരട്ടിയല്ല."][i], ok: () => W[i],
+      });
+    },
+  ]);
+})();
+
+
+/* ===== scenes_ch15.js ===== */
+/* Chapter 15, Statistics: water that finds its level, wide and narrow tanks, marks gathering at the mid-value, a see-saw. */
+(() => {
+  "use strict";
+  const { P, clamp, lerp, ease, seg, rnd } = window.MS.motion, G = window.MS.geo, { n } = G, COL = [P.sky, P.coral, P.mint, P.plum, P.peach];
+  const list = v => v.vs || [12, 16, 18, 22, v.s5 ?? 20], mean = a => a.reduce((s, x) => s + x, 0) / a.length, med = a => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
+  const tab = v => { const x = v.xs || [400, 600, 1000], f = v.fs || [v.f1, v.f2, v.f3], F = f.reduce((a, b) => a + b, 0), S = x.reduce((a, q, i) => a + q * f[i], 0); return { x, f, F, S, M: S / F, un: v.un ?? (v.xs ? "" : "₹") }; };
+  const cls = v => (v.cl ? v.cl : [[v.lo, v.lo + v.w, v.f]]), MID = [5, 15, 25, 35, 45], fr5 = v => [0, 1, 2, 3, 4].map(i => v[`f${i}`]);
+
+  /* tanks side by side: width = how many, height = value. When the walls open the water levels at the mean. */
+  function tanks(k, u, q, o) {
+    const x0 = 30, W = 300, base = 208, H = 150, top = Math.max(...q.x.filter((_, i) => q.f[i] > 0)) * 1.08, fill = ease(seg(u, 0.03, 0.26)), t = ease(seg(u, 0.42, 0.74)); let x = x0; const w = q.f.map(f => (f / q.F) * W); k.rect(x0, base - H, W, H, { f: P.white });
+    q.x.forEach((v, i) => { if (!w[i]) return; const h = (lerp(v * fill, q.M, t) / top) * H, wob = t > 0 && t < 1 ? Math.sin(k.s * 7 + i) * 3 : 0; k.rect(x, base - h - wob, w[i], h + wob, { f: t > 0.98 ? P.water : [P.skyL, P.goldL, P.mintL, P.peachL][i % 4], s: P.waterD, w: 1 }); for (let j = 1; j < q.f[i]; j++) k.line(x + (w[i] * j) / q.f[i], base - h, x + (w[i] * j) / q.f[i], base, "rgba(47,32,61,0.16)", 1); if (t < 0.05 && w[i] > 26) k.text(`${o.un}${v}`, x + w[i] / 2, base - h - 11, { size: 13.5 }); const c = [P.skyD, P.goldD, P.mintD, P.coralD][i % 4]; k.text(`${q.f[i]}`, x + w[i] / 2, base + 14, { size: 14, c }); x += w[i]; });
+    x = x0; const gate = 1 - seg(u, 0.32, 0.42); w.forEach((z, i) => { x += z; if (i < w.length - 1 && gate > 0) k.line(x, base, x, base - H * gate, P.ink, 3.4); }); k.line(x0, base - H, x0, base, P.ink, 3.4); k.line(x0 + W, base - H, x0 + W, base, P.ink, 3.4); k.line(x0, base, x0 + W, base, P.ink, 3.4); if (t > 0.9) { const y = base - (q.M / top) * H; k.line(x0 - 8, y, x0 + W + 8, y, P.coral, 2.6, [7, 5]); k.tag(`mean ${o.un}${n(q.M)}`, 180, y - 16, { size: 14, c: P.coralD }); } k.text(o.who, 180, base + 32, { size: 12.5, c: P.soft });
+  }
+
+  window.MS.registerScenes({
+    "15-1": {
+      h: 312, dur: 6.5,
+      cap: ["Each score is water in a tube. Open the taps at the bottom and the water settles at one level: the mean.",
+        "ഓരോ സ്കോറും ഒരു കുഴലിലെ വെള്ളം. താഴത്തെ ടാപ്പുകൾ തുറന്നാൽ വെള്ളം ഒരേ നിരപ്പിലെത്തും: അതാണ് മാധ്യം."],
+      ex: { vs: [6, 9, 12, 4, 9] }, c: [{ vs: [14, 14, 14, 14, 14], back: 1 }, { vs: [4, 6, 8, 10, 12] }],
+      clock: (u, v) => (v.back ? "pour into one" : u < 0.36 ? "fill the tubes" : u < 0.78 ? "open the taps" : "one level"),
+      read(u, v) { const a = list(v), M = mean(a); if (v.back) return [["Mean", n(M)], ["How many", a.length], ["Total", u > 0.74 ? M * a.length : "?"]]; return [["Total", a.reduce((s, x) => s + x, 0)], ["Mean", u > 0.78 ? n(M) : "?"], ["Middle score", u > 0.84 ? med(a) : "?"]]; },
+      draw(k, u, v) {
+        k.bg("#EAF4FB", P.paper); const a = list(v), M = mean(a), base = 218, H = 164;
+        if (v.back) { const c = seg(u, 0.14, 0.72) * a.length, tot = M * a.length, s = H / tot; a.forEach((q, i) => { const f = 1 - clamp(c - i); k.rect(22 + i * 42, base - H * 0.4, 30, H * 0.4, { f: P.white, s: P.ink, w: 2 }); k.rect(23 + i * 42, base - H * 0.34 * f, 28, H * 0.34 * f, { f: P.water }); k.text(`${q}`, 37 + i * 42, base + 14, { size: 14 }); }); k.rect(256, base - H, 72, H, { f: P.white, s: P.ink, w: 2.4 }); k.rect(258, base - M * Math.min(a.length, c) * s, 68, M * Math.min(a.length, c) * s, { f: P.waterD }); for (let i = 1; i < a.length; i++) k.line(256, base - i * M * s, 328, base - i * M * s, P.ink, 1.2, [4, 3]); k.text(`${n(M * Math.min(a.length, Math.floor(c)))}`, 292, base - H - 13, { size: 17, c: P.coralD }); G.say(k, seg(u, 0.76, 0.9), `total = mean × count = ${n(M)} × ${a.length} = ${M * a.length}`, 180, 270, { size: 16, c: P.coralD }); return; }
+        const top = Math.max(20, ...a) * 1.08, W = 40, sp = 62, x0 = 180 - (sp * (a.length - 1)) / 2 - W / 2, f = ease(seg(u, 0.03, 0.3)), t = ease(seg(u, 0.42, 0.76)), open = seg(u, 0.36, 0.42); k.rect(x0, base - 2, sp * (a.length - 1) + W, 12, { f: open > 0 ? P.water : P.white, s: P.ink, w: 2 });
+        a.forEach((q, i) => { const x = x0 + i * sp, h = (lerp(q * f, M, t) / top) * H + (t > 0 && t < 1 ? Math.sin(k.s * 8 + i * 1.7) * 3 * (1 - t) : 0), hot = !v.vs && i === 4; k.rect(x, base - H, W, H, { f: "rgba(255,255,255,0.8)", s: P.ink, w: 2.2 }); k.rect(x + 1.5, base - h, W - 3, h + 1, { f: t > 0.98 ? P.water : hot ? "#F6B9A8" : P.water }); if (t > 0) { k.line(x, base - (q / top) * H, x + W, base - (q / top) * H, P.mute, 1.4, [4, 3]); } k.text(`${q}`, x + W / 2, base + 24, { size: 15, c: hot ? P.coralD : P.ink }); if (i < a.length - 1) k.rect(x + W + 8, base - 4 - open * 8, 6, 14, { f: open >= 1 ? P.mint : P.coral, s: P.ink, w: 1.2 }); });
+        const y = base - (M / top) * H; if (t > 0.9) { k.line(x0 - 14, y, x0 + sp * (a.length - 1) + W + 14, y, P.coral, 2.8, [7, 5]); k.tag(`mean ${n(M)}`, 180, y - 17, { size: 14, c: P.coralD }); } if (v.g !== undefined) { const yg = base - (v.g / top) * H; k.line(x0 - 18, yg, x0 + sp * (a.length - 1) + W + 18, yg, P.plum, 2.4); k.text(`your level ${v.g}`, 330, yg - 11, { size: 12.5, c: P.plum, a: "right" }); }
+        G.say(k, seg(u, 0.8, 0.92), `(${a.join(" + ")}) ÷ ${a.length} = ${n(M)}`, 180, 270, { size: 15 }); if (!v.vs) G.say(k, seg(u, 0.88, 1), Math.abs(M - med(a)) > 6 ? `one extreme score pulls the mean away from ${med(a)}` : `the middle score is ${med(a)}, close to the mean`, 180, 296, { size: 13, c: P.goldD });
+      },
+    },
+    "15-2": {
+      h: 318, dur: 6.5,
+      cap: ["The width shows how many people, the height shows how much each has. Open the walls and all get the mean.",
+        "വീതി ആളുകളുടെ എണ്ണം, ഉയരം ഓരോരുത്തർക്കുമുള്ള തുക. ചുവരുകൾ തുറന്നാൽ എല്ലാവർക്കും മാധ്യം കിട്ടും."],
+      ex: { xs: [10, 20, 30], fs: [3, 5, 2], un: "", who: "number of children" }, c: [{ f1: 4, f2: 4, f3: 2 }, { xs: [5, 10], fs: [4, 6], un: "", who: "how many times" }],
+      clock: u => (u < 0.32 ? "fill" : u < 0.44 ? "open the walls" : u < 0.76 ? "level" : "mean"),
+      read(u, v) { const q = tab(v); return [["Total number", q.F], ["Total value", `${q.un}${q.S}`], ["Mean", u > 0.76 ? `${q.un}${n(q.M)}` : "?"]]; },
+      draw(k, u, v) { k.bg("#FFF7E6", P.paper); const q = tab(v); k.text(q.x.map((x, i) => (q.f[i] ? `${x} × ${q.f[i]}` : "")).filter(Boolean).join("  +  "), 180, 22, { size: 15.5, c: P.plum }); tanks(k, u, q, { un: q.un, who: v.who || "number of workers" }); G.say(k, seg(u, 0.24, 0.34), `total = ${q.x.map((x, i) => x * q.f[i]).filter(z => z).join(" + ")} = ${q.un}${q.S}`, 180, 268, { size: 14 }); G.say(k, seg(u, 0.8, 0.94), `mean = ${q.S} ÷ ${q.F} = ${q.un}${n(q.M)}`, 180, 296, { size: 17, c: P.coralD }); },
+    },
+    "15-3": {
+      h: 312, dur: 6.5,
+      cap: ["We do not know each mark, only the class. So everyone in a class is moved to its mid-value.",
+        "ഓരോരുത്തരുടെയും മാർക്ക് അറിയില്ല, ഏത് വിഭാഗമാണെന്നേ അറിയൂ. അതുകൊണ്ട് എല്ലാവരെയും മധ്യമൂല്യത്തിൽ വയ്ക്കുന്നു."],
+      ex: { cl: [[0, 10, 4], [10, 20, 6]] }, c: [{ lo: 21, w: 2, f: 6 }, { lo: 20, w: 10, f: 8 }],
+      clock: u => (u < 0.3 ? "spread in the class" : u < 0.66 ? "gather at the middle" : "add"),
+      read(u, v) { const C = cls(v), F = C.reduce((a, c) => a + c[2], 0), S = C.reduce((a, c) => a + ((c[0] + c[1]) / 2) * c[2], 0); if (C.length > 1) return [["Mid-values", u > 0.4 ? C.map(c => (c[0] + c[1]) / 2).join(", ") : "?"], ["Sum x × f", u > 0.7 ? S : "?"], ["Mean ≈", u > 0.88 ? n(S / F) : "?"]]; const m = (C[0][0] + C[0][1]) / 2; return [["Class", `${C[0][0]}–${C[0][1]}`], ["Mid-value", u > 0.4 ? n(m) : "?"], ["x × f", u > 0.84 ? n(m * C[0][2]) : "?"]]; },
+      draw(k, u, v) {
+        k.bg("#EEF7F0", P.paper); const C = cls(v), a = C[0][0], b = C[C.length - 1][1], pad = (b - a) * (C.length > 1 ? 0.02 : 0.25), base = 196, X = G.nline(k, { x: 34, w: 292, y: base, a: a - pad, b: b + pad, st: b - a + 2 * pad, t: false }), F = C.reduce((s, c) => s + c[2], 0), S = C.reduce((s, c) => s + ((c[0] + c[1]) / 2) * c[2], 0);
+        let id = 0; C.forEach((c, ci) => { const [lo, hi, f] = c, m = (lo + hi) / 2, t0 = seg(u, 0.34 + ci * 0.06, 0.6 + ci * 0.06); k.rect(X(lo), base - 128, X(hi) - X(lo), 128, { f: ci % 2 ? "rgba(255,235,173,0.6)" : "rgba(198,231,246,0.6)", s: P.ink, w: 2 }); [lo, hi].forEach(z => { k.line(X(z), base - 6, X(z), base + 7, P.ink, 2); k.text(n(z), X(z), base + 19, { size: 13 }); }); const R = Math.min(8, (X(hi) - X(lo)) / 9, 110 / Math.ceil(f / 1) / 2.05 + 1.6), per = Math.max(1, Math.ceil((f * R * 2.1) / 112)); for (let j = 0; j < f; j++) { const s = clamp(seg(u, 0.03, 0.26) * 1.6 - (j / f) * 0.6), t = ease(clamp(t0 * 1.5 - (j / f) * 0.5)), x1 = X(lo + (hi - lo) * (0.08 + 0.84 * rnd(id * 3 + 1))), y1 = base - 16 - rnd(id * 5 + 2) * 98, x2 = X(m) + ((j % per) - (per - 1) / 2) * R * 2.1, y2 = base - R - Math.floor(j / per) * R * 2.05; id++; k.alpha(s, () => k.circ(lerp(x1, x2, t), lerp(lerp(-10, y1, s), y2, t), R, { f: COL[ci], s: P.ink, w: 1.5 })); } if (t0 > 0.3) { k.line(X(m), base - 128, X(m), base + 9, P.coral, 2.4, [6, 4]); k.text(n(m), X(m), base + 21, { size: 15, c: P.coralD }); } k.text(`${f}`, (X(lo) + X(hi)) / 2, base - 142, { size: 15, c: P.skyD }); });
+        k.text(C.length > 1 ? "how many in each class" : `${C[0][2]} in the class ${C[0][0]}–${C[0][1]}`, 180, 24, { size: 14, c: P.plum }); if (C.length > 1) { const M = S / F, t = seg(u, 0.84, 0.94); if (t > 0) { k.line(X(M), base, X(M), base + 30, P.goldD, 2); k.poly([[X(M), base + 28], [X(M) - 10, base + 44], [X(M) + 10, base + 44]], { f: P.gold, s: P.ink, w: 1.8, close: true }); } G.say(k, seg(u, 0.7, 0.8), `${C.map(c => `${(c[0] + c[1]) / 2} × ${c[2]}`).join(" + ")} = ${S}`, 180, 257, { size: 15 }); G.say(k, seg(u, 0.86, 1), `mean ≈ ${S} ÷ ${F} = ${n(M)}`, 180, 284, { size: 17, c: P.coralD }); } else { const [lo, hi, f] = C[0], m = (lo + hi) / 2; G.say(k, seg(u, 0.6, 0.72), `mid-value = (${lo} + ${hi}) ÷ 2 = ${n(m)}`, 180, 252, { size: 15 }); G.say(k, seg(u, 0.82, 1), `all ${f} together count as ${n(m)} × ${f} = ${n(m * f)}`, 180, 284, { size: 15.5, c: P.coralD }); }
+      },
+    },
+    "15-4": {
+      h: 306, dur: 7,
+      cap: ["The balance point is the mean. Multiply or add to every value and the balance point does exactly the same.",
+        "ബാലൻസ് ബിന്ദുവാണ് മാധ്യം. എല്ലാ വിലകളെയും ഗുണിക്കുകയോ കൂട്ടുകയോ ചെയ്താൽ മാധ്യത്തിനും അതുതന്നെ സംഭവിക്കും."],
+      ex: { xs: [70, 80], fs: [20, 30] }, c: [{ m: 25, c: 5, k: 1 }, { kg: 1 }],
+      clock: (u, v) => (v.xs ? "mix the classes" : v.kg ? "kg to rupees" : v.k !== 1 && u < 0.46 ? `× ${v.k}` : "add"),
+      read(u, v) { if (v.xs) { const q = tab(v); return [["Students", q.F], ["Total marks", q.S], ["Combined mean", u > 0.76 ? n(q.M) : "?"]]; } if (v.kg) return [["Mean weight", "4 kg"], ["1 kg", "₹175"], ["Mean income", u > 0.8 ? "₹700" : "?"]]; const q = mv(u, v); return [["Mean at start", v.m], ["Now ×", n(q.K, 2)], ["Mean now", n(v.m * q.K + q.C, 1)]]; },
+      draw(k, u, v) {
+        k.bg("#F1EDFB", P.paper);
+        if (v.xs) { const q = tab(v); k.text("two classes put together", 180, 22, { size: 15, c: P.plum }); tanks(k, u, q, { un: "", who: "number of students" }); G.say(k, seg(u, 0.24, 0.34), `${q.x.map((x, i) => `${q.f[i]} × ${x}`).join(" + ")} = ${q.S}`, 180, 262, { size: 14.5 }); G.say(k, seg(u, 0.8, 0.94), `${q.S} ÷ ${q.F} = ${n(q.M)}`, 180, 290, { size: 18, c: P.coralD }); return; }
+        const beam = (y, X, vals, M, col, lab) => { k.rect(26, y, 308, 8, { f: P.wood, s: P.ink, w: 1.6 }); vals.forEach((q, i) => { k.rect(X(q) - 10, y - 21, 20, 20, { f: col, s: P.ink, w: 1.8, r: 4 }); }); k.poly([[X(M), y + 9], [X(M) - 13, y + 32], [X(M) + 13, y + 32]], { f: P.gold, s: P.ink, w: 2, close: true }); k.text(lab, X(M), y + 44, { size: 14.5, c: P.coralD }); };
+        if (v.kg) { const X = z => 40 + (z / 7) * 280, a = [2, 3, 4, 5, 6]; beam(92, X, a, 4, P.skyL, "mean 4 kg"); a.forEach(q => k.text(`${q}`, X(q), 60, { size: 13.5 })); k.text("weights in kg", 180, 26, { size: 14, c: P.plum }); const t = ease(seg(u, 0.25, 0.7)); if (t > 0) { k.alpha(clamp(t * 2), () => { beam(lerp(92, 206, t), X, a, 4, P.mintL, t > 0.95 ? "mean ₹700" : ""); a.forEach(q => k.text(t > 0.5 ? `₹${q * 175}` : `${q}`, X(q), lerp(60, 174, t), { size: 11.5 })); }); k.text("every kg × ₹175", 78, 136, { size: 13, c: P.mintD }); } G.say(k, seg(u, 0.82, 1), "new mean = 175 × 4 = ₹700", 180, 284, { size: 17, c: P.coralD }); return; }
+        const q = mv(u, v), off = [-9, -4, -1, 5, 9].map(z => (z * Math.min(10, v.m)) / 10), a = off.map(z => (v.m + z) * q.K + q.C), end = v.m * v.k + v.c, all = [...off.map(z => v.m + z), ...off.map(z => (v.m + z) * v.k), ...off.map(z => (v.m + z) * v.k + v.c), 0], lo = Math.min(...all), hi = Math.max(...all), sp = hi - lo, X = z => 40 + ((z - lo) / sp) * 280; k.line(26, 206, 334, 206, P.ink, 2); const st = [5, 10, 20, 25, 50, 100].find(z => sp / z <= 8) || 100; for (let z = Math.ceil(lo / st) * st; z <= hi; z += st) { k.line(X(z), 201, X(z), 211, P.ink, 1.6); k.text(n(z), X(z), 222, { size: 11.5, c: P.soft }); }
+        k.alpha(0.35, () => { off.forEach(z => k.rect(X(v.m + z) - 8, 74, 16, 16, { s: P.ink, w: 1.4, dash: [3, 3], r: 3 })); }); k.line(X(v.m), 92, X(v.m), 206, P.mute, 1.4, [4, 4]); k.text(`start: mean ${v.m}`, X(v.m), 60, { size: 12.5, c: P.soft }); beam(134, X, a, v.m * q.K + q.C, P.skyL, `mean ${n(v.m * q.K + q.C, 1)}`);
+        const s = [v.k !== 1 ? `${v.m} × ${v.k} = ${n(v.m * v.k)}` : "", v.c ? `${n(v.m * v.k)} ${v.c < 0 ? "−" : "+"} ${Math.abs(v.c)} = ${n(end)}` : ""].filter(Boolean); k.text(v.k !== 1 && u < 0.46 ? `every value × ${v.k}` : v.c ? `every value ${v.c < 0 ? "−" : "+"} ${Math.abs(v.c)}` : v.k !== 1 ? `every value × ${v.k}` : "nothing changed", 180, 26, { size: 15, c: P.plum }); s.forEach((z, i) => G.say(k, seg(u, i === s.length - 1 && s.length > 1 ? 0.86 : s.length > 1 ? 0.44 : 0.82, i === s.length - 1 ? 0.98 : 0.54), z, s.length > 1 ? 95 + i * 170 : 180, 260, { size: 17, c: i ? P.coralD : P.skyD })); if (u > 0.9) k.text("the spacing changes only when you multiply", 180, 288, { size: 12.5, c: P.soft });
+      },
+    },
+    "15-bar": {
+      h: 306, dur: 5,
+      cap: ["Stack the students at the mid-values. The beam balances only when the support stands under the mean.",
+        "വിദ്യാർഥികളെ മധ്യമൂല്യങ്ങളിൽ അടുക്കൂ. താങ്ങ് മാധ്യത്തിനടിയിൽ വന്നാലേ പലക ബാലൻസ് ആകൂ."],
+      clock: u => (u < 0.4 ? "stack" : u < 0.84 ? "find the balance" : "balanced"),
+      read(u, v) { const f = fr5(v), F = f.reduce((a, b) => a + b, 0), S = f.reduce((a, q, i) => a + q * MID[i], 0); return [["Students", F], ["Sum x × f", S], ["Mean", u > 0.84 ? (F ? n(S / F) : "none") : "?"]]; },
+      draw(k, u, v) {
+        const f = fr5(v), F = f.reduce((a, b) => a + b, 0), S = f.reduce((a, q, i) => a + q * MID[i], 0), M = F ? S / F : 25, t = ease(seg(u, 0.42, 0.84)), sup = lerp(25, M, t), tilt = F ? clamp((M - sup) * 0.012, -0.2, 0.2) : 0, X = z => (z - sup) * 5.7, px = 180 + (sup - 25) * 5.7, y = 190; k.bg("#EEF7F0", P.paper); const show = seg(u, 0.02, 0.38);
+        k.at(px, y, tilt, () => { k.rect(X(0) - 4, -4, 293, 9, { f: P.wood, s: P.ink, w: 1.8 }); f.forEach((q, i) => { const h = Math.min(13, 132 / Math.max(8, ...f)); for (let j = 0; j < q; j++) if (show * Math.max(1, ...f) > j) k.rect(X(MID[i]) - 20, -5 - (j + 1) * h, 40, h - 1.5, { f: [P.skyL, P.goldL, P.mintL, P.peachL, P.coralL][i], s: P.ink, w: 1.2, r: 2 }); k.text(`${q}`, X(MID[i]), -14 - q * h * Math.min(1, show * 1.2), { size: 13.5, keep: false }); k.text(`${MID[i]}`, X(MID[i]), 14, { size: 12, c: P.soft, keep: false }); }); });
+        k.poly([[px, y + 6], [px - 16, y + 44], [px + 16, y + 44]], { f: t >= 1 ? P.mint : P.gold, s: P.ink, w: 2.2, close: true }); k.line(24, y + 45, 336, y + 45, P.ink, 2.4); if (t >= 1) k.text(`mean ${n(M)}`, px, y + 58, { size: 15, c: P.coralD }); if (v.goal !== undefined) { const gx = 180 + (v.goal - 25) * 5.7; k.line(gx, 30, gx, 176, P.plum, 1.6, [5, 4]); k.text(`goal ${v.goal}`, gx, 20, { size: 13.5, c: P.plum }); } G.say(k, seg(u, 0.86, 1), F ? `${S} ÷ ${F} = ${n(M)}` : "no students yet", 180, 280, { size: 17, c: P.coralD });
+      },
+    },
+  });
+  function mv(u, v) { const two = v.k !== 1 && v.c; return { K: lerp(1, v.k, ease(two ? seg(u, 0.12, 0.42) : seg(u, 0.15, 0.78))), C: v.c * ease(two ? seg(u, 0.52, 0.82) : seg(u, 0.15, 0.78)) }; }
+
+  /* ---- Visual Lab ---- */
+  const { pick, randInt } = window.MS, D0 = { f0: 6, f1: 4, f2: 2, f3: 2, f4: 2 }, moved = new Set(), CL = ["0–10", "10–20", "20–30", "30–40", "40–50"];
+  window.MS.registerLabs({
+    15: window.MS.sceneLab({
+      missions: window.MS.labs[15].missions,
+      tabs: [{ label: "Balance the classes", scene: "15-bar", vals: { ...D0 }, controls: CL.map((c, i) => ({ id: `f${i}`, label: `Students in ${c}`, min: 0, max: 12, step: 1 })) }, { label: "Level the scores", scene: "15-1", vals: { s5: 20 }, controls: [{ id: "s5", label: "Fifth score", min: 0, max: 100, step: 5 }] }, { label: "Shift and stretch", scene: "15-4", vals: { m: 40, c: 10, k: 1.5 }, controls: [{ id: "k", label: "Multiply by", min: 1, max: 4, step: 0.5 }, { id: "c", label: "Then add", min: -20, max: 40, step: 5 }] }],
+      check(v, tab, mark) { if (tab) return; const f = fr5(v), F = f.reduce((a, b) => a + b, 0); Object.keys(D0).forEach(q => { if (v[q] !== D0[q]) moved.add(q); }); if (F && Math.abs(f.reduce((a, q, i) => a + q * MID[i], 0) / F - 25) < 0.05) mark(1); if (v.f4 >= 10) mark(2); if (moved.size === 5) mark(3); },
+    }),
+  });
+
+  /* ---- Six stages ---- */
+  const T = window.MS.sceneTask, plot = window.INTERACTIVE_PLAY[15];
+  const five = (M, sp) => { const d = [randInt(1, sp), randInt(1, sp), -randInt(1, sp), -randInt(1, sp)]; d.push(-d.reduce((a, b) => a + b, 0)); return d.map(z => M + z); };
+  window.MS.registerPlay(15, [
+    () => {
+      const M = randInt(9, 20), a = five(M, 4); return T({
+        subtopic: "Raw Mean", scene: "15-1", start: { vs: a, g: M > 12 ? 5 : 22 }, sol: { g: M }, goal: v => v.g === M, controls: [{ id: "g", label: "Your guess of the level", min: 1, max: 30, step: 1 }],
+        prompt: `The five tubes hold <strong>${a.join(", ")}</strong>. At what level will the water stand when the taps open?`, ml: `അഞ്ച് കുഴലുകളിൽ ${a.join(", ")}. ടാപ്പ് തുറന്നാൽ വെള്ളം ഏത് നിരപ്പിൽ നിൽക്കും?`, hint: `Add them all (${M * 5}) and share among 5.`, hintMl: `എല്ലാം കൂട്ടി (${M * 5}) അഞ്ചായി പങ്കിടൂ.`,
+        why: `${a.join(" + ")} = ${M * 5}, and ${M * 5} ÷ 5 = <strong>${M}</strong>.`, whyMl: `${M * 5} ÷ 5 = ${M}.`, ok: () => `It settles at exactly ${M}.`, bad: v => `The water settles ${v.g < M ? "above" : "below"} your line at ${v.g}.`,
+      });
+    },
+    () => {
+      const M = randInt(17, 24), s = 5 * M - 68; return T({
+        subtopic: "Find Missing", scene: "15-1", start: { s5: s === 20 ? 30 : 20 }, sol: { s5: s }, goal: v => v.s5 === s, controls: [{ id: "s5", label: "Fifth score", min: 0, max: 100, step: 1 }],
+        prompt: `Four scores are 12, 16, 18 and 22. What must the fifth be so that the mean is <strong>${M}</strong>?`, ml: `നാല് സ്കോറുകൾ 12, 16, 18, 22. മാധ്യം ${M} ആകാൻ അഞ്ചാമത്തേത് എത്ര?`, hint: `Five scores with mean ${M} add up to ${5 * M}. The four add up to 68.`, hintMl: `മാധ്യം ${M} ആയ അഞ്ചിന്റെ തുക ${5 * M}. നാലിന്റെ തുക 68.`,
+        why: `${5 * M} − 68 = <strong>${s}</strong>.`, whyMl: `${5 * M} − 68 = ${s}.`, ok: () => `68 + ${s} = ${5 * M}, and ${5 * M} ÷ 5 = ${M}.`, bad: v => `With ${v.s5} the mean is ${n((68 + v.s5) / 5)}. You need ${M}.`,
+      });
+    },
+    () => {
+      const [f1, f2, f3] = pick([[4, 4, 2], [5, 4, 1], [3, 5, 2], [2, 7, 1], [6, 2, 4], [1, 8, 1], [4, 2, 3], [5, 3, 4]]), S = 400 * f1 + 600 * f2 + 1000 * f3, F = f1 + f2 + f3, M = S / F; return T({
+        subtopic: "Freq Table", scene: "15-2", start: { f1, f2, f3: f3 === 6 ? 5 : 6 }, sol: { f3 }, goal: v => v.f3 === f3, controls: [{ id: "f3", label: "Workers at ₹1000", min: 0, max: 8, step: 1 }],
+        prompt: `${f1} workers get ₹400 and ${f2} get ₹600. How many at ₹1000 make the mean wage <strong>₹${n(M)}</strong>?`, ml: `${f1} പേർക്ക് ₹400, ${f2} പേർക്ക് ₹600. മാധ്യം ₹${n(M)} ആകാൻ ₹1000 കിട്ടുന്നവർ എത്ര?`, hint: "Try a number. If the level is too low, more ₹1000 workers are needed.", hintMl: "ഒരു എണ്ണം വച്ച് നോക്കൂ. നിരപ്പ് താഴെയാണെങ്കിൽ കൂടുതൽ പേർ വേണം.",
+        why: `With <strong>${f3}</strong>: total ₹${S} shared by ${F} workers = ₹${n(M)}.`, whyMl: `${f3} പേർ: ₹${S} ÷ ${F} = ₹${n(M)}.`, ok: () => `₹${S} ÷ ${F} = ₹${n(M)}.`, bad: v => `${v.f3} of them give a mean of ₹${n((400 * f1 + 600 * f2 + 1000 * v.f3) / (f1 + f2 + v.f3))}. You need ₹${n(M)}.`,
+      });
+    },
+    () => {
+      const w = pick([4, 6, 10, 20]), lo = pick([10, 15, 20, 25, 30, 40]), m = lo + w / 2; return T({
+        subtopic: "Mid-Values", scene: "15-3", start: { lo: lo === 0 ? 5 : 0, w, f: 8 }, sol: { lo }, goal: v => v.lo === lo, controls: [{ id: "lo", label: "Class starts at", min: 0, max: 50, step: 5 }],
+        prompt: `The class is ${w} wide. Where must it start so that its mid-value is <strong>${n(m)}</strong>?`, ml: `വിഭാഗത്തിന്റെ വീതി ${w}. മധ്യമൂല്യം ${n(m)} ആകാൻ എവിടെ തുടങ്ങണം?`, hint: `The middle is ${w / 2} above the start.`, hintMl: `തുടക്കത്തിൽ നിന്ന് ${w / 2} കഴിഞ്ഞാണ് നടുവ്.`,
+        why: `${n(m)} − ${w / 2} = <strong>${lo}</strong>: the class is ${lo}–${lo + w}.`, whyMl: `${n(m)} − ${w / 2} = ${lo}. വിഭാഗം ${lo}–${lo + w}.`, ok: () => `(${lo} + ${lo + w}) ÷ 2 = ${n(m)}.`, bad: v => `${v.lo}–${v.lo + w} has mid-value ${n(v.lo + w / 2)}. You need ${n(m)}.`,
+      });
+    },
+    () => Object.assign(plot(5), { motion: { scene: "15-bar", vals: { f0: 2, f1: 4, f2: 6, f3: 4, f4: 2 } } }),
+    () => {
+      const m = pick([20, 30, 40, 50]), q = pick([1.5, 2, 2.5, 3]), c = pick([-20, -10, -5, 5, 10, 15, 20]), E = m * q + c; return T({
+        subtopic: "Shift & Combine", scene: "15-4", start: { m, k: q, c: 0 }, sol: { c }, goal: v => v.c === c, controls: [{ id: "c", label: "Then add to every value", min: -20, max: 40, step: 5 }],
+        prompt: `The mean is ${m}. Every value is multiplied by ${q}. What must then be added to every value to make the mean <strong>${n(E)}</strong>?`, ml: `മാധ്യം ${m}. എല്ലാ വിലകളെയും ${q} കൊണ്ട് ഗുണിക്കുന്നു. മാധ്യം ${n(E)} ആകാൻ പിന്നെ എത്ര കൂട്ടണം?`, hint: `After multiplying, the mean is ${m} × ${q} = ${n(m * q)}.`, hintMl: `ഗുണിച്ചാൽ മാധ്യം ${n(m * q)}.`,
+        why: `${n(E)} − ${n(m * q)} = <strong>${n(c)}</strong>.`, whyMl: `${n(E)} − ${n(m * q)} = ${n(c)}.`, ok: () => `${m} × ${q} ${c < 0 ? "−" : "+"} ${Math.abs(c)} = ${n(E)}.`, bad: v => `Now the mean is ${n(m * q + v.c)}. You need ${n(E)}.`,
+      });
+    },
   ]);
 })();
 
