@@ -35,12 +35,35 @@ async function bytes(url, options) {
   if (!r.ok) throw new Error(`${url} did not load (${r.status})`);
   return new Uint8Array(await r.arrayBuffer());
 }
+/* A set file is kept in this browser with its hash. The small catalog names the newest hash:
+   same hash, no download; new hash, download once, check it and replace the old file. */
+const hash = async file => [...new Uint8Array(await crypto.subtle.digest('SHA-1', file))].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 8);
+async function setFile(id) {
+  const [s] = q(catalog, 'SELECT * FROM sets WHERE id = ?', id), key = `set-${id}`, url = `db/${s.file}?v=${s.version}`;
+  const have = await store('readonly', f => f.get(key)).catch(() => null);
+  if (have?.version === s.version) return have.file;
+  try {
+    let file = await bytes(url);
+    if (await hash(file) !== s.version) file = await bytes(url, { cache: 'reload' });
+    if (await hash(file) === s.version) await store('readwrite', f => f.put({ version: s.version, file }, key)).catch(() => {});
+    else if (have) return have.file; /* the server is still sending the older file; try again next time */
+    return file;
+  } catch (e) { if (have) return have.file; throw e; }
+}
 async function questions(id) {
   if (!open.has(id)) {
-    const [s] = q(catalog, 'SELECT * FROM sets WHERE id = ?', id);
-    open.set(id, Db.open(await bytes(`db/${s.file}?v=${s.version}`)));
+    const file = await setFile(id);
+    try { open.set(id, Db.open(file)); }
+    catch (e) { await store('readwrite', f => f.delete(`set-${id}`)).catch(() => {}); throw e; }
   }
   return open.get(id);
+}
+async function catalogFile() {
+  try {
+    const file = await bytes('db/catalog.db', { cache: 'no-cache' });
+    store('readwrite', f => f.put(file, 'catalog')).catch(() => {});
+    return file;
+  } catch (e) { const old = await store('readonly', f => f.get('catalog')).catch(() => null); if (old) return old; throw e; }
 }
 const store = (mode, work) => new Promise((ok, no) => {
   const o = indexedDB.open('nursing-mcq-site', 1);
@@ -115,7 +138,8 @@ function drawExam() {
   const run = tick() ? running() : null;
   $('running').hidden = !run; $('enter').hidden = !!run;
   if (run) $('running-title').textContent = `${EXAMS[run.kind].name} is running, ${run.name}`;
-  const [{ total }] = q(catalog, 'SELECT questions total FROM sets WHERE id = ?', setId), [{ n }] = q(me, 'SELECT count(*) n FROM answers WHERE set_id = ?', setId);
+  const [{ total }] = q(catalog, 'SELECT questions total FROM sets WHERE id = ?', setId), inSet = new Set(q(open.get(setId), 'SELECT uid FROM questions').map(x => x.uid));
+  const n = q(me, 'SELECT uid FROM answers').filter(a => inSet.has(a.uid)).length;
   $('exam-lead').textContent = n >= total ? `You have studied all ${total} questions of set ${setId}. The exam is made from them.`
     : `The exam is made from the ${total} questions of set ${setId}. You have studied ${n} so far, so finishing the set first is better.`;
   if (!$('name').value) $('name').value = getMe('name') ?? '';
@@ -384,14 +408,14 @@ $('tab-exam').onclick = $('tab-study').onclick = e => { if (location.hash === e.
 async function start() {
   try {
     if (typeof WebAssembly !== 'object') throw new Error('this browser has WebAssembly turned off');
-    const [, list, mine] = await Promise.all([init(), bytes('db/catalog.db', { cache: 'no-cache' }), store('readonly', s => s.get('me.db')).catch(() => null)]);
+    const [, list, mine] = await Promise.all([init(), catalogFile(), store('readonly', s => s.get('me.db')).catch(() => null)]);
     catalog = Db.open(list);
     try { me = mine ? Db.open(mine) : Db.empty(); me.run_all(SCHEMA); } catch { me = Db.empty(); me.run_all(SCHEMA); }
     const sets = q(catalog, 'SELECT id, questions FROM sets ORDER BY id');
     setId = sets.find(s => s.id === +getMe('set'))?.id ?? sets[0].id;
     $('set-pick').hidden = sets.length < 2;
     $('set').replaceChildren(...sets.map(s => { const o = el('option', `${s.id}: ${s.questions} questions`); o.value = s.id; o.selected = s.id === setId; return o; }));
-    $('set').onchange = () => { setId = +$('set').value; setMe('set', setId); drawStudy(); };
+    $('set').onchange = async () => { setId = +$('set').value; setMe('set', setId); await drawStudy(); };
     await questions(setId);
     $('loading').hidden = true; route();
   } catch (e) {
