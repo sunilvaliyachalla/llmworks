@@ -809,7 +809,6 @@ p:last-child { margin-bottom: 0; }
 input[type="range"] {
   width: 100%;
   accent-color: var(--sky);
-  height: 6px;
   cursor: pointer;
 }
 
@@ -2312,6 +2311,31 @@ html, body {
 }
 @media (max-width: 420px) {
   .lang-pill { padding: 0.26rem 0.42rem; font-size: 0.73rem; }
+}
+
+/* =====================================================================
+   Moving picture (motion stage)
+   ===================================================================== */
+.mo { margin-bottom: 0.75rem; }
+.mo-cv { border-radius: 14px; overflow: hidden; border: 2px solid var(--line); background: #FFFEFA; max-width: 560px; margin: 0 auto; }
+.mo-cv canvas { display: block; margin: 0 auto; cursor: pointer; touch-action: pan-y; }
+.mo-bar { display: flex; align-items: center; gap: 0.5rem; max-width: 560px; margin: 0.55rem auto 0; }
+.mo-bar .btn { flex: 0 0 auto; white-space: nowrap; }
+.mo-seek { flex: 1 1 60px; min-width: 50px; }
+.mo-time { flex: 0 0 auto; min-width: 4.6em; text-align: right; font-size: 0.82rem; font-weight: 800; color: var(--sky-deep); font-variant-numeric: tabular-nums; }
+.mo-speed { min-width: 2.9rem; }
+.mo-read { max-width: 560px; margin: 0.55rem auto 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; }
+.mo-read:empty { display: none; }
+.mo-read .readout-chip { background: var(--bg-elev); border: 1.6px solid var(--line); border-radius: 10px; padding: 0.35rem 0.55rem; }
+.mo-read .readout-chip span { text-transform: none; letter-spacing: 0; font-size: 0.72rem; line-height: 1.25; }
+.mo-read .readout-chip strong { font-size: 0.95rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.mo-cap { max-width: 560px; margin: 0.55rem auto 0; font-size: 0.88rem; font-weight: 600; color: var(--ink-soft); }
+.task-choices { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.btn:disabled { cursor: default; }
+/* sliders that a finger can catch */
+input[type="range"] { height: 30px; background: transparent; touch-action: pan-y; }
+@media (max-width: 600px) {
+  .mini-widget .mo-cv, .whw-card .mo-cv, .task-stage .mo-cv, .lab-stage-host .mo-cv { margin-left: -0.45rem; margin-right: -0.45rem; }
 }
 
 </style>
@@ -4467,7 +4491,7 @@ window.ML_FULL = {
     const cv = document.createElement("canvas");
     cv.className = "hero-wasm-cv";
     heroEl.prepend(cv);
-    const W = 720, H = 260;
+    const W = Math.max(280, Math.round(heroEl.clientWidth || 720)), H = Math.max(200, Math.round(heroEl.clientHeight || 260));
     cv.width = W; cv.height = H;
     const ctx = cv.getContext("2d");
     const count = 18;
@@ -4520,101 +4544,113 @@ window.ML_FULL = {
     MS.heroRaf = requestAnimationFrame(tick);
   }
 
-  /* ---------- Animated 3-Beat WHAT → HOW → WHY Discovery Card ---------- */
+  /* ---------- 3-Beat WHAT → HOW → WHY Discovery Card, driven by the moving picture ---------- */
+  function sceneVals(lesson, extra) {
+    const w = lesson && lesson.widget, v = {};
+    if (w) { if (w.kind === "presets") v.i = 0; else (w.controls || []).forEach(c => { v[c.id] = c.val; }); }
+    return Object.assign(v, extra || {});
+  }
+  MS.sceneVals = sceneVals;
+
   function renderWhwCard(host, opts) {
     const {
-      badge = "Discovery",
-      what,
-      how,
-      why,
-      whatMl = "",
-      howMl = "",
-      whyMl = "",
-      mlText = "",
-      autoPlay = false,
-      startBeat = 1,
-      alreadyDone = false,
-      onComplete = null,
+      badge = "Discovery", what, how, why,
+      whatMl = "", howMl = "", whyMl = "", mlText = "",
+      autoPlay = false, startBeat = 1, alreadyDone = false,
+      motion = null, onComplete = null,
     } = opts;
     let beat = alreadyDone ? 3 : Math.max(1, Math.min(3, startBeat));
-    let timer = null;
-    let doneFired = alreadyDone;
+    let timer = null, stage = null, doneFired = alreadyDone;
+    const hasScene = !!(motion && MS.scenes && MS.scenes[motion.scene]);
+    const plain = s => String(s || "").replace(/<[^>]+>/g, "");
+    host.innerHTML = `<div class="whw-card"><div data-p="head"></div><div data-p="stage"></div><div data-p="body"></div></div>`;
+    const card = host.firstElementChild, headEl = card.children[0], stageEl = card.children[1], bodyEl = card.children[2];
 
-    function stopTimer() {
-      if (timer) { clearInterval(timer); timer = null; }
-    }
+    function finish() { if (!doneFired) { doneFired = true; if (onComplete) onComplete(); } }
+    function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
 
     function draw() {
-      const pct = Math.round((beat / 3) * 100);
-      host.innerHTML = `
-        <div class="whw-card ${beat === 3 ? "done" : ""}">
+      card.classList.toggle("done", beat === 3);
+      headEl.innerHTML = `
           <div class="block-head-row" style="margin-bottom:0.35rem;">
             <span class="block-label" style="margin:0;">${esc(badge)} ${beat === 3 ? "· ✓ Learned" : ""}</span>
             ${audButtons(
-              `What: ${what.replace(/<[^>]+>/g, "")}. How: ${how.replace(/<[^>]+>/g, "")}. Why: ${why.replace(/<[^>]+>/g, "")}`,
+              `What: ${plain(what)}. How: ${plain(how)}. Why: ${plain(why)}`,
               `${whatMl ? "എന്ത്: " + whatMl + ". " : (mlText ? mlText + ". " : "")}${howMl ? "എങ്ങനെ: " + howMl + ". " : ""}${whyMl ? "എന്തുകൊണ്ട്: " + whyMl : ""}`
             )}
           </div>
-          <div class="whw-rail" aria-hidden="true"><div class="whw-rail-fill" style="width:${pct}%"></div></div>
+          <div class="whw-rail" aria-hidden="true"><div class="whw-rail-fill" style="width:${Math.round((beat / 3) * 100)}%"></div></div>
           <div class="whw-tabs" role="tablist">
             <button type="button" class="whw-tab ${beat >= 1 ? "revealed" : ""} ${beat === 1 ? "active" : ""}" data-b="1">1 · WHAT?</button>
             <button type="button" class="whw-tab ${beat >= 2 ? "revealed" : ""} ${beat === 2 ? "active" : ""}" data-b="2">2 · HOW?</button>
             <button type="button" class="whw-tab ${beat >= 3 ? "revealed" : ""} ${beat === 3 ? "active" : ""}" data-b="3">3 · WHY?</button>
-          </div>
+          </div>`;
+      bodyEl.innerHTML = `
           <div class="whw-beat what"><strong class="whw-tag">What / എന്ത്</strong>${what}${whatMl ? mlRaw(whatMl, "ml-line beat-ml") : ""}</div>
           ${beat >= 2 ? `<div class="whw-beat how"><strong class="whw-tag">How / എങ്ങനെ</strong>${how}${howMl ? mlRaw(howMl, "ml-line beat-ml") : ""}</div>` : ""}
           ${beat >= 3 ? `<div class="whw-beat why"><strong class="whw-tag">Why / എന്തുകൊണ്ട്</strong>${why}${whyMl ? mlRaw(whyMl, "ml-line beat-ml") : ""}</div>` : ""}
           <div style="display:flex;gap:0.45rem;flex-wrap:wrap;margin-top:0.7rem;">
             ${beat < 3 ? `<button type="button" class="btn btn-sm btn-sky" data-act="next">${beat === 1 ? "Show HOW it comes →" : "Show WHY it works →"}</button>` : ""}
-            <button type="button" class="btn btn-sm btn-gold" data-act="anim">${timer ? "⏸ Pause Animation" : "▶ Animate What → How → Why"}</button>
-          </div>
-        </div>`;
-      wireAudio(host);
-      host.querySelectorAll("[data-b]").forEach(btn => {
+            ${stage ? "" : `<button type="button" class="btn btn-sm btn-gold" data-act="anim">${timer ? "⏸ Pause Animation" : "▶ Animate What → How → Why"}</button>`}
+          </div>`;
+      wireAudio(headEl);
+      headEl.querySelectorAll("[data-b]").forEach(btn => {
         btn.onclick = () => {
           stopTimer(); Sfx.click();
-          beat = Number(btn.dataset.b);
-          if (beat === 3 && !doneFired) { doneFired = true; if (onComplete) onComplete(); }
+          const n = Number(btn.dataset.b);
+          if (stage) { stage.pause(); stage.seek([0, 0.5, 1][n - 1]); }
+          beat = n; if (beat === 3) finish();
           draw();
         };
       });
-      const nxt = host.querySelector('[data-act="next"]');
+      const nxt = bodyEl.querySelector('[data-act="next"]');
       if (nxt) nxt.onclick = () => {
         stopTimer(); Sfx.click();
-        beat = Math.min(3, beat + 1);
-        if (beat === 3 && !doneFired) { doneFired = true; if (onComplete) onComplete(); }
+        const n = Math.min(3, beat + 1);
+        if (stage) { stage.playTo(n === 3 ? 1 : 0.6); }
+        beat = n; if (beat === 3) finish();
         draw();
       };
-      host.querySelector('[data-act="anim"]').onclick = () => {
+      const an = bodyEl.querySelector('[data-act="anim"]');
+      if (an) an.onclick = () => {
         Sfx.click();
         if (timer) { stopTimer(); draw(); return; }
-        beat = 1; draw();
-        timer = setInterval(() => {
-          if (!document.body.contains(host)) { stopTimer(); return; }
-          beat++;
-          if (beat >= 3) {
-            beat = 3; stopTimer();
-            if (!doneFired) { doneFired = true; if (onComplete) onComplete(); }
-          }
-          Sfx.click();
-          draw();
-        }, 1250);
+        start(true);
       };
     }
 
-    draw();
-    if (autoPlay && beat < 3) {
+    function start(clicked) {
+      if (hasScene) {
+        beat = 1;
+        if (!stage) {
+          stage = MS.mountStage(stageEl, {
+            scene: motion.scene, vals: Object.assign({}, motion.vals), minDur: 6.5,
+            onTick(u, playing) {
+              if (!playing) return;
+              const b = u < 0.34 ? 1 : u < 0.7 ? 2 : 3;
+              if (b > beat || (b === 1 && beat === 3 && u < 0.05)) { beat = b; if (b === 3) finish(); draw(); }
+            },
+          });
+          if (stage) (MS.stages || (MS.stages = [])).push(stage);
+        }
+        draw();
+        if (clicked) card.scrollIntoView({ behavior: "smooth", block: "start" });
+        stage.play(0);
+        return;
+      }
+      beat = 1; draw();
       timer = setInterval(() => {
         if (!document.body.contains(host)) { stopTimer(); return; }
         beat++;
-        if (beat >= 3) {
-          beat = 3; stopTimer();
-          if (!doneFired) { doneFired = true; if (onComplete) onComplete(); }
-        }
+        if (beat >= 3) { beat = 3; stopTimer(); finish(); }
         draw();
-      }, 1150);
+      }, 1600);
+      draw();
     }
-    return stopTimer;
+
+    draw();
+    if (autoPlay && beat < 3) start(false);
+    return () => { stopTimer(); if (stage) stage.stop(); };
   }
   MS.renderWhwCard = renderWhwCard;
   MS.mountHeroWasmCanvas = mountHeroWasmCanvas;
@@ -4737,16 +4773,31 @@ window.ML_FULL = {
       clearInterval(MS.stepTimer);
       MS.stepTimer = null;
     }
+    (MS.stages || []).forEach(st => st.stop()); MS.stages = [];
     if (MS.heroRaf) {
       cancelAnimationFrame(MS.heroRaf);
       MS.heroRaf = null;
     }
   }
 
-  function navigate(next) {
+  function routeHash() {
+    const r = MS.route;
+    if (r.view === "chapter") return `#ch${r.chId}-${r.tab || "study"}${(r.tab || "study") === "study" && r.lessonIdx ? `-${r.lessonIdx + 1}` : ""}`;
+    return r.view === "vault" || r.view === "boss" ? `#${r.view}` : "#hub";
+  }
+  function hashRoute(h) {
+    const m = String(h || "").match(/^#ch(\d+)(?:-(study|lab|game))?(?:-(\d+))?$/);
+    if (m && MS.chapters.some(c => c.id === Number(m[1]))) return { view: "chapter", chId: Number(m[1]), tab: m[2] || "study", lessonIdx: Math.max(0, Number(m[3] || 1) - 1) };
+    return h === "#vault" ? { view: "vault" } : h === "#boss" ? { view: "boss" } : { view: "hub" };
+  }
+  function navigate(next, fromHistory) {
     cleanupLabAndTimers();
     _speakMap.clear();
+    const oldCh = MS.route.chId;
     MS.route = Object.assign({}, MS.route, next);
+    if (next && next.chId && next.chId !== oldCh && next.lessonIdx === undefined) MS.route.lessonIdx = 0;
+    const hash = routeHash();
+    if (!fromHistory && location.hash !== hash) { try { history.pushState(null, "", hash); } catch (_) {} }
     renderTopBar();
     const main = document.getElementById("app-main");
     if (MS.route.view === "hub") renderHub(main);
@@ -5014,6 +5065,7 @@ window.ML_FULL = {
               ${audButtons(`${lesson.example.problem} ${lesson.example.steps.join(". ")} Answer: ${lesson.example.answer}`, `${mlFull(`l.${lesson.id}.ex.prob`) || lesson.example.problem}. ${lesson.example.steps.map((_, si) => mlFull(`l.${lesson.id}.ex.s${si}`)).filter(Boolean).join(". ")}. ഉത്തരം: ${mlFull(`l.${lesson.id}.ex.ans`) || lesson.example.answer}`)}
             </div>
             <div class="example-problem">${lesson.example.problem}${mlLine(`l.${lesson.id}.ex.prob`)}</div>
+            <div id="ex-stage"></div>
             <div class="step-rail" aria-hidden="true"><div class="step-rail-fill" id="step-rail-fill" style="width:${Math.round(100 / Math.max(1, lesson.example.steps.length))}%"></div></div>
             <div class="steps-list" id="ex-steps">
               ${lesson.example.steps.map((s, si) => `
@@ -5025,7 +5077,7 @@ window.ML_FULL = {
             <div class="example-answer" id="ex-ans" style="display:none;">Answer: ${lesson.example.answer}${mlLine(`l.${lesson.id}.ex.ans`)}</div>
             <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
               <button class="btn btn-sm btn-sky" id="btn-next-step">Reveal Next Step</button>
-              <button class="btn btn-sm btn-gold" id="btn-auto-steps">▶ Auto-Play Steps</button>
+              <button class="btn btn-sm btn-gold" id="btn-auto-steps">▶ Animate the Example</button>
               <button class="btn btn-sm" id="btn-all-steps">Show All Steps</button>
             </div>
             <div class="draw-cta-bar">
@@ -5063,51 +5115,65 @@ window.ML_FULL = {
     });
 
     // Mini-widget
-    renderMiniWidget(host.querySelector("#mini-widget-host"), lesson.widget);
+    renderMiniWidget(host.querySelector("#mini-widget-host"), lesson.widget, lesson);
 
-    // Worked example reveal
-    let revealed = 1;
-    const totalSteps = lesson.example.steps.length;
+    // Worked example: the picture and the steps share one clock
+    let revealed = 1, exStage = null;
+    const exSteps = lesson.example.steps, totalSteps = exSteps.length;
     const nextStepBtn = host.querySelector("#btn-next-step");
     const autoStepsBtn = host.querySelector("#btn-auto-steps");
     const allStepsBtn = host.querySelector("#btn-all-steps");
     const railFill = host.querySelector("#step-rail-fill");
     const ansBox = host.querySelector("#ex-ans");
+    const exScene = MS.scenes && MS.scenes[lesson.id];
+    const voiced = () => !MS.state.muted && !!window.Voice;
+    const stepText = i => (lang() === "ml" && mlFull(`l.${lesson.id}.ex.s${i}`)) || exSteps[i].replace(/<[^>]+>/g, "");
+    const stepSecs = exSteps.map((_, i) => { const n = stepText(i).length; return Math.min(9, Math.max(2.4, voiced() ? n / 12 + 0.8 : n / 22 + 1.2)); });
+    const stepSum = stepSecs.reduce((x, y) => x + y, 0);
+    const stepEnds = stepSecs.map((_, i) => stepSecs.slice(0, i + 1).reduce((x, y) => x + y, 0) / stepSum);
+    const sayStep = i => { if (voiced()) window.Voice.speak(stepText(i), lang() === "ml" ? "ml" : "en"); };
     function stopAuto() {
       if (MS.stepTimer) { clearInterval(MS.stepTimer); MS.stepTimer = null; }
-      if (autoStepsBtn) autoStepsBtn.textContent = "▶ Auto-Play Steps";
+      if (exStage) exStage.pause();
     }
     function updateSteps() {
       host.querySelectorAll("[data-step]").forEach(row => {
         row.classList.toggle("hidden-step", Number(row.dataset.step) >= revealed);
       });
       if (railFill) railFill.style.width = `${Math.round((revealed / Math.max(1, totalSteps)) * 100)}%`;
-      if (revealed >= totalSteps) {
-        ansBox.style.display = "block";
-        nextStepBtn.disabled = true;
-        stopAuto();
-      } else {
-        nextStepBtn.disabled = false;
-      }
+      const all = revealed >= totalSteps;
+      ansBox.style.display = all ? "block" : "none";
+      nextStepBtn.disabled = all;
+    }
+    let autoRun = false;
+    function exMount() {
+      if (exStage || !exScene) return exStage;
+      exStage = keepStage(MS.mountStage(host.querySelector("#ex-stage"), {
+        scene: lesson.id, vals: sceneVals(lesson, exScene.ex), minDur: stepSum,
+        onPlay() { autoRun = true; if (exStage.u >= 1) { revealed = 1; updateSteps(); } if (revealed === 1 && exStage.u < 0.02 || exStage.u >= 1) sayStep(0); },
+        onTick(u, playing) {
+          if (!playing || !autoRun) return;
+          let n = 1; while (n < totalSteps && u >= stepEnds[n - 1]) n++;
+          if (n > revealed) { revealed = n; updateSteps(); sayStep(n - 1); }
+        },
+      }));
+      return exStage;
     }
     updateSteps();
-    nextStepBtn.onclick = () => { Sfx.click(); revealed = Math.min(totalSteps, revealed + 1); updateSteps(); };
-    allStepsBtn.onclick = () => { Sfx.click(); stopAuto(); revealed = totalSteps; updateSteps(); };
+    nextStepBtn.onclick = () => {
+      Sfx.click(); revealed = Math.min(totalSteps, revealed + 1); updateSteps();
+      autoRun = false; const st = exMount(); if (st) st.playTo(stepEnds[revealed - 1]);
+    };
+    allStepsBtn.onclick = () => { Sfx.click(); stopAuto(); revealed = totalSteps; updateSteps(); const st = exMount(); if (st) st.seek(1); };
     autoStepsBtn.onclick = () => {
-      Sfx.click();
-      if (MS.stepTimer) { stopAuto(); return; }
-      if (revealed >= totalSteps) { revealed = 1; ansBox.style.display = "none"; updateSteps(); }
-      autoStepsBtn.textContent = "⏸ Pause Steps";
-      if (!MS.state.muted && window.Voice) window.Voice.speak(lesson.example.steps[revealed - 1].replace(/<[^>]+>/g, ""), "en");
+      Sfx.click(); revealed = 1; updateSteps();
+      const st = exMount();
+      if (st) { autoRun = true; sayStep(0); st.play(0); host.querySelector("#ex-stage").scrollIntoView({ behavior: "smooth", block: "nearest" }); return; }
+      stopAuto(); sayStep(0);
       MS.stepTimer = setInterval(() => {
         if (revealed >= totalSteps) { stopAuto(); return; }
-        revealed++;
-        updateSteps();
-        Sfx.click();
-        if (!MS.state.muted && window.Voice && revealed <= totalSteps) {
-          window.Voice.speak(lesson.example.steps[revealed - 1].replace(/<[^>]+>/g, ""), "en");
-        }
-      }, 2400);
+        revealed++; updateSteps(); sayStep(revealed - 1);
+      }, 2600);
     };
     const ctaLab = host.querySelector("#btn-cta-lab");
     if (ctaLab) ctaLab.onclick = () => { Sfx.click(); navigate({ view: "chapter", chId: ch.id, tab: "lab" }); };
@@ -5132,6 +5198,7 @@ window.ML_FULL = {
         mlText: `${mll?.title || lesson.title}. ${mlFull(`l.${lesson.id}.c${ci}.q`) || chk.q}`,
         alreadyDone: savedOk,
         startBeat: 1,
+        motion: exScene ? { scene: lesson.id, vals: sceneVals(lesson, (exScene.c || [])[ci]) } : null,
         onComplete() {
           MS.state.checkAnswers[ckId] = true;
           const allPassed = lesson.checks.every((_, k) => MS.state.checkAnswers[`${lesson.id}:${k}`]);
@@ -5164,7 +5231,9 @@ window.ML_FULL = {
   }
 
   /* ---------- Mini-Widget Renderer ---------- */
-  function renderMiniWidget(host, widget) {
+  function keepStage(st) { if (st) (MS.stages || (MS.stages = [])).push(st); return st; }
+  function renderMiniWidget(host, widget, lesson) {
+    const sceneId = lesson && MS.scenes && MS.scenes[lesson.id] ? lesson.id : null;
     if (!widget) {
       host.innerHTML = `<p class="widget-note">Explore the Visual Lab tab to manipulate this concept live.</p>`;
       return;
@@ -5174,6 +5243,12 @@ window.ML_FULL = {
 
     if (widget.kind === "presets") {
       let cur = 0;
+      const wrap = host; let stage = null;
+      if (sceneId) {
+        wrap.innerHTML = `<div data-w="stage"></div><div data-w="rest"></div>`;
+        stage = keepStage(MS.mountStage(wrap.children[0], { scene: sceneId, vals: sceneVals(lesson) }));
+        host = wrap.children[1];
+      }
       const draw = () => {
         const p = widget.items[cur];
         host.innerHTML = `
@@ -5181,13 +5256,13 @@ window.ML_FULL = {
           <div style="display:flex;gap:0.45rem;flex-wrap:wrap;margin-bottom:0.75rem;">
             ${widget.items.map((it, i) => `<button class="btn btn-sm ${i === cur ? "btn-sky" : ""}" data-pi="${i}">${esc(it.label)}</button>`).join("")}
           </div>
-          ${p.svg ? `<div class="q-visual" style="margin-bottom:0.65rem;">${p.svg}</div>` : ""}
+          ${p.svg && !sceneId ? `<div class="q-visual" style="margin-bottom:0.65rem;">${p.svg}</div>` : ""}
           <div class="widget-output">
             ${(p.stats || []).map(st => `<div class="readout-chip"><span>${esc(st[0])}</span><strong>${st[1]}</strong></div>`).join("")}
           </div>
           ${p.note ? `<div class="widget-note">${p.note}</div>` : ""}`;
         host.querySelectorAll("[data-pi]").forEach(b => {
-          b.onclick = () => { Sfx.click(); cur = Number(b.dataset.pi); draw(); };
+          b.onclick = () => { Sfx.click(); cur = Number(b.dataset.pi); draw(); if (stage) { stage.set({ i: cur }, 0); stage.play(0); } };
         });
       };
       draw();
@@ -5196,6 +5271,7 @@ window.ML_FULL = {
 
     // Default interactive slider/select calculator with optional live SVG
     host.innerHTML = `
+      <div id="mw-stage"></div>
       <div style="font-weight:800;font-size:0.92rem;margin-bottom:0.6rem;">${widget.title || "Try changing the values"}</div>
       <div class="widget-controls">
         ${(widget.controls || []).map(c => {
@@ -5218,6 +5294,7 @@ window.ML_FULL = {
       <div class="widget-note" id="mw-note"></div>
     `;
 
+    const stage = sceneId ? keepStage(MS.mountStage(host.querySelector("#mw-stage"), { scene: sceneId, vals: Object.assign({}, vals) })) : null;
     const svgEl = host.querySelector("#mw-svg");
     const outEl = host.querySelector("#mw-out");
     const noteEl = host.querySelector("#mw-note");
@@ -5228,7 +5305,7 @@ window.ML_FULL = {
         `<div class="readout-chip"><span>${esc(st[0])}</span><strong>${st[1]}</strong></div>`
       ).join("");
       noteEl.innerHTML = res.note || "";
-      if (res.svg) {
+      if (res.svg && !stage) {
         svgEl.style.display = "flex";
         svgEl.innerHTML = res.svg;
       } else {
@@ -5243,7 +5320,9 @@ window.ML_FULL = {
         vals[c.id] = c.type === "select" ? el.value : parseFloat(el.value);
         if (valEl) valEl.textContent = `${fmt(vals[c.id], 2)}${c.unit || ""}`;
         update();
+        if (stage) stage.set(Object.assign({}, vals), 1);
       });
+      if (stage) el.addEventListener("change", () => stage.play(0));
     });
 
     update();
@@ -5439,6 +5518,7 @@ window.ML_FULL = {
 
         function showWhwPanel(autoPlay, howMsg) {
           renderWhwCard(whyHost, {
+            motion: chObj.motion, whyMl: chObj.whyMl || "", howMl: chObj.hintMl || "", whatMl: chObj.whyMl ? chObj.mlPrompt || "" : "",
             badge: "🎬 Animated Discovery: What · How · Why",
             what: chObj.prompt,
             how: howMsg || chObj.hint,
@@ -5449,7 +5529,7 @@ window.ML_FULL = {
           });
           nextBtn.style.display = "inline-flex";
           nextBtn.textContent = sess.i + 1 >= sess.total ? "See Mastery Summary →" : "Next Stage →";
-          whyHost.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          whyHost.scrollIntoView({ behavior: "smooth", block: autoPlay ? "start" : "nearest" });
         }
 
         host.querySelector("#g-quit").onclick = () => { Sfx.click(); showLauncher(); };
@@ -5464,7 +5544,7 @@ window.ML_FULL = {
           Sfx.click();
           if (!settled) { settled = true; sess.bySub[subKey].total++; }
           try { revealFn(); } catch (_) {}
-          showWhwPanel(true, `Watch the model snap to the exact target! ${chObj.hint}`);
+          showWhwPanel(true, chObj.hint);
         };
         nextBtn.onclick = () => { Sfx.click(); sess.i++; drawStage(); };
 
@@ -5488,7 +5568,7 @@ window.ML_FULL = {
             fb.className = "feedback-banner ok";
             fb.style.display = "block";
             fb.innerHTML = `✓ ${esc(msg)} <strong>+${pts} pts</strong> (×${newMult})`;
-            showWhwPanel(true, `${esc(msg)} (${chObj.hint})`);
+            showWhwPanel(!chObj.sceneTask, `${esc(msg)} (${chObj.hint})`);
           },
           onWrong(msg) {
             if (settled) return;
@@ -5741,15 +5821,16 @@ window.ML_FULL = {
         const fb = main.querySelector("#bq-fb");
         const whyHost = main.querySelector("#bq-why-host");
         const nxt = main.querySelector("#bq-next");
-        const showWhy = (howMsg) => {
+        const showWhy = (howMsg, autoPlay = true) => {
           renderWhwCard(whyHost, {
+            motion: chObj.motion, whyMl: chObj.whyMl || "", howMl: chObj.hintMl || "", whatMl: chObj.whyMl ? chObj.mlPrompt || "" : "",
             badge: "🎬 Animated What · How · Why",
             what: chObj.prompt,
             how: howMsg || chObj.hint,
             why: chObj.why,
             mlText: chObj.mlPrompt || "",
-            autoPlay: true,
-            startBeat: 1,
+            autoPlay,
+            startBeat: autoPlay ? 1 : 3,
           });
           nxt.style.display = "inline-flex";
           nxt.textContent = sess.i + 1 >= pool.length ? "Finish Tour →" : "Next Chapter →";
@@ -5764,7 +5845,8 @@ window.ML_FULL = {
           Sfx.click();
           if (!settled) { settled = true; sess.byCh[ch.id].total++; }
           try { revealFn(); } catch (_) {}
-          showWhy(`Watch the visual snap straight to the answer! ${chObj.hint}`);
+          showWhy(chObj.hint);
+          whyHost.scrollIntoView({ behavior: "smooth", block: "start" });
         };
         nxt.onclick = () => { Sfx.click(); sess.i++; drawStep(); };
 
@@ -5781,7 +5863,7 @@ window.ML_FULL = {
             Sfx.correct(); celebrate(16);
             fb.className = "feedback-banner ok"; fb.style.display = "block";
             fb.innerHTML = `✓ ${esc(msg)}`;
-            showWhy(`${esc(msg)} (${chObj.hint})`);
+            showWhy(`${esc(msg)} (${chObj.hint})`, !chObj.sceneTask);
           },
           onWrong(msg) {
             if (settled) return;
@@ -5877,10 +5959,409 @@ window.ML_FULL = {
   MS.init = function init() {
     MS.state = loadState();
     renderTopBar();
-    navigate({ view: "hub" });
+    navigate(hashRoute(location.hash), true);
+    window.addEventListener("popstate", () => navigate(hashRoute(location.hash), true));
+    window.addEventListener("hashchange", () => { if (location.hash !== routeHash()) navigate(hashRoute(location.hash), true); });
+    freshPage();
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) freshPage(); });
   };
+  /* A phone can keep an old copy of this page. Ask the server for the date of the newest one, and load it once if it is newer. */
+  async function freshPage() {
+    if (!/^https?:$/.test(location.protocol) || navigator.onLine === false || MS.route.tab === "game" || MS.route.view === "boss") return;
+    try {
+      const r = await fetch(`${location.pathname}?fresh=${Date.now()}`, { method: "HEAD", cache: "no-store" });
+      const newest = Date.parse(r.headers.get("last-modified")), mine = Date.parse(document.lastModified), key = "ms-fresh";
+      if (r.ok && newest - mine > 1500 && sessionStorage.getItem(key) !== String(newest)) { sessionStorage.setItem(key, String(newest)); location.reload(); }
+    } catch (_) { /* offline: keep the copy we have */ }
+  }
 
   window.MS = MS;
+})();
+
+
+/* ===== motion.js ===== */
+/* Motion stage: one clock drives the object, the numbers and the graph together.
+   Shared by the three SCERT Class 9 studios (physics, chemistry, maths).
+   A scene is { h, dur(v), draw(k, u, v), read(u, v), clock(u, v), cap: [en, ml], ex: {...}, c: [{...}, ...] }
+   u runs from 0 to 1 while the animation plays. v holds the values of the sliders. */
+(() => {
+  "use strict";
+  const MS = window.MS;
+  const W = 360;
+  const P = {
+    ink: "#2F203D", soft: "#594B66", mute: "#7C6E8A", line: "#D1C5B4", grid: "#ECE5D8", paper: "#FFFEFA",
+    sky: "#1E82B8", skyD: "#145D85", skyL: "#C6E7F6", skyLL: "#E7F4FB", mint: "#2D9E6E", mintD: "#1E7550", mintL: "#CDEBD3",
+    coral: "#D9534F", coralD: "#A93835", coralL: "#FBD3D1", gold: "#FFC93C", goldD: "#A86E00", goldL: "#FFEBAD",
+    plum: "#6C4BA0", plumL: "#DFD6F8", peach: "#E07A38", peachL: "#FFD9BF", water: "#9FD8F4", waterD: "#5DB4DE",
+    glass: "#BFE3F2", grass: "#A9D8A0", road: "#6A6374", steel: "#AEB6C2", steelD: "#7D8796", wood: "#C98F55", white: "#FFFFFF",
+  };
+  const TAU = Math.PI * 2;
+  const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ease = t => { t = clamp(t); return t * t * (3 - 2 * t); };
+  /* seg(u, a, b): 0 before a, 1 after b, straight in between */
+  const seg = (u, a, b) => clamp((u - a) / (b - a));
+  const rad = d => (d * Math.PI) / 180;
+  const num = (v, d = 1) => {
+    if (!Number.isFinite(v)) return "0";
+    let s = v.toFixed(d);
+    if (Number(s) === 0) s = (0).toFixed(d);
+    return s.replace("-", "−");
+  };
+  /* rnd(i): fixed pseudo-random number, so a picture never flickers */
+  const rnd = i => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+
+  function niceStep(range, n = 4) {
+    const raw = range / n, p = Math.pow(10, Math.floor(Math.log10(raw)));
+    const m = raw / p;
+    return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
+  }
+
+  class Kit {
+    constructor(ctx, h) { this.c = ctx; this.W = W; this.H = h; this.s = 0; }
+    style(o) {
+      const c = this.c;
+      if (o.f) { c.fillStyle = o.f; c.fill(); }
+      if (o.s) { c.strokeStyle = o.s; c.lineWidth = o.w || 1.8; c.setLineDash(o.dash || []); c.stroke(); c.setLineDash([]); }
+    }
+    alpha(a, fn) { const c = this.c, old = c.globalAlpha; c.globalAlpha = old * clamp(a); fn(); c.globalAlpha = old; }
+    at(x, y, rot, fn, sc = 1) { const c = this.c; c.save(); c.translate(x, y); if (rot) c.rotate(rot); if (sc !== 1) c.scale(sc, sc); fn(); c.restore(); }
+    clip(x, y, w, h, fn) { const c = this.c; c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); fn(); c.restore(); }
+    bg(top = P.paper, bottom) {
+      const c = this.c;
+      if (bottom) { const g = c.createLinearGradient(0, 0, 0, this.H); g.addColorStop(0, top); g.addColorStop(1, bottom); c.fillStyle = g; } else c.fillStyle = top;
+      c.fillRect(0, 0, W, this.H);
+    }
+    line(x1, y1, x2, y2, col = P.ink, w = 2, dash) {
+      const c = this.c; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.lineCap = "round";
+      this.style({ s: col, w, dash }); c.lineCap = "butt";
+    }
+    rect(x, y, w, h, o) {
+      const c = this.c, r = Math.max(0, Math.min(o.r || 0, Math.abs(w) / 2, Math.abs(h) / 2));
+      c.beginPath();
+      if (r) { c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); } else c.rect(x, y, w, h);
+      this.style(o);
+    }
+    circ(x, y, r, o) { const c = this.c; c.beginPath(); c.arc(x, y, Math.max(0, r), 0, TAU); this.style(o); }
+    oval(x, y, rx, ry, o, rot = 0) { const c = this.c; c.beginPath(); c.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), rot, 0, TAU); this.style(o); }
+    /* arc angles in degrees, counted anticlockwise from the right, as in the textbook */
+    arc(x, y, r, a1, a2, o) { const c = this.c; c.beginPath(); c.arc(x, y, r, -rad(a1), -rad(a2), a2 > a1); this.style(o); }
+    wedge(x, y, r, a1, a2, o) { const c = this.c; c.beginPath(); c.moveTo(x, y); c.arc(x, y, r, -rad(a1), -rad(a2), a2 > a1); c.closePath(); this.style(o); }
+    poly(pts, o) {
+      const c = this.c; if (!pts.length) return; c.beginPath();
+      pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])));
+      if (o.close !== false && o.f) c.closePath(); else if (o.close) c.closePath();
+      c.lineJoin = "round"; this.style(o); c.lineJoin = "miter";
+    }
+    font(size = 13, bold = true) { this.c.font = `${bold ? "700 " : "500 "}${size}px system-ui, -apple-system, "Segoe UI", Roboto, Inter, Arial, sans-serif`; }
+    width(s, size = 13, bold = true) { this.font(size, bold); return this.c.measureText(s).width; }
+    text(s, x, y, o = {}) {
+      const c = this.c; this.font(o.size || 13, o.bold !== false);
+      c.textAlign = o.a || "center"; c.textBaseline = "middle";
+      let xx = x; const w = c.measureText(s).width;
+      if (o.keep !== false) { /* never let words run off the picture */
+        const l = c.textAlign === "center" ? xx - w / 2 : c.textAlign === "right" ? xx - w : xx;
+        const t = c.getTransform ? c.getTransform() : null;
+        if (!t || (t.b === 0 && Math.abs(t.e) < 0.01)) { if (l < 4) xx += 4 - l; else if (l + w > W - 4) xx -= l + w - (W - 4); }
+      }
+      if (o.halo !== false) { c.lineJoin = "round"; c.strokeStyle = o.halo || "rgba(255,254,250,0.92)"; c.lineWidth = 4; c.strokeText(s, xx, y); c.lineJoin = "miter"; }
+      c.fillStyle = o.c || P.ink; c.fillText(s, xx, y);
+    }
+    /* pill label */
+    tag(s, x, y, o = {}) {
+      const size = o.size || 12.5, w = this.width(s, size) + 14, h = size + 9;
+      let l = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2; l = clamp(l, 3, W - w - 3);
+      this.rect(l, y - h / 2, w, h, { f: o.f || P.white, s: o.s || o.c || P.ink, w: 1.6, r: h / 2 });
+      this.text(s, l + w / 2, y + 0.5, { size, c: o.c || P.ink, halo: false, keep: false });
+    }
+    arrow(x1, y1, x2, y2, col = P.coral, w = 3.4) {
+      const L = Math.hypot(x2 - x1, y2 - y1); if (L < 1.5) return;
+      const hd = Math.min(5 + w * 1.7, L * 0.7), ux = (x2 - x1) / L, uy = (y2 - y1) / L, bx = x2 - ux * hd, by = y2 - uy * hd;
+      this.line(x1, y1, bx, by, col, w);
+      this.poly([[x2, y2], [bx - uy * hd * 0.62, by + ux * hd * 0.62], [bx + uy * hd * 0.62, by - ux * hd * 0.62]], { f: col });
+    }
+    /* Graph paper. x, y = top left of the plotting area. */
+    graph(o) {
+      const { x, y, w, h, xr, yr } = o, k = this;
+      const X = v => x + ((v - xr[0]) / (xr[1] - xr[0])) * w, Y = v => y + h - ((v - yr[0]) / (yr[1] - yr[0])) * h;
+      if (o.panel) k.rect(x - 38, y - 20, w + 54, h + 56, { f: P.paper, r: 10 });
+      k.rect(x - 2, y - 6, w + 10, h + 8, { f: P.white, r: 4 });
+      const xs = o.xs || niceStep(xr[1] - xr[0], o.xn || 5), ys = o.ys || niceStep(yr[1] - yr[0], o.yn || 4);
+      const dx = xs < 1 ? (xs < 0.1 ? 2 : 1) : (xs % 1 ? 1 : 0), dy = ys < 1 ? (ys < 0.1 ? 2 : 1) : (ys % 1 ? 1 : 0);
+      for (let v = Math.ceil(xr[0] / xs) * xs; v <= xr[1] + xs * 0.001; v += xs) {
+        k.line(X(v), y, X(v), y + h, P.grid, 1);
+        if (o.xt !== false) k.text(num(v, dx), X(v), y + h + 10, { size: 11, c: P.soft, bold: false, halo: false });
+      }
+      for (let v = Math.ceil(yr[0] / ys) * ys; v <= yr[1] + ys * 0.001; v += ys) {
+        k.line(x, Y(v), x + w, Y(v), P.grid, 1);
+        if (o.yt !== false) k.text(num(v, dy), x - 5, Y(v), { size: 11, c: P.soft, bold: false, a: "right", halo: false });
+      }
+      const ax = clamp(0, xr[0], xr[1]), ay = clamp(0, yr[0], yr[1]);
+      k.arrow(x, Y(ay), x + w + 9, Y(ay), P.ink, 1.8); k.arrow(X(ax), y + h, X(ax), y - 9, P.ink, 1.8);
+      if (o.xl) k.text(o.xl, x + w + 8, y + h + 24, { size: 12, c: P.ink, a: "right", halo: false });
+      if (o.yl) k.text(o.yl, X(ax) + 7, y - 7, { size: 12, c: o.yc || P.ink, a: "left" });
+      const inside = fn => k.clip(x - 3, y - 4, w + 8, h + 8, fn);
+      const pts = (fn, a, b, n = 72) => { const r = []; for (let i = 0; i <= n; i++) { const v = a + ((b - a) * i) / n; r.push([X(v), Y(fn(v))]); } return r; };
+      return {
+        X, Y,
+        line(fn, a, b, col = P.sky, lw = 3, dash) { if (b > a) inside(() => k.poly(pts(fn, a, b), { s: col, w: lw, dash, close: false })); },
+        area(fn, a, b, col, base = 0) { if (b > a) inside(() => k.poly([[X(a), Y(base)], ...pts(fn, a, b), [X(b), Y(base)]], { f: col })); },
+        path(list, col = P.sky, lw = 3, dash) { if (list.length > 1) inside(() => k.poly(list.map(p => [X(p[0]), Y(p[1])]), { s: col, w: lw, dash, close: false })); },
+        dot(a, b, col = P.gold, label, o2 = {}) {
+          k.circ(X(a), Y(b), o2.r || 5, { f: col, s: P.ink, w: 1.8 });
+          if (label) k.text(label, X(a) + (o2.dx ?? 0), Y(b) + (o2.dy ?? -14), { size: 12, c: o2.c || P.ink, a: o2.a });
+        },
+        guide(a, b, col = P.mute) { k.line(X(a), Y(ay), X(a), Y(b), col, 1.2, [3, 3]); k.line(X(ax), Y(b), X(a), Y(b), col, 1.2, [3, 3]); },
+      };
+    }
+    /* ---------- things ---------- */
+    car(x, y, o = {}) { /* x = front bumper, y = road level */
+      const s = o.sc || 1, col = o.col || P.coral, turn = o.turn || 0;
+      this.at(x, y, 0, () => {
+        const c = this.c; if (o.flip) c.scale(-1, 1);
+        this.rect(-62, -19, 62, 12, { f: col, s: P.ink, w: 2, r: 5 });
+        this.poly([[-50, -19], [-42, -31], [-21, -31], [-10, -19]], { f: col, s: P.ink, w: 2 });
+        this.poly([[-45, -20], [-39.5, -28], [-32.5, -28], [-32.5, -20]], { f: P.skyL, s: P.ink, w: 1.2 });
+        this.poly([[-29.5, -20], [-29.5, -28], [-22.5, -28], [-14.5, -20]], { f: P.skyL, s: P.ink, w: 1.2 });
+        this.circ(-2.5, -14, 2.2, { f: P.gold });
+        this.rect(-63, -17, 4, 6, { f: o.brake ? "#FF2B20" : P.coralD, r: 1 });
+        if (o.brake) this.circ(-62, -14, 7, { f: "rgba(255,60,40,0.35)" });
+        [-48, -14].forEach(wx => {
+          this.circ(wx, -7, 7, { f: P.ink });
+          this.circ(wx, -7, 3.6, { f: "#E9E4EE" });
+          for (let i = 0; i < 3; i++) { const a = turn + (i * TAU) / 3; this.line(wx, -7, wx + Math.cos(a) * 5.4, -7 + Math.sin(a) * 5.4, "#E9E4EE", 1.5); }
+        });
+      }, s);
+    }
+    road(y, h = 16) { this.rect(0, y, W, h, { f: P.road }); this.line(0, y + h * 0.55, W, y + h * 0.55, "rgba(255,255,255,0.55)", 1.6, [11, 9]); }
+    tree(x, y, s = 1) { this.at(x, y, 0, () => { this.rect(-2.5, -14, 5, 14, { f: P.wood }); this.circ(0, -22, 11, { f: "#6DBB78" }); this.circ(-7, -17, 7, { f: "#7FC788" }); this.circ(7, -17, 7, { f: "#62B06D" }); }, s); }
+    person(x, y, o = {}) { /* feet at x, y */
+      const s = o.sc || 1, lean = o.lean || 0;
+      this.at(x, y, 0, () => {
+        if (o.sit) { this.line(0, -16, 11, -16, P.ink, 5); this.line(11, -16, 11, 0, P.ink, 5); } else { const st = o.step || 0; this.line(0, -18, -5 - st, 0, P.ink, 4.5); this.line(0, -18, 5 + st, 0, P.ink, 4.5); }
+        this.at(0, -16, lean, () => {
+          this.line(0, 0, 0, -20, o.col || P.sky, 10); this.circ(0, -33, 7.5, { f: "#F2C39A", s: P.ink, w: 1.6 });
+          if (o.arm) this.line(0, -17, o.arm[0], o.arm[1], "#F2C39A", 4.5);
+          if (o.arm2) this.line(0, -17, o.arm2[0], o.arm2[1], "#F2C39A", 4.5);
+        });
+      }, s);
+    }
+    spring(x1, y1, x2, y2, coils = 9, amp = 6, col = P.steelD) {
+      const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L, pts = [[x1, y1]];
+      for (let i = 0; i < coils * 2; i++) { const t = (i + 0.5) / (coils * 2), sd = i % 2 ? 1 : -1; pts.push([x1 + (x2 - x1) * t - uy * amp * sd, y1 + (y2 - y1) * t + ux * amp * sd]); }
+      pts.push([x2, y2]); this.poly(pts, { s: col, w: 2, close: false });
+    }
+    /* dial: half-circle meter, f = 0..1 */
+    dial(x, y, r, f, label, o = {}) {
+      this.c.beginPath(); this.c.arc(x, y, r, Math.PI, 0); this.c.closePath(); this.style({ f: P.white, s: P.ink, w: 2 });
+      for (let i = 0; i <= 6; i++) { const a = Math.PI - (i / 6) * Math.PI; this.line(x + Math.cos(a) * r * 0.82, y - Math.sin(a) * r * 0.82, x + Math.cos(a) * r * 0.95, y - Math.sin(a) * r * 0.95, P.mute, 1.4); }
+      const a = Math.PI - clamp(f) * Math.PI;
+      this.line(x, y - 1, x + Math.cos(a) * r * 0.76, y - 1 - Math.sin(a) * r * 0.76, o.c || P.coral, 2.6); this.circ(x, y - 1, 3.4, { f: P.ink });
+      if (label) this.text(label, x, y + 11, { size: 12.5, c: o.c || P.ink });
+    }
+    /* standing bar with its value: f = 0..1 */
+    bar(x, base, w, hMax, f, col, label, value) {
+      this.rect(x, base - hMax, w, hMax, { f: "#F3EDE1", r: 4 });
+      const h = hMax * clamp(f); if (h > 0.5) this.rect(x, base - h, w, h, { f: col, r: 4 });
+      this.rect(x, base - hMax, w, hMax, { s: P.ink, w: 1.6, r: 4 });
+      if (label) this.text(label, x + w / 2, base + 10, { size: 12 });
+      if (value) this.text(value, x + w / 2, base - hMax - 9, { size: 12, c: P.ink });
+    }
+  }
+  Object.assign(Kit.prototype, { P, clamp, lerp, ease, seg, rad, num, rnd, TAU });
+
+  /* ---------- Scenes ---------- */
+  MS.scenes = {};
+  MS.registerScenes = map => Object.assign(MS.scenes, map);
+  MS.Kit = Kit;
+  MS.motion = { P, clamp, lerp, ease, seg, rad, num, rnd, TAU, W };
+
+  const langNow = () => { const v = MS.state?.lang; return v === "en" ? "en" : v === "ml" ? "ml" : "bi"; };
+  const WORDS = {
+    play: ["▶ Animate", "▶ ചലിപ്പിക്കൂ"], pause: ["⏸ Pause", "⏸ നിർത്തൂ"], again: ["↻ Animate again", "↻ വീണ്ടും കാണൂ"], go: ["▶ Go on", "▶ തുടരൂ"],
+  };
+  const word = k => WORDS[k][langNow() === "ml" ? 1 : 0];
+
+  /* mountStage(host, { scene, vals, minDur, onTick(u, playing), onEnd() }) */
+  MS.mountStage = function mountStage(host, opts) {
+    const scene = typeof opts.scene === "string" ? MS.scenes[opts.scene] : opts.scene;
+    if (!host || !scene) return null;
+    let vals = Object.assign({}, opts.vals);
+    const H = scene.h || 320;
+    const cap = scene.cap || [];
+    host.innerHTML = `
+      <div class="mo">
+        <div class="mo-cv"><canvas role="img"></canvas></div>
+        <div class="mo-bar">
+          <button type="button" class="btn btn-sm btn-gold mo-play"></button>
+          <input type="range" class="mo-seek" min="0" max="1000" step="1" value="0" aria-label="Time">
+          <span class="mo-time num"></span>
+          <button type="button" class="btn btn-sm mo-speed" aria-label="Speed">1×</button>
+        </div>
+        <div class="mo-read"></div>
+        ${cap[0] ? `<div class="mo-cap">${langNow() !== "ml" ? `<div>👀 ${MS.esc(cap[0])}</div>` : ""}${langNow() !== "en" && cap[1] ? `<div class="ml-line" lang="ml">${MS.esc(cap[1])}</div>` : ""}</div>` : ""}
+      </div>`;
+    const cv = host.querySelector("canvas"), box = host.querySelector(".mo-cv"), ctx = cv.getContext("2d");
+    const playBtn = host.querySelector(".mo-play"), seekEl = host.querySelector(".mo-seek"), timeEl = host.querySelector(".mo-time"), spBtn = host.querySelector(".mo-speed"), readEl = host.querySelector(".mo-read");
+    cv.setAttribute("aria-label", cap[0] || "Moving picture");
+    const kit = new Kit(ctx, H);
+    let u = 0, stopAt = 1, playing = false, raf = 0, last = 0, speed = 1, sizeW = 0, dead = false, chips = [];
+
+    function dur() {
+      const d = typeof scene.dur === "function" ? scene.dur(vals) : (scene.dur || 6);
+      return Math.max(opts.minDur || 0, d);
+    }
+    function fit() {
+      const w = Math.max(200, Math.min(box.clientWidth || W, 560));
+      if (w === sizeW) return; sizeW = w;
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      cv.style.width = `${w}px`; cv.style.height = `${(w * H) / W}px`;
+      cv.width = Math.round(w * dpr); cv.height = Math.round(((w * H) / W) * dpr);
+    }
+    function paint() {
+      fit();
+      const sc = cv.width / W;
+      ctx.setTransform(sc, 0, 0, sc, 0, 0); ctx.globalAlpha = 1; ctx.setLineDash([]);
+      ctx.clearRect(0, 0, W, H);
+      kit.s = u * (typeof scene.dur === "function" ? scene.dur(vals) : (scene.dur || 6));
+      kit.u = u;
+      scene.draw(kit, u, vals);
+      seekEl.value = String(Math.round(u * 1000));
+      timeEl.textContent = scene.clock ? scene.clock(u, vals) : `${Math.round(u * 100)}%`;
+      if (scene.read) {
+        const r = scene.read(u, vals);
+        if (chips.length !== r.length) {
+          readEl.innerHTML = r.map(() => `<div class="readout-chip"><span></span><strong></strong></div>`).join("");
+          chips = [...readEl.children].map(el => [el.children[0], el.children[1]]);
+        }
+        r.forEach((p, i) => { if (chips[i][0].textContent !== p[0]) chips[i][0].textContent = p[0]; const t = String(p[1]); if (chips[i][1].textContent !== t) chips[i][1].textContent = t; });
+      }
+    }
+    function label() { playBtn.textContent = playing ? word("pause") : u >= 1 ? word("again") : u > 0 ? word("go") : word("play"); }
+    function tick(now) {
+      if (dead) return;
+      if (!document.body.contains(cv)) { playing = false; dead = true; return; }
+      const dt = Math.min(0.06, last ? (now - last) / 1000 : 0.016); last = now;
+      u = Math.min(stopAt, u + (dt * speed) / dur());
+      paint();
+      if (opts.onTick) opts.onTick(u, true);
+      if (u >= 1) { playing = false; label(); if (opts.onEnd) opts.onEnd(); return; }
+      if (u >= stopAt) { playing = false; label(); return; }
+      if (playing) raf = requestAnimationFrame(tick);
+    }
+    const api = {
+      play(from) { if (dead) return; if (from !== undefined) u = from; else if (u >= 1) u = 0; stopAt = 1; cancelAnimationFrame(raf); playing = true; last = 0; label(); raf = requestAnimationFrame(tick); },
+      playTo(x) { if (dead) return; if (x <= u) return; api.play(); stopAt = clamp(x); },
+      pause() { playing = false; cancelAnimationFrame(raf); label(); },
+      seek(x) { u = clamp(x); if (!dead) paint(); label(); if (opts.onTick) opts.onTick(u, false); },
+      set(v, show = 1) { cancelAnimationFrame(raf); playing = false; Object.assign(vals, v); u = show; paint(); label(); },
+      get u() { return u; }, get playing() { return playing; }, get vals() { return vals; },
+      stop() { dead = true; playing = false; cancelAnimationFrame(raf); if (ro) ro.disconnect(); },
+    };
+    playBtn.onclick = () => { MS.Sfx.click(); if (playing) api.pause(); else { if (opts.onPlay) opts.onPlay(); api.play(); } };
+    spBtn.onclick = () => { MS.Sfx.click(); speed = speed === 1 ? 0.5 : speed === 0.5 ? 2 : 1; spBtn.textContent = speed === 0.5 ? "½×" : `${speed}×`; };
+    seekEl.addEventListener("input", () => { api.pause(); api.seek(Number(seekEl.value) / 1000); });
+    /* drag the picture sideways to move time, tap it to play or stop */
+    let dn = null;
+    cv.addEventListener("pointerdown", e => { dn = { x: e.clientX, u, moved: false }; });
+    cv.addEventListener("pointermove", e => {
+      if (!dn) return; const dx = e.clientX - dn.x;
+      if (!dn.moved && Math.abs(dx) < 8) return;
+      if (!dn.moved) { dn.moved = true; api.pause(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} }
+      api.seek(dn.u + dx / (cv.clientWidth || W));
+    });
+    cv.addEventListener("pointerup", () => { if (dn && !dn.moved) playBtn.click(); dn = null; });
+    cv.addEventListener("pointercancel", () => { dn = null; });
+    let ro = null;
+    if (window.ResizeObserver) { ro = new ResizeObserver(() => { if (dead) return; if (!document.body.contains(cv)) { ro.disconnect(); return; } const o = sizeW; fit(); if (o !== sizeW) paint(); }); ro.observe(box); }
+    paint(); label();
+    return api;
+  };
+
+  /* ---------- Sliders and buttons that belong to a moving picture ---------- */
+  const unitVal = (c, v) => `${MS.fmt(Number(v), 2)}${c.unit ? ` ${c.unit}` : ""}`;
+  function controlHtml(c, v, id) {
+    if (c.type === "select") return `<div class="ctrl-group"><label class="ctrl-label" for="${id}">${MS.esc(c.label)}</label><select id="${id}" class="vault-select" style="padding:0.4rem 0.6rem;">${c.options.map(o => `<option value="${MS.esc(o.v)}" ${String(o.v) === String(v) ? "selected" : ""}>${MS.esc(o.label)}</option>`).join("")}</select></div>`;
+    return `<div class="ctrl-group"><label class="ctrl-label" for="${id}"><span>${MS.esc(c.label)}</span><span class="val" data-val="${c.id}">${unitVal(c, v)}</span></label><input type="range" id="${id}" min="${c.min}" max="${c.max}" step="${c.step || 1}" value="${v}"></div>`;
+  }
+  let uid = 0;
+  /* Controls under a stage. onLive while the finger moves, onDone when it lets go. */
+  function mountControls(host, controls, vals, onLive, onDone) {
+    const base = `mc${++uid}`;
+    host.innerHTML = controls.map((c, i) => controlHtml(c, vals[c.id], `${base}-${i}`)).join("");
+    controls.forEach((c, i) => {
+      const el = host.querySelector(`#${base}-${i}`), out = host.querySelector(`[data-val="${c.id}"]`);
+      el.addEventListener("input", () => { vals[c.id] = c.type === "select" ? el.value : parseFloat(el.value); if (out) out.textContent = unitVal(c, vals[c.id]); onLive(c.id); });
+      el.addEventListener("change", () => onDone && onDone(c.id));
+    });
+    return { show(v) { controls.forEach((c, i) => { const el = host.querySelector(`#${base}-${i}`), out = host.querySelector(`[data-val="${c.id}"]`); el.value = v[c.id]; if (out) out.textContent = unitVal(c, v[c.id]); }); } };
+  }
+  MS.mountControls = mountControls;
+
+  /* A hands-on stage of the Play tab: set the values (or choose), run it, and see whether the goal is met.
+     { scene, start, controls | choices, goal(v), sol, prompt, ml, hint, why, ok(v), bad(v), subtopic } */
+  MS.sceneTask = function sceneTask(o) {
+    const sol = o.sol || (o.choices || []).find(c => c.ok)?.vals || {};
+    return {
+      subtopic: o.subtopic, prompt: o.prompt, mlPrompt: o.ml, hint: o.hint, why: o.why, whyMl: o.whyMl, hintMl: o.hintMl, sceneTask: true,
+      motion: { scene: o.scene, vals: Object.assign({}, o.start, sol) },
+      mount(host, api) {
+        const vals = Object.assign({}, o.start);
+        let chosen = null, solved = false;
+        host.innerHTML = `<div class="task-stage"></div><div class="${o.choices ? "task-choices" : "widget-controls"}" style="margin-top:0.6rem;"></div>
+          <div class="iplay-status" style="display:none;"></div>
+          <div class="iplay-actions"><button type="button" class="btn btn-mint task-run">${langNow() === "ml" ? "▶ പ്രവർത്തിപ്പിച്ച് നോക്കൂ" : "▶ Run &amp; check"}</button></div>`;
+        const st = host.querySelector(".iplay-status"), run = host.querySelector(".task-run"), box = host.children[1];
+        const say = t => { st.style.display = "block"; st.textContent = t; };
+        const ok = () => (o.choices ? !!(chosen && chosen.ok) : o.goal(vals));
+        const stage = MS.mountStage(host.querySelector(".task-stage"), {
+          scene: o.scene, vals: Object.assign({}, vals),
+          onEnd() {
+            run.disabled = false; if (solved) return;
+            if (o.choices && !chosen) { say("Choose one first, then run it."); return; }
+            if (ok()) { solved = true; api.onSolved(o.ok ? o.ok(vals) : "Exactly right!"); } else api.onWrong(o.choices ? (chosen.why || o.bad?.(vals) || "Not this one. Watch what happens and choose again.") : (o.bad ? o.bad(vals) : "Not yet. Change the values and run it again."));
+          },
+          onPlay() { run.disabled = true; },
+        });
+        let ctl = null;
+        if (o.choices) {
+          box.innerHTML = o.choices.map((c, i) => `<button type="button" class="btn btn-sm" data-ch="${i}">${c.label}</button>`).join("");
+          const mark = i => box.querySelectorAll("[data-ch]").forEach((b, n) => b.classList.toggle("btn-sky", n === i));
+          box.querySelectorAll("[data-ch]").forEach(b => { b.onclick = () => { MS.Sfx.click(); chosen = o.choices[+b.dataset.ch]; mark(+b.dataset.ch); Object.assign(vals, o.start, chosen.vals); stage.set(Object.assign({}, vals), 0); run.disabled = false; st.style.display = "none"; }; });
+          ctl = { show() { mark(o.choices.findIndex(c => c.ok)); } };
+        } else ctl = mountControls(box, o.controls, vals, () => { stage.set(Object.assign({}, vals), 0); run.disabled = false; });
+        run.onclick = () => { MS.Sfx.click(); if (o.choices && !chosen) { say("Choose one first, then run it."); return; } run.disabled = true; stage.play(0); };
+        api.onReveal(() => { solved = true; Object.assign(vals, sol); ctl.show(vals); run.disabled = false; stage.set(Object.assign({}, vals), 1); });
+      },
+    };
+  };
+
+  /* six stage makers of one chapter */
+  MS.registerPlay = (ch, list) => { window.INTERACTIVE_PLAY[ch] = st => list[Math.max(0, Math.min(list.length - 1, (st || 1) - 1))](); };
+
+  /* A lab made of moving pictures: { missions, tabs: [{ label, scene, vals, controls }], check(v, tab, mark, u) } */
+  MS.sceneLab = function sceneLab(o) {
+    return {
+      missions: o.missions,
+      mount(host, { markMission }) {
+        host.innerHTML = `${o.tabs.length > 1 ? `<div class="lab-mode-row" style="margin-bottom:0.75rem;">${o.tabs.map((t, i) => `<button type="button" class="btn btn-sm" data-lt="${i}">${t.label}</button>`).join("")}</div>` : ""}
+          <div class="lab-stage-host"></div><div class="widget-controls" style="margin-top:0.7rem;"></div>${o.extra ? `<div class="lab-extra">${o.extra}</div>` : ""}`;
+        const sh = host.querySelector(".lab-stage-host"), ch = host.querySelector(".widget-controls");
+        let stage = null, tab = 0; const kept = o.tabs.map(t => Object.assign({}, t.vals));
+        const test = u => { const c = (i) => markMission(i); o.check(kept[tab], tab, c, u); };
+        function open(i) {
+          tab = i; if (stage) stage.stop();
+          host.querySelectorAll("[data-lt]").forEach((b, n) => b.classList.toggle("btn-sky", n === i));
+          stage = MS.mountStage(sh, { scene: o.tabs[i].scene, vals: Object.assign({}, kept[i]), onTick(u) { test(u); }, onEnd() { test(1); } });
+          mountControls(ch, o.tabs[i].controls || [], kept[i], () => stage.set(Object.assign({}, kept[i]), 1), () => stage.play(0));
+        }
+        host.querySelectorAll("[data-lt]").forEach(b => { b.onclick = () => { MS.Sfx.click(); open(+b.dataset.lt); stage.play(0); }; });
+        open(0);
+        if (o.wire) o.wire(host, () => kept[tab], markMission);
+        return () => { if (stage) stage.stop(); };
+      },
+    };
+  };
 })();
 
 
@@ -11191,6 +11672,974 @@ window.ML_FULL = {
   };
 
   window.INTERACTIVE_PLAY = PLAY;
+})();
+
+
+/* ===== scenes_00geo.js ===== */
+/* The geometry box: number lines, triangles, angle marks, rulers, tiles and see-through solids
+   that the maths chapters draw with. It loads before scenes_ch*.js. */
+(() => {
+  "use strict";
+  const { P, clamp, lerp, rad, num, TAU, W } = window.MS.motion;
+  /* n(v): a number without useless zeros, with a real minus sign */
+  const n = (v, d = 2) => { const s = num(v, d); return s.includes(".") ? s.replace(/0+$/, "").replace(/\.$/, "") : s; };
+  const rs = v => `₹${n(v, 2)}`;
+  const gcd = (a, b) => (b ? gcd(b, a % b) : Math.abs(a));
+  const fr = (a, b) => { const g = gcd(a, b) || 1; a /= g; b /= g; return b === 1 ? `${a}`.replace("-", "−") : `${a}/${b}`.replace("-", "−"); };
+  /* √ as text: root(12) = 2√3 */
+  const root = q => { let o = 1, i = q; for (let f = 2; f * f <= i; f++) while (i % (f * f) === 0) { o *= f; i /= f * f; } return i === 1 ? `${o}` : `${o === 1 ? "" : o}√${i}`; };
+  const mid = (A, B, t = 0.5) => [lerp(A[0], B[0], t), lerp(A[1], B[1], t)];
+  const dist = (A, B) => Math.hypot(A[0] - B[0], A[1] - B[1]);
+  const ang = (A, B) => Math.atan2(B[1] - A[1], B[0] - A[0]);
+
+  const G = {
+    n, rs, gcd, fr, root, mid, dist, ang,
+    grow(k, A, B, t, col = P.ink, w = 3, dash) { if (t > 0) { const Q = mid(A, B, clamp(t)); k.line(A[0], A[1], Q[0], Q[1], col, w, dash); return Q; } return A; },
+    /* words beside the middle of a side; off > 0 is to the right of A→B */
+    side(k, A, B, txt, off = 14, o = {}) { const M = mid(A, B, o.t ?? 0.5), a = ang(A, B) + Math.PI / 2; k.text(txt, M[0] + Math.cos(a) * off, M[1] + Math.sin(a) * off, Object.assign({ size: 13 }, o)); },
+    /* angle at V between the arms VA and VB */
+    angle(k, V, A, B, r = 18, col = P.gold, txt, o = {}) {
+      let a = ang(V, A), b = ang(V, B), d = b - a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU;
+      const c = k.c; c.beginPath(); c.moveTo(V[0], V[1]); c.arc(V[0], V[1], r, a, a + d, d < 0); c.closePath(); k.style({ f: o.f || "rgba(255,201,60,0.5)", s: col, w: 1.6 });
+      if (txt) k.text(txt, V[0] + Math.cos(a + d / 2) * (r + (o.gap || 13)), V[1] + Math.sin(a + d / 2) * (r + (o.gap || 13)), { size: o.size || 12.5, c: o.c || P.ink });
+    },
+    square(k, V, A, B, s = 9, col = P.ink) { const a = ang(V, A), b = ang(V, B), p = [Math.cos(a) * s, Math.sin(a) * s], q = [Math.cos(b) * s, Math.sin(b) * s]; k.poly([[V[0] + p[0], V[1] + p[1]], [V[0] + p[0] + q[0], V[1] + p[1] + q[1]], [V[0] + q[0], V[1] + q[1]]], { s: col, w: 1.6, close: false }); },
+    pt(k, A, txt, dx = 0, dy = -13, col = P.ink, r = 4) { k.circ(A[0], A[1], r, { f: col, s: P.white, w: 1.2 }); if (txt) k.text(txt, A[0] + dx, A[1] + dy, { size: 14, c: col }); },
+    /* number line; returns value → pixel */
+    nline(k, o) {
+      const { x = 24, y, w = W - 48, a, b, st = 1, lab = 1 } = o, X = v => x + ((v - a) / (b - a)) * w;
+      k.arrow(x, y, x + w + 13, y, P.ink, 2.2); k.arrow(x + w, y, x - 13, y, P.ink, 2.2);
+      const m = Math.round((b - a) / st);
+      for (let i = 0; i <= m; i++) { const v = a + i * st, big = i % lab === 0 || Math.abs(v) < 1e-9; k.line(X(v), y - (big ? 7 : 4), X(v), y + (big ? 7 : 4), P.ink, big ? 1.8 : 1.1); if (big && o.t !== false) k.text(n(v, o.d ?? 2), X(v), y + 19, { size: o.size || 12, c: Math.abs(v) < 1e-9 ? P.coralD : P.soft }); }
+      return X;
+    },
+    ruler(k, x, y, len, units, o = {}) {
+      k.rect(x, y, len, 18, { f: P.goldL, s: P.goldD, w: 1.4, r: 2 }); const s = o.st || 1;
+      for (let i = 0; i <= units + 1e-6; i += s / (o.sub || 2)) { const big = Math.abs(i / s - Math.round(i / s)) < 1e-6; k.line(x + (i / units) * len, y, x + (i / units) * len, y + (big ? 8 : 5), P.goldD, 1); if (big && i > 0 && i < units) k.text(n(i), x + (i / units) * len, y + 13, { size: 9, c: P.goldD, halo: false }); }
+    },
+    tile(k, x, y, w, h, txt, f, o = {}) { if (w <= 0 || h <= 0) return; k.rect(x, y, w, h, { f, s: o.s || P.ink, w: o.w || 1.6, r: o.r ?? 3 }); if (txt) k.text(txt, x + w / 2, y + h / 2 + 0.5, { size: o.size || 13, c: o.c || P.ink, halo: false }); },
+    card(k, x, y, w, h, o = {}) { k.rect(x, y, w, h, { f: o.f || P.white, s: o.s || P.line, w: o.w || 1.4, r: o.r ?? 9 }); },
+    /* one line of working that slides in when t goes from 0 to 1 */
+    say(k, t, txt, x, y, o = {}) { if (t > 0) k.alpha(clamp(t * 1.4), () => k.text(txt, x + (1 - clamp(t)) * 14, y, Object.assign({ size: 14 }, o))); },
+    /* n-sided base seen from above the table: ring of points with depth */
+    ring(cx, cy, r, m, turn = 0, flat = 0.36) { return Array.from({ length: m }, (_, i) => { const a = turn + (i * TAU) / m; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r * flat, Math.sin(a)]; }); },
+    /* see-through prism standing on the table. Returns top and bottom rings. */
+    prism(k, cx, base, r, h, m, o = {}) {
+      const B = G.ring(cx, base, r, m, o.turn ?? 0.5, o.flat), T = B.map(p => [p[0], p[1] - h, p[2]]), f = o.f || "rgba(198,231,246,0.75)";
+      const faces = B.map((p, i) => [i, (i + 1) % m]).map(([i, j]) => ({ i, j, z: B[i][2] + B[j][2] })).sort((a, b) => a.z - b.z);
+      k.poly(B, { f: o.bf || "rgba(255,217,191,0.8)", s: P.ink, w: 1.6, close: true });
+      faces.forEach(({ i, j, z }) => k.poly([B[i], B[j], T[j], T[i]], { f: z > 0 ? f : o.back || "rgba(198,231,246,0.35)", s: P.ink, w: z > 0 ? 2 : 1, close: true }));
+      if (o.lid !== false) k.poly(T, { f: o.tf || "rgba(255,235,173,0.9)", s: P.ink, w: 2, close: true });
+      return { B, T };
+    },
+    cyl(k, cx, base, r, h, o = {}) {
+      const q = r * (o.flat || 0.32), c = k.c;
+      c.beginPath(); c.moveTo(cx - r, base - h); c.lineTo(cx - r, base); c.ellipse(cx, base, r, q, 0, Math.PI, 0, true); c.lineTo(cx + r, base - h); c.closePath(); k.style({ f: o.f || "rgba(198,231,246,0.8)", s: P.ink, w: 2 });
+      c.beginPath(); c.ellipse(cx, base, r, q, 0, Math.PI, 0); k.style({ s: P.mute, w: 1.1, dash: [4, 3] });
+      k.oval(cx, base - h, r, q, { f: o.tf || "rgba(255,235,173,0.95)", s: P.ink, w: 2 });
+    },
+    /* A floor cut into four rooms: (x + y)(p + q). o: { x, y, p, q, lab: [x, y, p, q], area: [4 texts], sum, vals: [4 numbers] } */
+    rooms(k, u, o) {
+      const L = 190, bigW = o.p + o.q, bigH = o.x + o.y, sc = Math.min(L / bigW, 178 / bigH), mn = 26;
+      let w1 = o.p * sc, w2 = o.q * sc, h1 = o.x * sc, h2 = o.y * sc; const small = w2 < mn || h2 < mn || w1 < mn || h1 < mn;
+      if (w2 < mn && o.q > 0) { w1 -= mn - w2; w2 = mn; } if (h2 < mn && o.y > 0) { h1 -= mn - h2; h2 = mn; }
+      const x0 = 46, y0 = 40, t0 = clamp(u / 0.14), cut = clamp((u - 0.14) / 0.14), gap = 7 * cut, col = [P.skyL, P.goldL, P.goldL, P.mintL], sq = [[0, 0, w1, h1], [w1 + gap, 0, w2, h1], [0, h1 + gap, w1, h2], [w1 + gap, h1 + gap, w2, h2]];
+      k.text(o.title, 180, 14, { size: 15.5, c: P.plum });
+      sq.forEach((r, i) => { const f = clamp((u - 0.3 - i * 0.12) / 0.1); k.rect(x0 + r[0], y0 + r[1], r[2] * t0, r[3], { f: P.white, s: P.ink, w: 1.8 }); if (f > 0) { k.rect(x0 + r[0], y0 + r[1], r[2] * f, r[3], { f: col[i], s: P.ink, w: 1.8 }); if (f >= 1) { const nar = r[2] < k.width(o.area[i], 13) + 4 && r[3] > r[2]; k.at(x0 + r[0] + r[2] / 2, y0 + r[1] + r[3] / 2, nar ? -Math.PI / 2 : 0, () => k.text(o.area[i], 0, 0, { size: 13, halo: false, keep: false })); } } });
+      k.text(o.lab[2], x0 + w1 / 2, y0 - 10, { size: 13.5, c: P.skyD }); if (o.q > 0) k.text(o.lab[3], x0 + w1 + gap + w2 / 2, y0 - 10, { size: 13.5, c: P.goldD });
+      k.text(o.lab[0], x0 - 8, y0 + h1 / 2, { size: 13.5, c: P.skyD, a: "right" }); if (o.y > 0) k.text(o.lab[1], x0 - 8, y0 + h1 + gap + h2 / 2, { size: 13.5, c: P.goldD, a: "right" });
+      sq.forEach((r, i) => { const f = clamp((u - 0.36 - i * 0.12) / 0.08); if (f > 0) k.alpha(f, () => { const y = 50 + i * 30, X = 352; k.rect(X - 86, y - 12, 86, 24, { f: col[i], s: P.line, w: 1.2, r: 7 }); k.text(`${i ? "+ " : ""}${o.area[i]}`, X - 9, y + 0.5, { size: 13, a: "right", halo: false }); }); });
+      const e = clamp((u - 0.86) / 0.1); if (e > 0) { k.line(266, 158, 352, 158, P.ink, 2); k.alpha(e, () => { k.text(o.sum, 352, 178, { size: o.sum.length > 11 ? 12.5 : 16, c: P.coralD, a: "right" }); k.text(o.end, 180, 262, { size: 14.5, c: P.coralD }); }); }
+      if (small && u > 0.16) k.text("thin strips are drawn wider than they are", 180, 284, { size: 11, c: P.mute, bold: false });
+    },
+    /* x² with a corner y² taken away, cut and laid out again as (x + y)(x − y). o: { x, y, X, Y, X2, Y2, res, sum } */
+    diffsq(k, u, o) {
+      const L = 128, d = clamp(o.y * (L / o.x), 22, L - 22), small = Math.abs(d - o.y * (L / o.x)) > 1, x0 = 40, y0 = 48, t = (a, b) => clamp((u - a) / (b - a)), e = q => q * q * (3 - 2 * q);
+      const c1 = t(0.14, 0.3), cut = t(0.34, 0.42), mv = e(t(0.44, 0.66)), end = t(0.7, 0.82), rest = L - d;
+      k.text(o.title, 180, 16, { size: 15.5, c: P.plum });
+      /* the big piece: full width, height L − d */
+      k.rect(x0, y0, L, rest, { f: P.skyL, s: P.ink, w: 1.8 });
+      /* the lower strip: rest × d. It turns and joins the right side */
+      const cx0 = x0 + rest / 2, cy0 = y0 + rest + d / 2, cx1 = x0 + L + d / 2, cy1 = y0 + rest / 2;
+      k.at(lerp(cx0, cx1, mv), lerp(cy0, cy1, mv) + Math.sin(Math.PI * mv) * 26, -mv * Math.PI / 2, () => k.rect(-rest / 2, -d / 2, rest, d, { f: cut > 0 ? P.mintL : P.skyL, s: P.ink, w: 1.8 }));
+      /* the corner y² leaves */
+      k.alpha(1 - 0.35 * c1, () => k.rect(x0 + rest + c1 * 26, y0 + rest + c1 * 26, d, d, { f: c1 > 0 ? P.coralL : P.skyL, s: c1 > 0 ? P.coralD : P.ink, w: 1.8 }));
+      if (c1 > 0.5) k.text(`− ${o.Y2}`, x0 + rest + c1 * 26 + d + 8, y0 + rest + c1 * 26 + d / 2, { size: 13.5, c: P.coralD, a: "left" });
+      if (mv < 0.1) { k.text(o.X, x0 + L / 2, y0 - 10, { size: 13.5 }); k.text(o.X, x0 - 7, y0 + L / 2, { size: 13.5, a: "right" }); k.text(o.X2, x0 + L / 2, y0 + rest / 2, { size: 17, c: P.skyD, halo: false }); }
+      if (end > 0) k.alpha(end, () => { k.line(x0, y0 - 6, x0 + L + d, y0 - 6, P.plum, 2); k.text(`${o.X} + ${o.Y}`, x0 + (L + d) / 2, y0 - 16, { size: 13.5, c: P.plum }); k.text(`${o.X} − ${o.Y}`, x0 + L + d + 8, y0 + rest / 2, { size: 13.5, c: P.plum, a: "left" }); });
+      G.say(k, t(0.1, 0.2), `whole square ${o.X2}, take away ${o.Y2}`, 180, 222, { c: P.skyD });
+      G.say(k, t(0.42, 0.5), "turn the green strip and join it", 180, 244, { c: P.mintD });
+      G.say(k, t(0.76, 0.86), `(${o.X} + ${o.Y})(${o.X} − ${o.Y}) = ${o.X2} − ${o.Y2}`, 180, 266);
+      G.say(k, t(0.86, 0.96), o.sum, 180, 290, { size: 16, c: P.coralD });
+      if (small && !o.quiet) k.text("strip drawn wider", 356, 306, { size: 10.5, c: P.mute, bold: false, a: "right" });
+    },
+    /* right triangle with a square standing on each side. o: { p, q, find: "h" | "q", txt } p = base leg, q = upright leg */
+    pyth(k, u, o) {
+      const h = Math.hypot(o.p, o.q), s = Math.min(92 / o.p, 78 / o.q, 66), a = o.p * s, b = o.q * s, x = 178 - a / 2 + b / 3, y = Math.min(180, 236 - a), A = [x, y], B = [x + a, y], C = [x, y - b], t = (p, q) => clamp((u - p) / (q - p));
+      k.poly([A, B, C], { f: P.goldL, s: P.ink, w: 2.2, close: true }); G.square(k, A, B, C, 9);
+      const sqr = (P1, P2, tt, f, txt) => { const dx = P2[0] - P1[0], dy = P2[1] - P1[1], N = [dy * tt, -dx * tt]; if (tt <= 0) return; k.poly([P1, P2, [P2[0] + N[0], P2[1] + N[1]], [P1[0] + N[0], P1[1] + N[1]]], { f, s: P.ink, w: 1.8, close: true }); if (tt > 0.85) k.text(txt, (P1[0] + P2[0] + N[0]) / 2, (P1[1] + P2[1] + N[1]) / 2, { size: 14, halo: false }); };
+      sqr(B, A, t(0.1, 0.28), P.skyL, o.t[0]); sqr(o.find === "h" ? A : C, o.find === "h" ? C : B, t(0.32, 0.5), o.find === "h" ? P.mintL : P.peachL, o.find === "h" ? o.t[1] : o.t[2]); sqr(o.find === "h" ? C : A, o.find === "h" ? B : C, t(0.56, 0.76), P.coralL, o.find === "h" ? o.t[2] : o.t[1]);
+      return { A, B, C, s, h };
+    },
+  };
+  window.MS.geo = G;
+})();
+
+
+/* ===== scenes_ch1.js ===== */
+/* Chapter 1, Pairs of Equations: beads, a furniture shop, crossing lines and a bent wire. */
+(() => {
+  "use strict";
+  const { P, clamp, lerp, ease, seg, rnd } = window.MS.motion, G = window.MS.geo, { n, rs } = G;
+  const M = v => (v < 0 ? `−${n(-v)}` : n(v));
+
+  /* ---------- 1-1 beads ---------- */
+  const beads = v => {
+    const named = v.nm || ["Black", "White"];
+    if (v.b !== undefined) { const hi = Math.max(v.b, v.w), lo = Math.min(v.b, v.w); return { S: v.b + v.w, D: hi - lo, hi, lo, swap: v.w > v.b, nm: named }; }
+    const D = Math.min(v.d, v.s - 2), lo = (v.s - D) / 2; return { S: v.s, D, hi: lo + D, lo, swap: false, nm: named };
+  };
+
+  /* ---------- 1-2 things on a price list ---------- */
+  const THING = [
+    k => { k.rect(-20, -26, 40, 6, { f: P.wood, s: P.ink, w: 1.6, r: 2 }); k.line(-15, -20, -15, 0, P.ink, 3); k.line(15, -20, 15, 0, P.ink, 3); },
+    k => { k.line(-8, -34, -8, 0, P.ink, 3); k.rect(-8, -17, 18, 5, { f: P.sky, s: P.ink, w: 1.4, r: 1 }); k.line(8, -13, 8, 0, P.ink, 3); k.rect(-10, -34, 5, 16, { f: P.skyL, s: P.ink, w: 1.4, r: 2 }); },
+    k => { k.rect(-13, -32, 26, 32, { f: P.mintL, s: P.ink, w: 1.8, r: 3 }); [-24, -17, -10].forEach(y => k.line(-7, y, 8, y, P.mintD, 1.4)); },
+    k => { k.at(0, -16, 0.35, () => { k.rect(-3.5, -16, 7, 26, { f: P.coral, s: P.ink, w: 1.4, r: 2 }); k.poly([[-3.5, 10], [3.5, 10], [0, 17]], { f: P.goldL, s: P.ink, w: 1.3, close: true }); }); },
+  ];
+  const shop = v => { const p = v.p || 1, q1 = v.q1 || 1, q2 = v.q2 || q1 + v.n; return { x: v.t, y: v.c, p, q1, q2, kind: v.kind || 0, nm: v.kind ? ["notebook", "pen"] : ["table", "chair"], A: p * v.t + q1 * v.c, B: p * v.t + q2 * v.c, m: q2 - q1 }; };
+
+  /* ---------- lines ax + by = c ---------- */
+  const PAIR = [
+    { L1: [1, 1, 7], L2: [1, -1, 1] }, { L1: [1, 1, 7], L2: [4, 4, 28] }, { L1: [1, 1, 7], L2: [4, 4, 30] },
+  ];
+  const term = (a, s, first) => { if (!a) return ""; const m = Math.abs(a) === 1 ? "" : n(Math.abs(a)); return first ? `${a < 0 ? "−" : ""}${m}${s}` : ` ${a < 0 ? "−" : "+"} ${m}${s}`; };
+  const eqn = L => (L[3] ? L[3] : `${term(L[0], "x", 1)}${term(L[1], "y", !L[0])} = ${M(L[2])}`);
+  const line = v => {
+    const q = v.m1 !== undefined ? { L1: [-v.m1, 1, v.c1, `y = ${v.m1 ? term(v.m1, "x", 1) : ""}${v.c1 || !v.m1 ? (v.m1 ? (v.c1 < 0 ? " − " : " + ") + Math.abs(v.c1) : M(v.c1)) : ""}`], L2: [-v.m2, 1, v.c2, `y = ${v.m2 ? term(v.m2, "x", 1) : ""}${v.c2 || !v.m2 ? (v.m2 ? (v.c2 < 0 ? " − " : " + ") + Math.abs(v.c2) : M(v.c2)) : ""}`], xr: [-6, 6], yr: [-6, 8] } : v.L1 ? v : PAIR[v.i || 0];
+    const [a, b, c] = q.L1, [d, e, f] = q.L2, D = a * e - b * d, xr = q.xr || [0, 9], yr = q.yr || [0, 9];
+    const same = Math.abs(D) < 1e-9 && Math.abs(a * f - c * d) < 1e-9 && Math.abs(b * f - c * e) < 1e-9;
+    return { L1: q.L1, L2: q.L2, xr, yr, D, same, X: (c * e - b * f) / D, Y: (a * f - c * d) / D, un: v.un };
+  };
+
+  window.MS.registerScenes({
+    "1-1": {
+      h: 318, dur: 8,
+      cap: ["Take the extra beads out, share the rest equally, then put the extra ones back. That is the whole sum, done with beads.",
+        "കൂടുതലുള്ള മുത്തുകൾ മാറ്റിവയ്ക്കൂ, ബാക്കി രണ്ടായി പങ്കിടൂ, പിന്നെ മാറ്റിയവ തിരികെ വയ്ക്കൂ. കണക്ക് അത്രയേ ഉള്ളൂ."],
+      ex: { s: 120, d: 24, nm: ["Red", "Blue"], col: 1 }, c: [{ s: 80, d: 14, nm: ["Larger", "Smaller"] }, { s: 100, d: 10, nm: ["x", "x − 10"] }],
+      clock: u => (u < 0.12 ? "mixed" : u < 0.36 ? "take out" : u < 0.62 ? "share" : u < 0.9 ? "put back" : "done"),
+      read(u, v) { const q = beads(v), nm = q.swap ? [q.nm[1], q.nm[0]] : q.nm; return u < 0.36 ? [["Total", q.S], ["Extra out", Math.round(q.D * seg(u, 0.12, 0.34))]] : [[nm[0], u < 0.62 ? "?" : Math.round(q.lo + q.D * seg(u, 0.64, 0.88))], [nm[1], u < 0.62 ? "?" : q.lo], ["Total", q.S]]; },
+      draw(k, u, v) {
+        k.bg("#FFF7E6", P.paper); const q = beads(v), nm = q.swap ? [q.nm[1], q.nm[0]] : q.nm;
+        const cHi = v.col ? P.coral : q.swap ? P.white : P.ink, cLo = v.col ? P.sky : q.swap ? P.ink : P.white;
+        k.rect(14, 62, 332, 214, { f: "#FBEFD6", s: P.wood, w: 3, r: 8 });
+        const base = 266, sp = 13.4, cols = 9, out = seg(u, 0.12, 0.34), sort = seg(u, 0.38, 0.6), back = seg(u, 0.64, 0.88);
+        const R = 5.6, total = q.S;
+        const mix = i => { const c = i % 22, r = Math.floor(i / 22); return [36 + c * 13.7, base - r * 15 - 4]; };
+        const pile = (i, x) => [x + (i % cols) * sp, base - Math.floor(i / cols) * sp - 2];
+        const order = []; for (let i = 0; i < total; i++) order.push(i); order.sort((a, b) => rnd(a) - rnd(b));
+        const draw1 = (x, y, f) => { k.circ(x, y, R, { f, s: P.ink, w: 1.1 }); if (f === P.ink) k.circ(x - 1.8, y - 1.8, 1.4, { f: "#8C7FA0" }); };
+        for (let i = 0; i < total; i++) {
+          const m = mix(order[i]), hi = i < q.hi;
+          if (hi && i < q.D) { /* an extra bead: out to the tray, later back on the pile */
+            const t1 = ease(clamp(out * 1.6 - (i / q.D) * 0.6)), T = [180 - (Math.min(q.D, 20) - 1) * 6.7 + (i % 20) * 13.4, 15 + Math.floor(i / 20) * 14], t2 = ease(clamp(back * 1.6 - (i / q.D) * 0.6)), E = pile(q.lo + i, 34);
+            const x = lerp(lerp(m[0], T[0], t1), E[0], t2), y = lerp(lerp(m[1], T[1], t1), E[1], t2) - Math.sin(Math.PI * t2) * 8; draw1(x, y, cHi);
+          } else { const j = hi ? i - q.D : i - q.hi, E = pile(j, hi ? 34 : 206), t = ease(clamp(sort * 1.5 - rnd(i + 5) * 0.5)); draw1(lerp(m[0], E[0], t), lerp(m[1], E[1], t), hi ? cHi : cLo); }
+        }
+        if (q.D && u > 0.2 && u < 0.7) k.text(`${n(q.D)} extra`, 344, 49, { size: 13, c: P.coralD, a: "right" });
+        if (sort > 0.2) k.line(180, 72, 180, 270, P.wood, 2, [5, 5]);
+        const msg = u < 0.12 ? `${q.S} beads in the box` : u < 0.36 ? `take out the ${q.D} extra: ${q.S} − ${q.D} = ${q.S - q.D}` : u < 0.62 ? `equal shares: ${q.S - q.D} ÷ 2 = ${n(q.lo)} each` : `put the ${q.D} back: ${n(q.lo)} + ${q.D} = ${n(q.hi)}`;
+        if (sort >= 1) { k.text(`${nm[0]}: ${n(Math.round(q.lo + q.D * back))}`, 92, 78, { size: 14, c: P.skyD }); k.text(`${nm[1]}: ${n(q.lo)}`, 262, 78, { size: 14, c: P.skyD }); }
+        k.text(msg, 180, 298, { size: 15, c: P.plum });
+      },
+    },
+    "1-2": {
+      h: 326, dur: 8,
+      cap: ["Lay one bill over the other. The same things cancel, so only the extra ones are left, with the extra money.",
+        "ഒരു ബില്ല് മറ്റേതിനു മുകളിൽ വയ്ക്കൂ. ഒരുപോലെയുള്ളവ വെട്ടിപ്പോകും. ബാക്കി വരുന്ന സാധനങ്ങളുടെ വിലയാണ് ബാക്കി തുക."],
+      ex: { t: 35, c: 20, p: 2, q1: 3, q2: 5, kind: 1 }, c: [{ t: 10, c: 5, p: 1, q1: 2, q2: 5, kind: 1 }, { t: 10 / 3, c: 3, p: 3, q1: 2, q2: 4, kind: 1 }],
+      clock: u => (u < 0.2 ? "two bills" : u < 0.52 ? "subtract" : u < 0.74 ? "what is left" : "put back"),
+      read(u, v) { const s = shop(v); return u < 0.55 ? [["Bill 1", rs(s.A)], ["Bill 2", rs(s.B)], ["Difference", u > 0.45 ? rs(s.B - s.A) : "?"]] : [[`1 ${s.nm[1]}`, u > 0.62 ? rs(s.y) : "?"], [`1 ${s.nm[0]}`, u > 0.9 ? rs(s.x) : "?"]]; },
+      draw(k, u, v) {
+        const s = shop(v); k.bg("#E9F6EE", P.paper);
+        const sp = Math.min(44, 262 / (s.p + s.q2)), sc = Math.min(1, sp / 34), slide = ease(seg(u, 0.24, 0.42)), gone = seg(u, 0.42, 0.52), y1 = lerp(76, 158, slide), y2 = 158;
+        const row = (y, q, al, skip = 0) => { for (let i = 0; i < s.p + q; i++) { const it = i < s.p ? 0 : 1, a = i < s.p + s.q1 ? al : 1; if (i < skip) continue; k.alpha(a, () => k.at(30 + i * sp, y, 0, () => THING[it + s.kind * 2](k), sc)); } };
+        k.line(8, 78, 352, 78, P.line, 2); k.line(8, 160, 352, 160, P.line, 2);
+        const bill = (y, t, a = 1) => k.alpha(a, () => k.tag(rs(t), 350, y, { a: "right", size: 14, f: P.goldL }));
+        if (u < 0.52) { k.alpha(1 - gone, () => { row(y1, s.q1, 1); }); bill(56, s.A, 1 - gone * 0.6); }
+        row(y2, s.q2, 1 - gone);
+        if (u < 0.52) bill(138, s.B); else bill(138, s.B - s.A);
+        if (slide > 0.3 && gone < 1) for (let i = 0; i < s.p + s.q1; i++) { const t = seg(u, 0.36 + i * 0.012, 0.42 + i * 0.012); if (t > 0) k.line(30 + i * sp - 13, 124, 30 + i * sp - 13 + 26 * t, 124 + 34 * t, P.coral, 3); }
+        if (u < 0.24) { k.text("bill 1", 330, 32, { size: 12, c: P.soft }); k.text("bill 2", 330, 114, { size: 12, c: P.soft }); }
+        const t1 = seg(u, 0.52, 0.6), t2 = seg(u, 0.6, 0.7), t3 = seg(u, 0.76, 0.92);
+        if (t2 > 0) for (let i = 0; i < s.m; i++) k.alpha(t2, () => k.text(rs(s.y), 30 + (s.p + s.q1 + i) * sp, 174, { size: Math.min(12.5, (sp * 1.5) / rs(s.y).length), c: P.mintD }));
+        k.line(12, 194, 348, 194, P.line, 1.5);
+        k.text(`${s.p > 1 ? s.p : ""}x + ${s.q1 > 1 ? s.q1 : ""}y = ${n(s.A)}`, 90, 212, { size: 13.5, c: P.skyD }); k.text(`${s.p > 1 ? s.p : ""}x + ${s.q2}y = ${n(s.B)}`, 270, 212, { size: 13.5, c: P.skyD });
+        G.say(k, t1, `${s.m} more ${s.nm[1]}${s.m > 1 ? "s" : ""} cost ${rs(s.B)} − ${rs(s.A)} = ${rs(s.B - s.A)}`, 180, 240, { size: 13.5 });
+        G.say(k, t2, `1 ${s.nm[1]} = ${rs(s.B - s.A)} ÷ ${s.m} = ${rs(s.y)}`, 180, 264, { c: P.mintD });
+        G.say(k, t3, `bill 1: ${s.p > 1 ? `${s.p} ${s.nm[0]}s` : `1 ${s.nm[0]}`} = ${rs(s.A)} − ${rs(s.q1 * s.y)} = ${rs(s.p * s.x)}`, 180, 288);
+        G.say(k, seg(u, 0.9, 1), s.p > 1 ? `1 ${s.nm[0]} = ${rs(s.p * s.x)} ÷ ${s.p} = ${rs(s.x)}` : `So the ${s.nm[0]} costs ${rs(s.x)}`, 180, 311, { c: P.coralD });
+      },
+    },
+    "1-3": {
+      h: 330, dur: 6.5,
+      cap: ["Each equation is a road. Two walkers draw them. Do the roads cross once, never, or are they the same road?",
+        "ഓരോ സമവാക്യവും ഒരു വഴിയാണ്. രണ്ടുപേർ നടന്ന് വഴി വരയ്ക്കുന്നു. വഴികൾ ഒരിടത്ത് മുട്ടുമോ, മുട്ടില്ലേ, അതോ ഒരേ വഴിയോ?"],
+      ex: { L1: [6, 3, 72], L2: [6, 8, 132], xr: [0, 12], yr: [0, 24], un: "₹" }, c: [{ L1: [1, 1, 10], L2: [2, 2, 20], xr: [0, 12], yr: [0, 12] }, { L1: [2, 1, 8], L2: [4, 2, 20], xr: [0, 6], yr: [0, 12] }],
+      clock: u => (u < 0.38 ? "first road" : u < 0.76 ? "second road" : "compare"),
+      read(u, v) { const q = line(v); return [["Eq 1", eqn(q.L1)], ["Eq 2", eqn(q.L2)], ["Common points", u < 0.76 ? "?" : q.same ? "all of them" : Math.abs(q.D) < 1e-9 ? "none" : `(${M(q.X)}, ${M(q.Y)})`]]; },
+      draw(k, u, v) {
+        const q = line(v); k.bg(P.paper); const g = k.graph({ x: 40, y: 34, w: 294, h: 232, xr: q.xr, yr: q.yr, xl: "x", yl: "y", xn: 6, yn: 6, xs: v.m1 !== undefined ? 2 : 0, ys: v.m1 !== undefined ? 2 : 0 });
+        /* the part of the road inside the paper */
+        const ends = L => { const p = [], add = (x, y) => { if (x >= q.xr[0] - 1e-9 && x <= q.xr[1] + 1e-9 && y >= q.yr[0] - 1e-9 && y <= q.yr[1] + 1e-9 && !p.some(z => Math.hypot(z[0] - x, z[1] - y) < 1e-6)) p.push([x, y]); }; if (L[1]) q.xr.forEach(x => add(x, (L[2] - L[0] * x) / L[1])); if (L[0]) q.yr.forEach(y => add((L[2] - L[1] * y) / L[0], y)); return p.sort((a, b) => a[0] - b[0]).slice(0, 2); };
+        const walk = (L, t, col, w, dash) => { const e = ends(L); if (e.length < 2 || t <= 0) return; const A = [g.X(e[0][0]), g.Y(e[0][1])], B = [g.X(e[1][0]), g.Y(e[1][1])], Q = G.grow(k, A, B, t, col, w, dash); if (t < 1) k.person(Q[0], Q[1], { sc: 0.62, col, step: Math.sin(t * 60) * 5 }); return [A, B]; };
+        const t1 = seg(u, 0, 0.36), t2 = seg(u, 0.38, 0.74), a = walk(q.L1, t1, P.sky, 4.5), b = walk(q.L2, t2, P.coral, 3.4, q.same ? [8, 7] : null);
+        const e = seg(u, 0.78, 0.92);
+        if (e > 0) {
+          if (q.same) { for (let i = 1; i < 6; i++) { const Q = G.mid(a[0], a[1], i / 6); k.circ(Q[0], Q[1], 6 * e, { f: P.gold, s: P.ink, w: 1.5 }); } }
+          else if (Math.abs(q.D) < 1e-9) { if (a && b) [0.3, 0.6].forEach(t => { const A = G.mid(a[0], a[1], t), an = G.ang(b[0], b[1]), dx = A[0] - b[0][0], dy = A[1] - b[0][1], s = dx * Math.cos(an) + dy * Math.sin(an), F = [b[0][0] + Math.cos(an) * s, b[0][1] + Math.sin(an) * s]; k.line(A[0], A[1], lerp(A[0], F[0], e), lerp(A[1], F[1], e), P.goldD, 3); }); }
+          else if (q.X >= q.xr[0] && q.X <= q.xr[1] && q.Y >= q.yr[0] && q.Y <= q.yr[1]) { g.guide(q.X, q.Y); k.circ(g.X(q.X), g.Y(q.Y), 7 + 10 * (1 - e), { s: P.goldD, w: 3 }); g.dot(q.X, q.Y, P.gold); k.tag(`(${M(q.X)}, ${M(q.Y)})`, g.X(q.X) + 12, g.Y(q.Y) - 18, { a: g.X(q.X) > 260 ? "right" : "left", size: 13.5, c: P.plum }); }
+        }
+        k.text(eqn(q.L1), 60, 306, { size: 13.5, c: P.skyD, a: "left" }); k.text(eqn(q.L2), 340, 306, { size: 13.5, c: P.coralD, a: "right" });
+        if (e > 0) k.alpha(e, () => k.text(q.same ? "same road: every point fits both" : Math.abs(q.D) < 1e-9 ? "never meet: no answer" : q.un ? `one meeting point: ₹${M(q.X)} and ₹${M(q.Y)}` : "one meeting point: one answer", 184, 14, { size: 14.5, c: P.plum }));
+      },
+    },
+    "1-4": {
+      h: 306, dur: 7.5,
+      cap: ["Bend a real wire. If the difference alone is longer than half the wire, nothing is left for the breadth.",
+        "ഒരു കമ്പി വളച്ചു നോക്കൂ. വ്യത്യാസം മാത്രം പകുതി കമ്പിയെക്കാൾ നീണ്ടാൽ വീതിക്ക് ഒന്നും ബാക്കിയില്ല."],
+      ex: { eq: [3, 2, 19, 2, 3, 16], x: 5, y: 2, m1: 2, m2: 3 }, c: [{ p: 10, diff: 5.5 }, { eq: [2, 3, 13, 5, 2, 16], x: 2, y: 3, m1: 5, m2: 2 }],
+      clock: (u, v) => (v.eq ? (u < 0.25 ? "two rows" : u < 0.55 ? "scale" : "subtract") : u < 0.2 ? "wire" : u < 0.42 ? "fold in half" : u < 0.62 ? "mark difference" : "make the rectangle"),
+      read(u, v) {
+        if (v.eq) { const [a, b, c, d, e, f] = v.eq, t = u > 0.5; return [["Row 1", t ? `${a * v.m1}x + ${b * v.m1}y = ${c * v.m1}` : `${a}x + ${b}y = ${c}`], ["Row 2", t ? `${d * v.m2}x + ${e * v.m2}y = ${f * v.m2}` : `${d}x + ${e}y = ${f}`]]; }
+        const h = v.p / 2, l = (h + v.diff) / 2, b = (h - v.diff) / 2; return [["l + b", u > 0.3 ? `${n(h)} m` : "?"], ["Length", u > 0.6 ? `${n(l)} m` : "?"], ["Breadth", u > 0.6 ? `${n(b)} m` : "?"]];
+      },
+      draw(k, u, v) {
+        k.bg("#F1EDFB", P.paper);
+        if (v.eq) return tiles(k, u, v);
+        const h = v.p / 2, b = (h - v.diff) / 2, l = b + v.diff, sc = 320 / v.p, x0 = 20, okk = b > 1e-9;
+        const t0 = ease(seg(u, 0.2, 0.4)), t1 = ease(seg(u, 0.44, 0.58)), t2 = ease(seg(u, 0.64, 0.92));
+        /* the wire */
+        k.line(x0, 34, x0 + v.p * sc, 34, "#B87333", 5); k.text(`wire: ${n(v.p)} m`, 180, 16, { size: 13.5, c: P.goldD });
+        for (let i = 0; i <= v.p; i++) k.line(x0 + i * sc, 38, x0 + i * sc, 43, P.mute, 1);
+        if (t0 > 0) { k.at(x0 + h * sc, 34, 0, () => { }); const y = 70; k.alpha(t0, () => { k.line(x0, lerp(34, y, t0), x0 + h * sc, lerp(34, y, t0), "#B87333", 5); k.text(`half the wire = l + b = ${n(h)} m`, 180, y + 17, { size: 13 }); }); }
+        const y3 = 116;
+        if (t1 > 0) {
+          const dW = v.diff * sc * t1; k.rect(x0, y3, dW, 16, { f: okk ? P.gold : P.coral, s: P.ink, w: 1.6, r: 3 }); k.text(`difference ${n(v.diff)} m`, x0 + Math.max(dW / 2, 56), y3 - 9, { size: 12.5, c: okk ? P.goldD : P.coralD });
+          k.line(x0 + h * sc, y3 - 6, x0 + h * sc, y3 + 24, P.ink, 2, [4, 3]);
+          if (okk && t1 >= 1) { const w = b * sc; [0, 1].forEach(i => k.rect(x0 + (v.diff + i * b) * sc, y3, w, 16, { f: P.mintL, s: P.ink, w: 1.6, r: 3 })); k.text(b * sc > 26 ? "b" : "", x0 + (v.diff + b / 2) * sc, y3 + 8, { size: 12, halo: false }); k.text(`left: ${n(h - v.diff)} m, so b = ${n(b)} m`, 180, y3 + 32, { size: 13, c: P.mintD }); }
+          if (!okk && t1 >= 1) k.text(v.diff > h ? `already ${n(v.diff - h)} m more than half the wire` : "nothing is left for the breadth", 180, y3 + 36, { size: 13.5, c: P.coralD });
+        }
+        if (t2 > 0) {
+          if (okk) { const s = Math.min(190 / l, 84 / b, 34), w = l * s, hh = b * s, x = 180 - w / 2, y = 176, per = 2 * (w + hh) * t2; let left = per; k.rect(x, y, w, hh, { f: `rgba(205,235,211,${t2 * 0.8})` }); [[[x, y], [x + w, y]], [[x + w, y], [x + w, y + hh]], [[x + w, y + hh], [x, y + hh]], [[x, y + hh], [x, y]]].forEach(([A, B]) => { const L = G.dist(A, B); if (left > 0) G.grow(k, A, B, Math.min(1, left / L), "#B87333", 5); left -= L; }); if (t2 > 0.6) { k.text(`${n(l)} m`, 180, y + hh + 15, { size: 13.5 }); k.text(`${n(b)} m`, x + w + 9, y + hh / 2, { size: 13.5, a: "left" }); } k.text("possible", 34, 290, { size: 15, c: P.mintD }); }
+          else { const y = 218, L = Math.min(l * sc, 220); k.line(180 - L / 2, y, 180 - L / 2 + L * t2, y, "#B87333", 5); k.line(180 - L / 2, y, 180 - L / 2, y - 22 * t2, P.coral, 3, [4, 4]); k.line(180 + L / 2, y, 180 + L / 2, y - 22 * t2, P.coral, 3, [4, 4]); k.text(`length ${n(l)} m would need breadth ${M(b)} m`, 180, 250, { size: 14, c: P.coralD }); k.text("no such rectangle can be bent", 180, 278, { size: 15, c: P.coralD }); }
+        }
+      },
+    },
+  });
+
+  /* x-tiles and y-tiles in a row, as long as the total */
+  function tiles(k, u, v) {
+    const [a, b, c, d, e, f] = v.eq, { x, y, m1, m2 } = v, T1 = c * m1, T2 = f * m2, sc = 312 / Math.max(T1, T2, 1), x0 = 24, same = a * m1 === d * m2;
+    const s1 = seg(u, 0.24, 0.5), s2 = seg(u, 0.24, 0.5), cut = ease(seg(u, 0.56, 0.74));
+    const row = (yy, p, q, m, s, tot) => {
+      const mm = 1 + (m - 1) * s, nx = p * mm, ny = q * mm; let px = x0; const fade = same ? 1 - cut : 1;
+      k.alpha(Math.max(0.12, fade), () => { for (let i = 0; i < Math.ceil(nx - 1e-6); i++) { const w = x * sc * Math.min(1, nx - i); G.tile(k, px, yy, w, 26, w > 12 ? "x" : "", P.skyL, { size: 12.5, w: 1.2 }); px += w; } });
+      for (let i = 0; i < Math.ceil(ny - 1e-6); i++) { const w = y * sc * Math.min(1, ny - i), y2 = same && cut >= 1 && yy > 100 && i < Math.min(b * m1, e * m2) ? 0.12 : same && cut >= 1 && yy < 100 && i < Math.min(b * m1, e * m2) ? 0.12 : 1; k.alpha(y2, () => G.tile(k, px, yy, w, 26, w > 12 ? "y" : "", P.goldL, { size: 12.5, w: 1.2 })); px += w; }
+      k.text(`= ${n(tot * mm, 0)}`, x0, yy + 40, { size: 13, a: "left", c: P.soft });
+    };
+    k.text(s1 > 0.5 ? `${eqn([a, b, c])}   × ${m1}` : eqn([a, b, c]), 180, 20, { size: 14.5, c: P.skyD }); row(36, a, b, m1, s1, c);
+    k.text(s1 > 0.5 ? `${eqn([d, e, f])}   × ${m2}` : eqn([d, e, f]), 180, 108, { size: 14.5, c: P.coralD }); row(124, d, e, m2, s2, f);
+    if (u > 0.5 && !same) { k.text(`${a * m1} x-tiles and ${d * m2} x-tiles do not cancel`, 180, 200, { size: 14, c: P.coralD }); k.text("make the number of x-tiles equal", 180, 224, { size: 13.5, c: P.soft }); return; }
+    const dy = Math.abs(e * m2 - b * m1), dt = Math.abs(T2 - T1);
+    G.say(k, seg(u, 0.52, 0.6), `${a * m1} x-tiles in both rows: take them away`, 180, 196, { c: P.skyD });
+    G.say(k, seg(u, 0.74, 0.82), `the rows differ by ${dy} y-tiles = ${n(dt)}`, 180, 222);
+    G.say(k, seg(u, 0.82, 0.9), `y = ${n(dt)} ÷ ${dy} = ${n(y)}`, 180, 248, { c: P.goldD, size: 15 });
+    G.say(k, seg(u, 0.9, 1), `${a}x = ${c} − ${b * y} = ${a * x}, so x = ${n(x)}`, 180, 276, { c: P.skyD, size: 15 });
+  }
+
+  /* ---- Visual Lab ---- */
+  const { pick, randInt } = window.MS;
+  const four = [{ id: "m1", label: "Blue road, slope m₁", min: -3, max: 3, step: 1 }, { id: "c1", label: "Blue road, c₁", min: -4, max: 6, step: 1 }, { id: "m2", label: "Red road, slope m₂", min: -3, max: 3, step: 1 }, { id: "c2", label: "Red road, c₂", min: -4, max: 6, step: 1 }];
+  window.MS.registerLabs({
+    1: window.MS.sceneLab({
+      missions: window.MS.labs[1].missions,
+      tabs: [{ label: "Crossing roads", scene: "1-3", vals: { m1: 1, c1: 1, m2: -1, c2: 4 }, controls: four }, { label: "Bead box", scene: "1-1", vals: { b: 30, w: 20 }, controls: [{ id: "b", label: "Black beads", min: 1, max: 100, step: 1 }, { id: "w", label: "White beads", min: 1, max: 100, step: 1 }] }, { label: "Bent wire", scene: "1-4", vals: { p: 12, diff: 2 }, controls: [{ id: "p", label: "Wire", min: 6, max: 30, step: 1, unit: "m" }, { id: "diff", label: "Length − breadth", min: 0.5, max: 8, step: 0.5, unit: "m" }] }],
+      check(v, tab, mark) { if (tab) return; const q = line(v); if (Math.abs(q.D) > 1e-9 && Math.abs(q.X - 2) < 1e-9 && Math.abs(q.Y - 3) < 1e-9) mark(1); if (v.m1 === v.m2 && v.c1 !== v.c2) mark(2); if (q.same) mark(3); },
+    }),
+  });
+
+  /* ---- Six stages ---- */
+  const T = window.MS.sceneTask, plot = window.INTERACTIVE_PLAY[1];
+  window.MS.registerPlay(1, [
+    () => {
+      const w = randInt(12, 40), d = pick([4, 6, 8, 10, 14, 20]), b = w + d, S = b + w;
+      return T({
+        subtopic: "Bead Puzzles", scene: "1-1", start: { b: 20, w: 20 }, sol: { b, w }, goal: v => v.b === b && v.w === w,
+        controls: [{ id: "b", label: "Black beads", min: 5, max: 70, step: 1 }, { id: "w", label: "White beads", min: 5, max: 70, step: 1 }],
+        prompt: `Fill the box with <strong>${S} beads</strong>, with exactly <strong>${d} more black</strong> than white. Then run it.`,
+        ml: `ആകെ ${S} മുത്തുകൾ വേണം. വെളുപ്പിനേക്കാൾ ${d} കറുപ്പ് കൂടുതൽ വേണം. എണ്ണം ക്രമീകരിക്കൂ.`,
+        hint: `Take out the ${d} extra. What is left, ${S - d}, is two equal parts.`, hintMl: `കൂടുതലുള്ള ${d} മാറ്റിയാൽ ബാക്കി ${S - d}. അത് രണ്ട് തുല്യ ഭാഗം.`,
+        why: `(${S} − ${d}) ÷ 2 = <strong>${w}</strong> white, and ${w} + ${d} = <strong>${b}</strong> black.`, whyMl: `(${S} − ${d}) ÷ 2 = ${w} വെളുപ്പ്. ${w} + ${d} = ${b} കറുപ്പ്.`,
+        ok: () => `${b} + ${w} = ${S} and ${b} − ${w} = ${d}.`, bad: v => `Your box: total ${v.b + v.w}, black − white = ${M(v.b - v.w)}. You need ${S} and ${d}.`,
+      });
+    },
+    () => {
+      const t = pick([25, 30, 35, 40, 45, 50]), c = pick([5, 10, 15, 20]), p = pick([1, 2]), q1 = pick([1, 2]), q2 = q1 + pick([2, 3]), A = p * t + q1 * c, B = p * t + q2 * c;
+      return T({
+        subtopic: "Price Pairs", scene: "1-2", start: { p, q1, q2, kind: 1, t: 10, c: 5 === c ? 10 : 5 }, sol: { t, c }, goal: v => v.t === t && v.c === c,
+        controls: [{ id: "t", label: "One notebook", min: 5, max: 60, step: 5, unit: "₹" }, { id: "c", label: "One pen", min: 5, max: 40, step: 5, unit: "₹" }],
+        prompt: `${p} notebook${p > 1 ? "s" : ""} + ${q1} pen${q1 > 1 ? "s" : ""} cost <strong>₹${A}</strong>. ${p} notebook${p > 1 ? "s" : ""} + ${q2} pens cost <strong>₹${B}</strong>. Set both prices so the bills agree.`,
+        ml: `${p} നോട്ട്ബുക്ക് + ${q1} പേന = ₹${A}. ${p} നോട്ട്ബുക്ക് + ${q2} പേന = ₹${B}. ബില്ലുകൾ ശരിയാകുന്ന വില ക്രമീകരിക്കൂ.`,
+        hint: `The second bill has ${q2 - q1} more pens and ₹${B - A} more.`, hintMl: `രണ്ടാമത്തെ ബില്ലിൽ ${q2 - q1} പേന കൂടുതൽ, ₹${B - A} കൂടുതൽ.`,
+        why: `${q2 - q1} pens = ₹${B - A}, so a pen is <strong>₹${c}</strong>. Then the notebook${p > 1 ? "s are" : " is"} ₹${A} − ₹${q1 * c} = ₹${p * t}${p > 1 ? `, <strong>₹${t}</strong> each` : ""}.`, whyMl: `${q2 - q1} പേന = ₹${B - A}, ഒരു പേന ₹${c}. നോട്ട്ബുക്ക് ₹${t}.`,
+        ok: () => `Both bills agree: notebook ₹${t}, pen ₹${c}.`, bad: v => `Your prices give ₹${p * v.t + q1 * v.c} and ₹${p * v.t + q2 * v.c}. The bills say ₹${A} and ₹${B}.`,
+      });
+    },
+    () => {
+      const a = randInt(1, 3), b = randInt(1, 3), c = 6 * Math.max(a, b), m = pick([2, 3]), kind = pick([0, 1, 2]), L1 = [a, b, c], r = { xr: [0, 12], yr: [0, 12] };
+      const same = [a * m, b * m, c * m], par = [a * m, b * m, c * m - (m === 2 ? 6 : 9)], one = [a * m, b * m + pick([1, 2]), c * m];
+      const opt = [["ok0", one, "They cross at one point."], ["ok1", same, `It is just ${m} × the first equation: the same road.`], ["ok2", par, `${a * m}x + ${b * m}y would have to be ${c * m} and ${par[2]} together: the roads never meet.`]];
+      return T({
+        subtopic: "Nothing New?", scene: "1-3", start: { L1, L2: [0, 1, 0], ...r }, 
+        choices: opt.map((o, i) => ({ label: eqn(o[1]), vals: { L2: o[1] }, ok: i === kind, why: o[2] })).sort((x, y) => x.label.length - y.label.length || (x.label < y.label ? -1 : 1)),
+        prompt: `The first road is <strong>${eqn(L1)}</strong>. Choose a second equation that gives <strong>${["exactly one answer", "nothing new (endless answers)", "no answer at all"][kind]}</strong>.`,
+        ml: `ആദ്യ സമവാക്യം ${eqn(L1)}. ${["ഒരേയൊരു ഉത്തരം", "പുതിയ വിവരമൊന്നും ഇല്ലാത്ത (അനന്തം ഉത്തരങ്ങൾ)", "ഉത്തരമേ ഇല്ലാത്ത"][kind]} രണ്ടാമത്തെ സമവാക്യം തിരഞ്ഞെടുക്കൂ.`,
+        hint: "Compare the x numbers, the y numbers and the totals: are they all the same number of times bigger?", hintMl: "x, y, ആകെ എന്നിവ ഒരേ മടങ്ങാണോ എന്നു നോക്കൂ.",
+        why: opt[kind][2], whyMl: ["വഴികൾ ഒരിടത്ത് മുട്ടുന്നു.", "രണ്ടാമത്തേത് ആദ്യത്തേതിന്റെ മടങ്ങ് തന്നെ. ഒരേ വഴി.", "ഇടതുവശം ഒരേ മടങ്ങ്, ആകെ വ്യത്യസ്തം. വഴികൾ മുട്ടില്ല."][kind], ok: () => opt[kind][2],
+      });
+    },
+    () => {
+      const s = pick([[3, 2, 2, 3], [2, 3, 5, 2], [3, 4, 2, 5], [4, 3, 3, 2], [2, 1, 3, 4], [5, 2, 3, 4]]), x = randInt(2, 4), y = randInt(1, 3), [a, b, d, e] = s, eq = [a, b, a * x + b * y, d, e, d * x + e * y], g = G.gcd(a, d);
+      return T({
+        subtopic: "Cross-Scale", scene: "1-4", start: { eq, x, y, m1: 1, m2: 1 }, sol: { m1: d / g, m2: a / g }, goal: v => v.m1 * a === v.m2 * d,
+        controls: [{ id: "m1", label: "Row 1 times", min: 1, max: 6, step: 1 }, { id: "m2", label: "Row 2 times", min: 1, max: 6, step: 1 }],
+        prompt: `<strong>${eqn(eq.slice(0, 3))}</strong> and <strong>${eqn(eq.slice(3))}</strong>. How many times must each row be repeated so that the x-tiles cancel?`,
+        ml: `${eqn(eq.slice(0, 3))}, ${eqn(eq.slice(3))}. x കട്ടകൾ വെട്ടിപ്പോകാൻ ഓരോ വരിയും എത്ര മടങ്ങാക്കണം?`,
+        hint: `Row 1 has ${a} x-tiles, row 2 has ${d}. Find a number that both ${a} and ${d} divide.`, hintMl: `ഒന്നാം വരിയിൽ ${a} x, രണ്ടിൽ ${d} x. രണ്ടിന്റെയും പൊതുഗുണിതം കണ്ടെത്തൂ.`,
+        why: `× ${d / g} and × ${a / g} give ${(a * d) / g} x-tiles in both rows. Subtracting leaves only y: y = ${y}, then x = ${x}.`, whyMl: `× ${d / g}, × ${a / g} ആക്കിയാൽ രണ്ടിലും ${(a * d) / g} x. കുറച്ചാൽ y = ${y}, പിന്നെ x = ${x}.`,
+        ok: v => `${v.m1 * a} x-tiles in both rows, so they cancel. y = ${y} and x = ${x}.`, bad: v => `Row 1 has ${v.m1 * a} x-tiles and row 2 has ${v.m2 * d}. They must be equal.`,
+      });
+    },
+    () => {
+      if (pick([0, 1])) return Object.assign(plot(4), { motion: { scene: "1-3", vals: { m1: 1, c1: 1, m2: -1, c2: 5 } } });
+      const x = randInt(3, 6), y = randInt(1, x - 1), S = x + y, D = x - y, q = pick([["Two numbers add to", "and their difference is", "രണ്ട് സംഖ്യകളുടെ തുക", "വ്യത്യാസം"], ["A rope is cut in two. Together the pieces are", "metres, and one is longer by", "ഒരു കയർ രണ്ടായി മുറിച്ചു. ആകെ നീളം", "ഒന്നിന്റെ കൂടുതൽ"]]), r = { xr: [0, 10], yr: [0, 10] };
+      return T({
+        subtopic: "Word Models", scene: "1-3", start: { L1: [1, 1, S], L2: [0, 1, 0], ...r },
+        choices: [{ label: `x + y = ${S}, x − y = ${D}`, ok: true, vals: { L2: [1, -1, D] } }, { label: `x + y = ${S}, x = ${D}y`, vals: { L2: [1, -D, 0] }, why: `x = ${D}y means "${D} times", not "${D} more".` }, { label: `x + y = ${S}, x + y = ${D}`, vals: { L2: [1, 1, D] }, why: `One pair cannot add to both ${S} and ${D}: the roads never meet.` }],
+        prompt: `${q[0]} <strong>${S}</strong> ${q[1]} <strong>${D}</strong>. Which pair of equations says this?`, ml: `${q[2]} ${S}, ${q[3]} ${D}. ഇത് പറയുന്ന സമവാക്യ ജോടി ഏത്?`,
+        hint: `"Together" is x + y. "Longer by" is x − y.`, hintMl: `ആകെ എന്നാൽ x + y. കൂടുതൽ എന്നാൽ x − y.`,
+        why: `x + y = ${S} and x − y = ${D} cross at (<strong>${x}, ${y}</strong>): ${x} + ${y} = ${S}, ${x} − ${y} = ${D}.`, whyMl: `വഴികൾ (${x}, ${y})-ൽ മുട്ടുന്നു. ${x} + ${y} = ${S}, ${x} − ${y} = ${D}.`, ok: () => `They cross at (${x}, ${y}), and that fits the story.`,
+      });
+    },
+    () => {
+      const p = pick([12, 14, 16, 18, 20]), h = p / 2, b = pick([1, 1.5, 2, 2.5]), diff = h - 2 * b, l = b + diff;
+      return T({
+        subtopic: "Reality Boss", scene: "1-4", start: { p, diff: h + 1 }, sol: { diff }, goal: v => Math.abs(v.diff - diff) < 1e-9,
+        controls: [{ id: "diff", label: "Length − breadth", min: 0.5, max: 11, step: 0.5, unit: "m" }],
+        prompt: `A ${p} m wire is bent into a rectangle that must be <strong>${n(b)} m</strong> broad. Set how much longer the length is.`,
+        ml: `${p} m കമ്പി വളച്ച് ${n(b)} m വീതിയുള്ള ചതുരം ഉണ്ടാക്കണം. നീളം വീതിയേക്കാൾ എത്ര കൂടുതൽ?`,
+        hint: `Half the wire is ${n(h)} m = length + breadth.`, hintMl: `പകുതി കമ്പി ${n(h)} m = നീളം + വീതി.`,
+        why: `Length = ${n(h)} − ${n(b)} = ${n(l)} m, so it is <strong>${n(diff)} m</strong> longer. A difference of ${n(h)} m or more is impossible with this wire.`, whyMl: `നീളം = ${n(h)} − ${n(b)} = ${n(l)} m. വ്യത്യാസം ${n(diff)} m.`,
+        ok: () => `${n(l)} m × ${n(b)} m uses exactly ${p} m of wire.`, bad: v => (v.diff >= h ? `Impossible: ${n(v.diff)} m is already as long as half the wire (${n(h)} m).` : `That gives a breadth of ${n((h - v.diff) / 2)} m. You need ${n(b)} m.`),
+      });
+    },
+  ]);
+})();
+
+
+/* ===== scenes_ch2.js ===== */
+/* Chapter 2, New Numbers: cut squares, compass and ruler, a magnifying glass on the number line, rods. */
+(() => {
+  "use strict";
+  const { P, clamp, lerp, ease, seg, rad, rnd, TAU } = window.MS.motion, G = window.MS.geo, { n, root } = G;
+
+  window.MS.registerScenes({
+    "2-1": {
+      h: 312, dur: 7.5,
+      cap: ["Cut two equal squares along the diagonal. The four pieces make one square, and its side is the diagonal.",
+        "തുല്യമായ രണ്ട് സമചതുരങ്ങൾ വികർണത്തിലൂടെ മുറിക്കൂ. നാല് കഷണങ്ങൾ ചേർന്ന് ഒരു സമചതുരം. അതിന്റെ വശം ആ വികർണമാണ്."],
+      ex: { py: { p: 1, q: Math.sqrt(3), find: "q", t: ["1", "3", "4"] }, say: ["whole side² = 4, half base² = 1", "height² = 4 − 1 = 3", "height = √3 ≈ 1.732 cm"] },
+      c: [{ a: 3 }, { py: { p: 2, q: 1, find: "h", t: ["4", "1", "5"] }, say: ["squares on the legs: 1 and 4", "square on the long side: 1 + 4 = 5", "long side = √5 ≈ 2.236 cm"] }],
+      clock: (u, v) => (v.py ? "squares on the sides" : u < 0.2 ? "two squares" : u < 0.62 ? "cut and join" : "measure"),
+      read(u, v) { if (v.py) return [["Area 1", v.py.find === "h" ? v.py.t[0] : v.py.t[2]], ["Area 2", v.py.find === "h" ? v.py.t[1] : v.py.t[0]], ["Side", u > 0.8 ? `√${v.py.find === "h" ? v.py.t[2] : v.py.t[1]}` : "?"]]; return [["Small square", `${v.a * v.a} sq units`], ["Big square", u > 0.6 ? `${2 * v.a * v.a} sq units` : "?"], ["Its side", u > 0.9 ? `${v.a === 1 ? "" : v.a}√2 ≈ ${n(v.a * Math.SQRT2, 3)}` : "?"]]; },
+      draw(k, u, v) {
+        k.bg("#EAF4FB", P.paper);
+        if (v.py) { G.pyth(k, u, v.py); v.say.forEach((s, i) => G.say(k, seg(u, 0.24 + i * 0.28, 0.34 + i * 0.28), s, 180, 0, { size: 0.01 })); v.say.forEach((s, i) => G.say(k, seg(u, [0.2, 0.6, 0.82][i], [0.3, 0.7, 0.92][i]), s, 180, 252 + i * 22, { c: [P.skyD, P.ink, P.coralD][i], size: i === 2 ? 16 : 14 })); return; }
+        const s = 74, sq = [[24, 30], [112, 30]], C = [282, 84], mv = seg(u, 0.24, 0.58), cols = [P.skyL, P.skyL, P.goldL, P.goldL];
+        for (let i = 0; i < 4; i++) {
+          const q = sq[i >> 1], A = i % 2 ? [q[0] + s, q[1] + s] : q, r0 = i % 2 ? Math.PI : 0, t = ease(clamp(mv * 2.2 - i * 0.4)), r1 = Math.PI / 4 + [2, 0, 3, 1][i] * Math.PI / 2, dr = ((r1 - r0 + Math.PI * 3) % TAU) - Math.PI;
+          k.at(lerp(A[0], C[0], t), lerp(A[1], C[1], t) - Math.sin(Math.PI * t) * 10, r0 + dr * t, () => k.poly([[0, 0], [s, 0], [0, s]], { f: cols[i], s: P.ink, w: 2, close: true }));
+        }
+        const c = seg(u, 0.1, 0.22); if (c > 0 && mv < 0.02) sq.forEach(q => { k.line(q[0] + s, q[1], q[0] + s - s * c, q[1] + s * c, P.coral, 3, [6, 4]); });
+        if (mv < 0.05) sq.forEach(q => { k.text(`${v.a}`, q[0] + s / 2, q[1] - 11, { size: 13.5 }); });
+        k.text(mv < 1 ? `2 squares of area ${v.a * v.a}` : `one square of area ${2 * v.a * v.a}`, mv < 1 ? 105 : 282, 158, { size: 13.5, c: P.skyD });
+        /* the slanting side is laid on a ruler */
+        const x0 = 58, yR = 216, D = s * Math.SQRT2, t = ease(seg(u, 0.66, 0.88)), A = [C[0] - D / 2, C[1] + D / 2];
+        k.rect(x0, yR, s * 3, 24, { f: "#FFF3C8", s: P.goldD, w: 1.5, r: 3 });
+        for (let i = 0; i <= 30; i++) k.line(x0 + i * s / 10, yR, x0 + i * s / 10, yR + (i % 10 ? 6 : 11), P.goldD, i % 10 ? 0.9 : 1.6);
+        [1, 2, 3].forEach(i => k.text(`${i * v.a}`, x0 + i * s - (i === 3 ? 7 : 0), yR + 18, { size: 10.5, c: P.goldD, halo: false }));
+        if (t > 0) { const X = lerp(A[0], x0, t), Y = lerp(A[1], yR - 4, t); k.line(X, Y, X + D, Y, P.coral, 5); if (t >= 1) { k.line(x0 + D, yR - 12, x0 + D, yR + 24, P.coralD, 1.8); k.text(`${n(v.a * Math.SQRT2, 3)}`, x0 + D, yR - 20, { size: 14, c: P.coralD }); } }
+        G.say(k, seg(u, 0.9, 1), `diagonal = ${v.a === 1 ? "" : v.a}√2: just past ${n(1.4 * v.a)}, no exact mark`, 180, 268, { c: P.coralD });
+        k.text(`area ${2 * v.a * v.a} = 2 × ${v.a * v.a}`, 180, 294, { size: 13, c: P.soft });
+      },
+    },
+    "2-2": {
+      h: 300, dur: 7,
+      cap: ["Each new kind of number came because the old ones could not measure something.",
+        "പഴയ സംഖ്യകൾ കൊണ്ട് അളക്കാൻ പറ്റാത്തത് വന്നപ്പോഴാണ് ഓരോ പുതിയ തരം സംഖ്യയും ഉണ്ടായത്."],
+      ex: { sq: 10 }, c: [{ sq: 16 }, { pq: 1 }],
+      clock: (u, v) => (v.sq ? "tiles" : v.pq ? "smaller and smaller" : ["counting", "sharing", "measuring"][v.i]),
+      read(u, v) {
+        if (v.sq) { const s = Math.floor(Math.sqrt(v.sq)); return [["Tiles", v.sq], ["Largest square", `${s} × ${s}`], ["Left over", u > 0.8 ? v.sq - s * s : "?"]]; }
+        if (v.pq) return [["Suppose", "p² = 2q²"], ["Then p is", u > 0.3 ? "even" : "?"], ["and q is", u > 0.55 ? "even too" : "?"]];
+        if (v.i === 0) return [["Count", Math.min(8, Math.floor(u * 9))], ["Numbers used", "1, 2, 3, …"]];
+        if (v.i === 1) return [["Rotis", 3], ["Children", 4], ["Each gets", u > 0.85 ? "3/4" : "?"]];
+        const q = Math.min(12, 1 + Math.floor(u * 12)), p = Math.round(q * Math.SQRT2); return [["Pieces of", `1/${q}`], ["Nearest", `${p}/${q} = ${n(p / q, 3)}`], ["Misses √2 by", n(Math.abs(p / q - Math.SQRT2), 3)]];
+      },
+      draw(k, u, v) {
+        if (v.sq) return tiles(k, u, v.sq);
+        if (v.pq) return descent(k, u);
+        k.bg("#FFF7E6", P.paper);
+        if (v.i === 0) {
+          k.text("To count, 1, 2, 3 … is enough", 180, 22, { size: 14, c: P.plum });
+          const X = G.nline(k, { y: 214, a: 0, b: 8 }), c = Math.floor(u * 9), f = u * 9 - c;
+          for (let i = 1; i <= 8; i++) { const t = i <= c ? 1 : i === c + 1 ? ease(f) : 0; k.circ(lerp(60 + i * 26, X(i), t), lerp(80, 190, t) - Math.sin(Math.PI * t) * 26, 11, { f: i % 2 ? P.coral : P.sky, s: P.ink, w: 1.8 }); }
+          k.text(`${Math.min(8, c)}`, 180, 134, { size: 34, c: P.coralD }); k.text("1, 2, 3, 4 … no end", 180, 270, { size: 14, c: P.soft });
+        } else if (v.i === 1) {
+          k.text("3 rotis for 4 children: cut each into 4", 180, 22, { size: 14, c: P.plum });
+          const cut = seg(u, 0.12, 0.32), kids = [48, 136, 224, 312];
+          kids.forEach((x, i) => k.person(x, 262, { sc: 0.95, col: [P.sky, P.coral, P.mint, P.plum][i] }));
+          for (let r = 0; r < 3; r++) for (let q = 0; q < 4; q++) { const t = ease(clamp(seg(u, 0.36, 0.84) * 3 - r - q * 0.12)), x = lerp(80 + r * 100, kids[q] + 22 + (r - 1) * 5, t), y = lerp(86, 190 - r * 9, t), g = cut * 3, a = q * 90; k.wedge(x + (1 - t) * Math.cos(rad(a + 45)) * g, y - (1 - t) * Math.sin(rad(a + 45)) * g, lerp(38, 24, t), a, a + 90, { f: "#EBC48C", s: "#8A5A24", w: 1.8 }); }
+          G.say(k, seg(u, 0.86, 1), "each child has 3 quarters: 3/4 of a roti", 180, 288, { c: P.coralD });
+        } else {
+          const q = Math.min(12, 1 + Math.floor(u * 12)), p = Math.round(q * Math.SQRT2), s = 200, x0 = 40;
+          k.text("Can any fraction measure the diagonal?", 180, 20, { size: 14, c: P.plum });
+          k.poly([[40, 34], [98, 34], [98, 92], [40, 92]], { f: P.skyL, s: P.ink, w: 2, close: true }); k.line(40, 92, 98, 34, P.coral, 4); k.text("1", 69, 103, { size: 13 }); k.text("side 1, diagonal √2", 178, 62, { size: 13.5, c: P.coralD });
+          const D = s * Math.SQRT2; k.line(x0, 134, x0 + D, 134, P.coral, 6); k.text("the diagonal, drawn bigger", x0 + D / 2, 120, { size: 12, c: P.coralD });
+          for (let i = 0; i < p; i++) k.rect(x0 + (i * s) / q, 150, s / q, 24, { f: i % 2 ? P.goldL : P.gold, s: P.ink, w: q > 8 ? 0.8 : 1.3 });
+          k.line(x0 + D, 122, x0 + D, 196, P.coralD, 1.8, [4, 3]); k.text(`${p} pieces of 1/${q}`, 180, 194, { size: 14 });
+          const e = p / q - Math.SQRT2; k.text(e > 0 ? `too long by ${n(e, 4)}` : `too short by ${n(-e, 4)}`, 180, 220, { size: 15, c: P.coralD });
+          for (let i = 1; i <= q; i++) { const er = Math.round(i * Math.SQRT2) / i - Math.SQRT2, x = 34 + i * 24; k.line(x, 262, x, 262 - er * 90, er > 0 ? P.sky : P.plum, 6); } k.line(44, 262, 336, 262, P.ink, 1.2); k.text("the miss gets small, never 0", 180, 288, { size: 13, c: P.soft });
+        }
+      },
+    },
+    "2-3": {
+      h: 316, dur: 7,
+      cap: ["Draw the base, raise a perpendicular, and swing the compass. Where the arc cuts, the height is √x.",
+        "പാദം വരയ്ക്കൂ, ലംബം ഉയർത്തൂ, കോമ്പസ് ചുറ്റിക്കൂ. ചാപം മുറിക്കുന്നിടത്ത് ഉയരം √x ആണ്."],
+      ex: { x: 7 }, c: [{ x: 11 }, { zoom: 2, z: 2 }],
+      clock: (u, v) => (v.zoom ? "zoom in" : u < 0.2 ? "base" : u < 0.38 ? "perpendicular" : u < 0.7 ? "compass" : "measure"),
+      read(u, v) { if (v.zoom) return zoomRead(u, v.zoom, v.z); const q = tri23(v); return [["Hypotenuse", n(q.h)], ["Base", n(q.l)], ["Height", u > 0.8 ? `√${n(q.x)} ≈ ${n(Math.sqrt(q.x), 3)}` : "?"]]; },
+      draw(k, u, v) {
+        if (v.zoom) return zoom(k, u, v.zoom, v.z);
+        k.bg("#EEF7F0", P.paper); const q = tri23(v), H = Math.sqrt(q.x), s = Math.min(150 / Math.max(q.l, 1), 168 / H, 26 + 60 / H), B = [70, 232], F = [70 + q.l * s, 232], T = [F[0], 232 - H * s], full = Math.min(204, q.h * s * 1.16);
+        G.grow(k, B, F, seg(u, 0, 0.16), P.sky, 4); if (u > 0.12) k.text(`${n(q.l)}`, (B[0] + F[0]) / 2, 250, { size: 14, c: P.skyD });
+        const p = seg(u, 0.2, 0.36); if (p > 0) { G.grow(k, F, [F[0], 232 - full], p, P.mute, 2, [6, 4]); G.square(k, F, B, T, 9); }
+        /* compass: legs from B, pencil end on the arc */
+        const c = seg(u, 0.4, 0.66), aT = Math.atan2(H, q.l), a0 = Math.max(0, aT - 0.42), a = lerp(a0, aT + 0.14, ease(c)), R = q.h * s;
+        if (c > 0) { k.arc(B[0], B[1], R, (a0 * 180) / Math.PI, (a * 180) / Math.PI, { s: P.coral, w: 2.6 }); if (u < 0.74) { const E = [B[0] + Math.cos(a) * R, B[1] - Math.sin(a) * R], M = [(B[0] + E[0]) / 2 - Math.sin(a) * 34, (B[1] + E[1]) / 2 - Math.cos(a) * 34]; k.line(B[0], B[1], M[0], M[1], P.steelD, 4.5); k.line(M[0], M[1], E[0], E[1], P.steelD, 4.5); k.circ(M[0], M[1], 6, { f: P.steel, s: P.ink, w: 1.6 }); k.circ(E[0], E[1], 3, { f: P.coralD }); k.text(`opened to ${n(q.h)}`, M[0] - 4, M[1] - 14, { size: 12.5, c: P.coralD }); } }
+        const t = seg(u, 0.7, 0.8); if (t > 0) { G.grow(k, B, T, t, P.coral, 4); G.grow(k, F, T, t, P.mint, 5); k.circ(T[0], T[1], 5, { f: P.gold, s: P.ink, w: 1.6 }); if (t >= 1) { G.side(k, B, T, n(q.h), -14, { c: P.coralD, size: 14 }); k.tag(`√${n(q.x)}`, F[0] + 12, (F[1] + T[1]) / 2, { a: "left", c: P.mintD, size: 14 }); } }
+        const m = ease(seg(u, 0.82, 0.92)); if (m > 0) { const x = F[0] + lerp(140, 58, m), Hh = Math.ceil(H) * s; k.at(x, 232, -Math.PI / 2, () => { k.rect(0, 0, Hh, 18, { f: "#FFF3C8", s: P.goldD, w: 1.4 }); for (let i = 0; i <= Math.ceil(H) * 10; i++) if (s > 30 || i % 5 === 0) k.line((i * s) / 10, 0, (i * s) / 10, i % 10 ? 5 : 11, P.goldD, 1); }); if (m >= 1) { k.line(T[0], T[1], x + 18, T[1], P.mintD, 1.4, [4, 3]); k.text(`${n(H, 2)}`, x + 22, T[1], { size: 13.5, c: P.mintD, a: "left" }); } }
+        G.say(k, seg(u, 0.72, 0.82), `height² = ${n(q.h)}² − ${n(q.l)}² = ${n(q.h * q.h)} − ${n(q.l * q.l)} = ${n(q.x)}`, 180, 276);
+        G.say(k, seg(u, 0.9, 1), `height = √${n(q.x)}`, 180, 300, { c: P.mintD, size: 16 });
+      },
+    },
+    "2-4": {
+      h: 304, dur: 7,
+      cap: ["Lay the rods end to end. Two roots together are longer than the root of the sum.",
+        "വടികൾ അറ്റത്തോട് അറ്റം ചേർത്തു വയ്ക്കൂ. രണ്ട് മൂലങ്ങൾ ചേർന്നാൽ തുകയുടെ മൂലത്തെക്കാൾ നീളമുണ്ട്."],
+      ex: { tr: 3, un: 2 }, c: [{ rods: [5, -2, 1], q: 3 }, { a: 4, b: 9 }],
+      clock: (u, v) => (v.tr ? "open the triangle" : v.rods ? "count the rods" : u < 0.5 ? "sides of squares" : "compare"),
+      read(u, v) {
+        if (v.tr) return [["Side", `√${v.tr} + ${v.un}`], ["Perimeter", u > 0.8 ? `3√${v.tr} + ${3 * v.un}` : "?"], ["About", u > 0.8 ? `${n(3 * Math.sqrt(v.tr) + 3 * v.un)} cm` : "?"]];
+        if (v.rods) { const s = v.rods.reduce((a, b) => a + b, 0); return [["One rod", `√${v.q} ≈ ${n(Math.sqrt(v.q), 3)}`], ["Rods left", u > 0.75 ? s : "?"], ["Answer", u > 0.85 ? `${s === 1 ? "" : s}√${v.q}` : "?"]]; }
+        return [[`√${v.a} + √${v.b}`, u > 0.5 ? n(Math.sqrt(v.a) + Math.sqrt(v.b), 3) : "?"], [`√${v.a + v.b}`, u > 0.7 ? n(Math.sqrt(v.a + v.b), 3) : "?"], ["Gap", u > 0.85 ? n(Math.sqrt(v.a) + Math.sqrt(v.b) - Math.sqrt(v.a + v.b), 3) : "?"]];
+      },
+      draw(k, u, v) {
+        k.bg("#F3EEFC", P.paper);
+        if (v.tr) return openTri(k, u, v); if (v.rods) return rods(k, u, v);
+        const A = Math.sqrt(v.a), B = Math.sqrt(v.b), C = Math.sqrt(v.a + v.b), s = Math.min(320 / (A + B), 40), x0 = 180 - ((A + B) * s) / 2, yT = 26 + Math.max(A, B) * s, sc = Math.min(1, 130 / (Math.max(A, B) * s)), y0 = 30 + 130;
+        const as = A * s * sc, bs = B * s * sc, xA = 180 - (as + bs + 30) / 2, xB = xA + as + 30;
+        k.rect(xA, y0 - as, as, as, { f: P.skyL, s: P.ink, w: 1.8 }); k.text(`area ${v.a}`, xA + as / 2, y0 - as / 2, { size: 13, halo: false }); k.rect(xB, y0 - bs, bs, bs, { f: P.mintL, s: P.ink, w: 1.8 }); k.text(`area ${v.b}`, xB + bs / 2, y0 - bs / 2, { size: 13, halo: false });
+        const t = ease(seg(u, 0.14, 0.44)), yR = 198;
+        k.line(lerp(xA, x0, t), lerp(y0, yR, t), lerp(xA + as, x0 + A * s, t), lerp(y0, yR, t), P.sky, 9); k.line(lerp(xB, x0 + A * s, t), lerp(y0, yR, t), lerp(xB + bs, x0 + (A + B) * s, t), lerp(y0, yR, t), P.mint, 9);
+        if (t >= 1) { k.text(`√${v.a}`, x0 + (A * s) / 2, yR - 14, { size: 13.5, c: P.skyD }); k.text(`√${v.b}`, x0 + (A + B / 2) * s, yR - 14, { size: 13.5, c: P.mintD }); }
+        const c = seg(u, 0.54, 0.72); if (c > 0) { G.grow(k, [x0, yR + 26], [x0 + C * s, yR + 26], c, P.coral, 9); if (c >= 1) k.text(`√${v.a + v.b}, side of a square of area ${v.a + v.b}`, x0 + (C * s) / 2, yR + 44, { size: 12.5, c: P.coralD }); }
+        const g = seg(u, 0.78, 0.9); if (g > 0) { k.rect(x0 + C * s, yR + 20, (A + B - C) * s * g, 12, { f: "rgba(255,201,60,0.55)", s: P.goldD, w: 1.6, dash: [4, 3] }); k.line(x0 + (A + B) * s, yR - 6, x0 + (A + B) * s, yR + 34, P.goldD, 1.4, [3, 3]); }
+        G.say(k, seg(u, 0.88, 1), `gap ${n(A + B - C, 2)}: √${v.a} + √${v.b} is longer than √${v.a + v.b}`, 180, 282, { c: P.plum });
+      },
+    },
+    "2-spiral": {
+      h: 330, dur: v => 2 + v.m * 0.4,
+      cap: ["Each new triangle stands on the last slanting side, with a new leg of length 1. The slanting sides are √2, √3, √4 …",
+        "ഓരോ പുതിയ ത്രികോണവും പഴയതിന്റെ കർണത്തിന്മേൽ, 1 നീളമുള്ള ലംബത്തോടെ. കർണങ്ങൾ √2, √3, √4 … എന്നിങ്ങനെ."],
+      clock: (u, v) => `${Math.min(v.m, Math.ceil(u * v.m))} triangles`,
+      read: (u, v) => { const i = Math.max(1, Math.min(v.m, Math.ceil(u * v.m))); return [["Triangles", i], ["Longest side", `√${i + 1}`], ["About", n(Math.sqrt(i + 1), 3)]]; },
+      draw(k, u, v) {
+        k.bg("#EEF7F0", P.paper); const m = v.m, s = Math.min(70, 142 / Math.sqrt(m + 1)), C = [180, 168], tx = []; let a = 0;
+        for (let i = 1; i <= m; i++) { const t = clamp(u * m - (i - 1)); if (t <= 0) break; const R = Math.sqrt(i) * s, d = Math.atan(1 / Math.sqrt(i)), A = [C[0] + Math.cos(a) * R, C[1] - Math.sin(a) * R], dir = a + Math.PI / 2, B = [A[0] + Math.cos(dir) * s * t, A[1] - Math.sin(dir) * s * t]; k.poly([C, A, B], { f: `hsla(${(i * 28) % 360},65%,82%,0.85)`, s: P.ink, w: 1.6, close: true }); if (t >= 1) tx.push([`√${i + 1}`, lerp(C[0], B[0], 0.8), lerp(C[1], B[1], 0.8)]); if (i === 1 && s > 40) k.text("1", (C[0] + A[0]) / 2, C[1] + 12, { size: 13 }); a += d; }
+        tx.forEach(q => k.text(q[0], q[1], q[2], { size: 12.5 })); k.text("every outer edge = 1", 180, 316, { size: 13, c: P.soft });
+      },
+    },
+    "2-zoom": {
+      h: 316, dur: v => 1.6 + v.z * 1.7,
+      cap: ["Look closer and closer. The number is always between two marks, and never on one.",
+        "കൂടുതൽ അടുത്തു നോക്കൂ. സംഖ്യ എപ്പോഴും രണ്ട് അടയാളങ്ങൾക്കിടയിലാണ്, ഒന്നിലും കൃത്യമായി വീഴുന്നില്ല."],
+      clock: (u, v) => `${Math.min(v.z, Math.floor(u * v.z + 0.3))} decimals`,
+      read: (u, v) => zoomRead(u, v.q, v.z), draw(k, u, v) { zoom(k, u, v.q, v.z); },
+    },
+  });
+  const tri23 = v => (v.h !== undefined ? { h: v.h, l: Math.min(v.l, v.h - 0.5), x: v.h * v.h - Math.min(v.l, v.h - 0.5) ** 2 } : { h: (v.x + 1) / 2, l: (v.x - 1) / 2, x: v.x });
+
+  /* tiles pushed together into the largest square */
+  function tiles(k, u, N) {
+    const s = Math.floor(Math.sqrt(N)), left = N - s * s, z = Math.min(30, 160 / (s + 1)), x0 = 180 - (s * z) / 2 + (left ? 14 : 0), y0 = 66; k.bg("#EAF4FB", P.paper);
+    k.text(`Can ${N} tiles make a square?`, 180, 22, { size: 15, c: P.plum });
+    for (let i = 0; i < N; i++) { const t = ease(clamp(seg(u, 0.08, 0.7) * 1.5 - (i / N) * 0.5)), sx = 24 + (i % 12) * 26, sy = 246 + Math.floor(i / 12) * 24, r = Math.floor(i / s), extra = i >= s * s, tx = extra ? x0 - z - 14 - (i - s * s) % 2 * (z + 2) : x0 + (i % s) * z, ty = extra ? y0 + Math.floor((i - s * s) / 2) * (z + 2) : y0 + r * z; k.at(lerp(sx, tx, t) + 12, lerp(sy, ty, t) + 12, (1 - t) * (rnd(i) - 0.5), () => k.rect(-12 * (z / 26), -12 * (z / 26), z * 0.92, z * 0.92, { f: extra ? P.coralL : P.skyL, s: extra ? P.coralD : P.ink, w: 1.6, r: 2 })); }
+    if (u > 0.74) { k.text(`${s} × ${s} = ${s * s}`, x0 + (s * z) / 2, y0 + s * z + 16, { size: 14, c: P.skyD }); k.text(left ? `${left} left over: ${N} is not a square number` : "nothing left over", 180, 262, { size: 14.5, c: left ? P.coralD : P.mintD }); k.text(left ? `√${N} has no fraction: irrational` : `√${N} = ${s}: a natural number`, 180, 286, { size: 15, c: P.plum }); }
+  }
+  /* p² = 2q² can be halved for ever, so there is no lowest form */
+  function descent(k, u) {
+    k.bg("#FFF1EF", P.paper); const st = Math.min(4, Math.floor(u * 4.6)), f = clamp(u * 4.6 - st);
+    k.text("Suppose p²/q² = 2 in lowest terms", 180, 20, { size: 14.5, c: P.plum });
+    for (let i = 0; i <= st; i++) { const z = 104 / 2 ** i, x = [12, 128, 204, 252, 284][i], a = i === st ? f : 1; k.alpha(a, () => { k.rect(x, 60, z, z, { f: P.skyL, s: P.ink, w: 1.8 }); const q = z / Math.SQRT2; k.rect(x, 74 + z, q, q, { f: P.goldL, s: P.ink, w: 1.6 }); if (i < 3) k.text(["p", "p/2", "p/4"][i], x + z / 2, 50, { size: 13, c: P.skyD }); if (i < 2) k.text(["q²", "q²/4"][i], x + q / 2, 74 + z + q / 2, { size: 12.5, halo: false }); if (i === 0) k.rect(x + q + 4, 74 + z, q * 0.36, q, { f: P.goldL, s: P.ink, w: 1.2 }); }); }
+    k.text(["the square on p equals two squares on q", "p² is even, so p is even: halve it", "then q² is even, so q is even: halve it", "both can be halved again, and again …", "it never ends: such p and q do not exist"][st], 180, 280, { size: 14, c: P.coralD });
+  }
+  const br = (q, d) => { const m = 10 ** d, lo = Math.floor(Math.sqrt(q) * m + 1e-9) / m; return [lo, lo + 1 / m]; };
+  function zoomRead(u, q, z) { const d = Math.min(z, Math.floor(u * z + 0.3)), [a, b] = br(q, d); return [["Below", `${a.toFixed(d)}² = ${n(a * a, 2 * d > 6 ? 6 : 2 * d)}`], ["Above", `${b.toFixed(d)}² = ${n(b * b, 2 * d > 6 ? 6 : 2 * d)}`], ["So", `√${q} = ${a.toFixed(d)}…`]]; }
+  function zoom(k, u, q, z) {
+    k.bg("#EAF4FB", P.paper); const R = Math.sqrt(q), pos = clamp(u * z, 0, z), d = Math.min(z - 1, Math.floor(pos)), f = pos >= z ? 1 : pos - d;
+    k.text(`Where is √${q}?`, 180, 20, { size: 15.5, c: P.plum });
+    /* line now: tenths of the last step. zoom moves [lo, lo + step] to the whole width */
+    const line = (y, dep, hl) => { const [lo, hi] = br(q, dep), st = (hi - lo) / 10, x0 = 26, w = 308, X = v => x0 + ((v - lo) / (hi - lo)) * w; const [a, b] = br(q, dep + 1); if (hl > 0) k.rect(X(a), y - 16, X(b) - X(a), 32, { f: `rgba(255,201,60,${0.6 * hl})`, s: P.goldD, w: 1.6, r: 4 }); k.line(x0, y, x0 + w, y, P.ink, 2.4); for (let i = 0; i <= 10; i++) { k.line(X(lo + i * st), y - (i % 10 ? 6 : 10), X(lo + i * st), y + (i % 10 ? 6 : 10), P.ink, i % 10 ? 1.2 : 2); } k.text(lo.toFixed(dep), x0, y + 22, { size: 12.5, c: P.soft }); k.text(hi.toFixed(dep), x0 + w, y + 22, { size: 12.5, c: P.soft }); k.circ(X(R), y, 5.5, { f: P.coral, s: P.ink, w: 1.6 }); return { X, a, b }; };
+    const A = line(92, d, seg(f, 0.15, 0.35)), t = ease(seg(f, 0.4, 0.8));
+    if (f > 0.15) { k.text(`${A.a.toFixed(d + 1)}`, A.X(A.a) - 3, 62, { size: 12, c: P.goldD, a: "right" }); k.text(`${A.b.toFixed(d + 1)}`, A.X(A.b) + 3, 62, { size: 12, c: P.goldD, a: "left" }); }
+    if (t > 0) { const x1 = lerp(A.X(A.a), 26, t), x2 = lerp(A.X(A.b), 334, t), y = lerp(92, 206, t); k.poly([[A.X(A.a), 108], [A.X(A.b), 108], [x2, y - 18], [x1, y - 18]], { f: "rgba(255,235,173,0.55)", s: P.goldD, w: 1.2, close: true }); if (t >= 1) line(206, d + 1, 0); else k.line(x1, y, x2, y, P.ink, 2.4); k.text("magnified 10 times", 180, 150, { size: 12, c: P.goldD }); }
+    if (f > 0.8) { const D = 2 * (d + 1) > 6 ? 6 : 2 * (d + 1); k.text(`${A.a.toFixed(d + 1)}² = ${n(A.a ** 2, D)}  is below ${q}`, 180, 256, { size: 13.5, c: P.skyD }); k.text(`${A.b.toFixed(d + 1)}² = ${n(A.b ** 2, D)}  is above ${q}`, 180, 278, { size: 13.5, c: P.coralD }); k.text(`√${q} lies between ${A.a.toFixed(d + 1)} and ${A.b.toFixed(d + 1)}`, 180, 302, { size: 14.5, c: P.plum }); }
+  }
+  /* the sides of an equilateral triangle open out into one line */
+  function openTri(k, u, v) {
+    const R = Math.sqrt(v.tr), L = R + v.un, s = Math.min(320 / (3 * L), 100 / L * 1.2), t = ease(seg(u, 0.2, 0.62)), Z = L * s, x0 = 180 - Z / 2, y = 150; let a = [2 * Math.PI / 3, 0, -Math.PI / 3 * 2];
+    k.text(`side = √${v.tr} + ${v.un} cm`, 180, 22, { size: 15, c: P.plum });
+    const seg2 = (A, dir) => { const m = [A[0] + Math.cos(dir) * R * s, A[1] - Math.sin(dir) * R * s], B = [A[0] + Math.cos(dir) * Z, A[1] - Math.sin(dir) * Z]; k.line(A[0], A[1], m[0], m[1], P.sky, 7); k.line(m[0], m[1], B[0], B[1], P.gold, 7); k.circ(A[0], A[1], 4.5, { f: P.ink }); k.circ(B[0], B[1], 4.5, { f: P.ink }); return B; };
+    const sh = 0, xb = x0 + sh, L0 = [xb, y], R0 = seg2(L0, 0); seg2(R0, lerp((2 * Math.PI) / 3, 0, t)); seg2(L0, lerp(Math.PI / 3, Math.PI, t));
+    if (t >= 1) { k.text("unrolled perimeter", 180, y - 20, { size: 13, c: P.soft }); }
+    const g = ease(seg(u, 0.66, 0.84)); if (g > 0) { let x = 180 - (3 * L * s) / 2; const Y = 206; for (let i = 0; i < 3; i++) { const xs = 180 - (3 * L * s) / 2 + i * Z; const from = xs, to = x + i * R * s; k.line(lerp(from, to, g), lerp(y, Y, g), lerp(from, to, g) + R * s, lerp(y, Y, g), P.sky, 7); const f2 = xs + R * s, t2 = x + 3 * R * s + i * v.un * s; k.line(lerp(f2, t2, g), lerp(y, Y, g), lerp(f2, t2, g) + v.un * s, lerp(y, Y, g), P.gold, 7); } if (g >= 1) { k.text(`3√${v.tr}`, x + 1.5 * R * s, Y - 14, { size: 14, c: P.skyD }); k.text(`${3 * v.un}`, x + (3 * R + 1.5 * v.un) * s, Y - 14, { size: 14, c: P.goldD }); } }
+    G.say(k, seg(u, 0.84, 0.92), `perimeter = 3√${v.tr} + ${3 * v.un}`, 180, 248, { size: 16, c: P.coralD }); G.say(k, seg(u, 0.92, 1), `≈ ${n(3 * R, 2)} + ${3 * v.un} = ${n(3 * L, 2)} cm`, 180, 276);
+    if (v.gr !== undefined && u > 0.9) k.text(`you said ${v.gr}√${v.tr} + ${v.gu}`, 180, 296, { size: 12.5, c: P.soft });
+  }
+  /* equal rods of length √q, put down and taken away */
+  function rods(k, u, v) {
+    const m = v.rods, tot = m.reduce((a, b) => a + b, 0), max = 8, w = 40, x0 = 180 - (max * w) / 2; let have = 0; k.text(`one rod = √${v.q}`, 180, 22, { size: 14.5, c: P.plum }); k.line(180 - w / 2, 40, 180 + w / 2, 40, P.sky, 8);
+    m.forEach((d, i) => { const t = seg(u, 0.06 + i * 0.24, 0.26 + i * 0.24), y = 82 + i * 46; if (t <= 0) return; for (let j = 0; j < Math.abs(d); j++) { const a = clamp(t * Math.abs(d) - j), x = x0 + (d > 0 ? have + j : have - 1 - j) * w; k.alpha(d > 0 ? a : 1, () => k.line(x + 3, y + (1 - a) * -18, x + w - 3, y + (1 - a) * -18, d > 0 ? P.sky : P.coral, 9)); if (d < 0) k.line(x + 6, y - 8, x + 6 + (w - 12) * a, y - 8 + 16 * a, P.coralD, 2.4); } k.text(`${d > 0 ? (i ? "+ " : "") : "− "}${Math.abs(d) === 1 ? "" : Math.abs(d)}√${v.q}`, x0 + max * w - 2, y - 17, { size: 14, a: "right", c: d > 0 ? P.skyD : P.coralD }); have += d; });
+    const e = seg(u, 0.78, 0.92); if (e > 0) { const y = 230; for (let j = 0; j < tot; j++) k.line(x0 + j * w + 3, y, x0 + j * w + 3 + (w - 6) * e, y, P.mint, 10); k.text(`left: ${tot} rods = ${tot === 1 ? "" : tot}√${v.q}`, 180, 256, { size: 16, c: P.mintD }); }
+    if (v.g !== undefined && u > 0.92) k.text(`you said ${v.g} rods`, 180, 284, { size: 13.5, c: v.g === tot ? P.mintD : P.coralD }); else if (e >= 1) k.text(`(${m.map((d, i) => (d < 0 ? `− ${-d}` : i ? `+ ${d}` : d)).join(" ")})√${v.q}`, 180, 284, { size: 13.5, c: P.soft });
+  }
+
+  /* ---- Visual Lab ---- */
+  const { pick, randInt } = window.MS;
+  window.MS.registerLabs({
+    2: window.MS.sceneLab({
+      missions: window.MS.labs[2].missions,
+      tabs: [{ label: "Spiral of roots", scene: "2-spiral", vals: { m: 6 }, controls: [{ id: "m", label: "Triangles", min: 1, max: 16, step: 1 }] },
+        { label: "Nested Decimal Zoom", scene: "2-zoom", vals: { q: 2, z: 2 }, controls: [{ id: "q", label: "Which root?", type: "select", options: [2, 3, 5, 6, 7].map(q => ({ v: q, label: `√${q}` })) }, { id: "z", label: "Decimal places", min: 1, max: 5, step: 1 }] },
+        { label: "Compass and √x", scene: "2-3", vals: { x: 5 }, controls: [{ id: "x", label: "Number x", min: 2, max: 15, step: 1 }] }],
+      check(v, tab, mark, u) { if (tab === 0 && v.m >= 10 && u >= 1) mark(1); if (tab === 1 && v.z >= 4 && u >= 1) mark(2); if (tab === 1 && [3, 5].includes(Number(v.q))) mark(3); },
+    }),
+  });
+
+  /* ---- Six stages ---- */
+  const T = window.MS.sceneTask, plot = window.INTERACTIVE_PLAY[2];
+  window.MS.registerPlay(2, [
+    () => {
+      const a = randInt(2, 9); return T({
+        subtopic: "Square & Diag", scene: "2-1", start: { a: 1 }, sol: { a }, goal: v => v.a === a, controls: [{ id: "a", label: "Side of the small square", min: 1, max: 10, step: 1 }],
+        prompt: `The square on the diagonal must have area <strong>${2 * a * a}</strong>. How long is the side of the small square?`, ml: `വികർണത്തിലെ സമചതുരത്തിന്റെ പരപ്പളവ് ${2 * a * a} ആകണം. ചെറിയ സമചതുരത്തിന്റെ വശം എത്ര?`,
+        hint: `The big square is two small ones. Half of ${2 * a * a} is ${a * a}.`, hintMl: `വലുത് രണ്ട് ചെറുത് ചേർന്നതാണ്. ${2 * a * a}-ന്റെ പകുതി ${a * a}.`,
+        why: `${2 * a * a} ÷ 2 = ${a * a}, and ${a} × ${a} = ${a * a}, so the side is <strong>${a}</strong>. The diagonal itself is ${a}√2.`, whyMl: `${2 * a * a} ÷ 2 = ${a * a}, അതിനാൽ വശം ${a}. വികർണം ${a}√2.`,
+        ok: () => `Two squares of area ${a * a} make ${2 * a * a}.`, bad: v => `Side ${v.a} gives a big square of ${2 * v.a * v.a}. You need ${2 * a * a}.`,
+      });
+    },
+    () => {
+      const s = pick([9, 16, 25, 36]), o = [pick([10, 12]), pick([20, 24]), pick([18, 30])].filter(x => x !== s), rat = pick([0, 1]), irr = pick(o), list = rat ? [s, ...o.slice(0, 2)] : [irr, pick([9, 16]), 25];
+      return T({
+        subtopic: "Rational?", scene: "2-2", start: { sq: 4 }, choices: list.map(q => ({ label: `√${q}`, vals: { sq: q }, ok: rat ? q === s : q === irr, why: Number.isInteger(Math.sqrt(q)) ? `${q} tiles make a full square, so √${q} = ${Math.sqrt(q)}.` : `${q} tiles never make a full square, so √${q} is irrational.` })).sort((a, b) => a.vals.sq - b.vals.sq),
+        prompt: `Which of these is <strong>${rat ? "rational" : "irrational"}</strong>? Choose one and push the tiles together.`, ml: `ഇവയിൽ ${rat ? "ഭിന്നകസംഖ്യ" : "അഭിന്നകസംഖ്യ"} ഏത്? തിരഞ്ഞെടുത്ത് ഓടുകൾ ചേർത്തു നോക്കൂ.`,
+        hint: "If the tiles make a full square with nothing left over, the root is a whole number.", hintMl: "ഓടുകൾ ബാക്കിയില്ലാതെ സമചതുരമായാൽ മൂലം പൂർണസംഖ്യയാണ്.",
+        why: rat ? `${s} tiles make a ${Math.sqrt(s)} × ${Math.sqrt(s)} square, so <strong>√${s} = ${Math.sqrt(s)}</strong>.` : `${irr} tiles always leave some over, so <strong>√${irr}</strong> is irrational.`, whyMl: rat ? `√${s} = ${Math.sqrt(s)}.` : `${irr} ഓടുകൾ കൊണ്ട് സമചതുരം പറ്റില്ല. √${irr} അഭിന്നകമാണ്.`, ok: () => (rat ? `√${s} = ${Math.sqrt(s)}: rational.` : `Tiles left over: √${irr} is irrational.`),
+      });
+    },
+    () => Object.assign(plot(3), { motion: { scene: "2-zoom", vals: { q: 2, z: 3 } } }),
+    () => {
+      const x = pick([3, 5, 6, 7, 8, 10, 11, 12, 13]), h = (x + 1) / 2, l = (x - 1) / 2; return T({
+        subtopic: "Line & Root", scene: "2-3", start: { h: 2, l: 1 }, sol: { h, l }, goal: v => Math.abs(tri23(v).x - x) < 1e-9,
+        controls: [{ id: "h", label: "Compass opening (long side)", min: 1.5, max: 8, step: 0.5 }, { id: "l", label: "Base", min: 0.5, max: 7, step: 0.5 }],
+        prompt: `Set the base and the compass so that the height becomes exactly <strong>√${x}</strong>.`, ml: `ഉയരം കൃത്യം √${x} ആകാൻ പാദവും കോമ്പസും ക്രമീകരിക്കൂ.`,
+        hint: `Try (x + 1)/2 for the compass and (x − 1)/2 for the base.`, hintMl: `കോമ്പസ് (x + 1)/2, പാദം (x − 1)/2 എന്ന് എടുത്തു നോക്കൂ.`,
+        why: `${n(h)}² − ${n(l)}² = ${n(h * h)} − ${n(l * l)} = <strong>${x}</strong>, so the height is √${x}.`, whyMl: `${n(h)}² − ${n(l)}² = ${x}, അതിനാൽ ഉയരം √${x}.`, ok: v => `${n(v.h)}² − ${n(tri23(v).l)}² = ${x}: the height is √${x}.`, bad: v => `Your height is √${n(tri23(v).x)}. You need √${x}.`,
+      });
+    },
+    () => {
+      const q = pick([2, 3, 5, 6, 7]), a = randInt(4, 6), b = randInt(1, 3), c = randInt(1, 3), g = a - b + c, r = [a, -b, c]; return T({
+        subtopic: "Combine Roots", scene: "2-4", start: { rods: r, q, g: 1 }, sol: { g }, goal: v => v.g === g, controls: [{ id: "g", label: `How many √${q} rods are left?`, min: 1, max: 10, step: 1 }],
+        prompt: `<strong>${a}√${q} − ${b === 1 ? "" : b}√${q} + ${c === 1 ? "" : c}√${q}</strong> = how many rods of length √${q}?`, ml: `${a}√${q} − ${b === 1 ? "" : b}√${q} + ${c === 1 ? "" : c}√${q} എന്നത് √${q} നീളമുള്ള എത്ര വടികൾ?`,
+        hint: "All rods are equal, so just count them.", hintMl: "എല്ലാ വടിയും തുല്യം. എണ്ണിയാൽ മതി.", why: `${a} − ${b} + ${c} = ${g}, so the answer is <strong>${g}√${q}</strong>.`, whyMl: `${a} − ${b} + ${c} = ${g}. ഉത്തരം ${g}√${q}.`, ok: () => `${g} rods: ${g}√${q}.`, bad: v => `You said ${v.g}. Watch the rods: ${a}, then ${b} taken away, then ${c} more.`,
+      });
+    },
+    () => {
+      const q = pick([2, 3, 5]), un = randInt(1, 4); return T({
+        subtopic: "Perimeter Mix", scene: "2-4", start: { tr: q, un, gr: 1, gu: un }, sol: { gr: 3, gu: 3 * un }, goal: v => v.gr === 3 && v.gu === 3 * un, controls: [{ id: "gr", label: `Number of √${q}`, min: 1, max: 6, step: 1 }, { id: "gu", label: "Whole number part", min: 1, max: 15, step: 1 }],
+        prompt: `Each side of an equilateral triangle is <strong>√${q} + ${un} cm</strong>. Set its perimeter.`, ml: `സമഭുജത്രികോണത്തിന്റെ ഓരോ വശവും √${q} + ${un} cm. ചുറ്റളവ് ക്രമീകരിക്കൂ.`,
+        hint: "Open the three sides into one line. Count the blue parts and the yellow parts apart.", hintMl: "മൂന്ന് വശവും ഒറ്റ വരയാക്കൂ. നീലയും മഞ്ഞയും വെവ്വേറെ എണ്ണൂ.", why: `3 × (√${q} + ${un}) = <strong>3√${q} + ${3 * un}</strong>. The √${q} parts and the whole parts cannot be mixed.`, whyMl: `3 × (√${q} + ${un}) = 3√${q} + ${3 * un}.`,
+        ok: () => `3√${q} + ${3 * un} cm, about ${n(3 * Math.sqrt(q) + 3 * un)} cm.`, bad: v => `You said ${v.gr}√${q} + ${v.gu}. Three sides give 3 blue parts and 3 yellow parts.`,
+      });
+    },
+  ]);
+})();
+
+
+/* ===== scenes_ch3.js ===== */
+/* Chapter 3, Parallel Lines: a strip on ruled paper, a sliding cut, folded corners, a card balanced on a pencil. */
+(() => {
+  "use strict";
+  const { P, clamp, lerp, ease, seg, rad, TAU } = window.MS.motion, G = window.MS.geo, { n, mid } = G;
+
+  /* triangle of 3-2 in pixels */
+  const cutTri = v => {
+    if (v.t !== undefined) { const A = [178 + v.ax * 30, 40], B = [60, 196], C = [306, 196], u = 24, ab = G.dist(A, B) / u, ac = G.dist(A, C) / u; return { A, B, C, ab, ac, ad: ab * v.t, r: v.t, dec: 1 }; }
+    const ad = Math.min(v.ad, v.ab - 1), th = rad(62), s = Math.min(166 / (Math.sin(th) * v.ab), 260 / (v.ab * Math.cos(th) + v.ac), 24);
+    /* AB slants to the left, AC to the right, with a true angle A */
+    let best = null; for (let g = 20; g <= 75; g += 1) { const Bx = -v.ab * Math.sin(rad(g)), By = v.ab * Math.cos(rad(g)); const cy = By / v.ac; if (cy > 0.99) continue; const Cx = v.ac * Math.sqrt(1 - cy * cy), wd = Cx - Bx, f = Math.min(270 / wd, 156 / By); const sc = f * Math.min(wd, By * 1.6); if (!best || sc > best.sc) best = { sc, f, Bx, By, Cx }; }
+    const f = best.f, x0 = 180 - ((best.Bx + best.Cx) * f) / 2, A = [x0, 40], B = [x0 + best.Bx * f, 40 + best.By * f], C = [x0 + best.Cx * f, 40 + best.By * f];
+    return { A, B, C, ab: v.ab, ac: v.ac, ad, r: ad / v.ab, s };
+  };
+
+  window.MS.registerScenes({
+    "3-1": {
+      h: 316, dur: 7.5,
+      cap: ["Tilt the strip until its ends touch the first and last lines. The ruled lines mark it into equal pieces.",
+        "റിബൺ ചരിച്ച് അറ്റങ്ങൾ ആദ്യത്തെയും അവസാനത്തെയും വരകളിൽ തൊടുവിക്കൂ. വരകൾ അതിനെ തുല്യ ഭാഗങ്ങളാക്കും."],
+      ex: { len: 10, n: 4 }, c: [{ len: 21, n: 7 }, { two: 3, n: 4 }],
+      clock: (u, v) => (v.two ? (u < 0.45 ? "first line" : "steeper line") : u < 0.4 ? "tilt" : u < 0.66 ? "mark" : "lay it flat"),
+      read(u, v) { if (v.two) return [["On line 1", `${v.two} cm each`], ["On line 2", u > 0.8 ? "equal, but longer" : "?"]]; const m = v.ln !== undefined ? v.ln - 1 : v.n; return [["Lines used", m + 1], ["Equal pieces", u > 0.64 ? m : "?"], ["Each piece", u > 0.85 ? `${n(v.len / m)} cm` : "?"]]; },
+      draw(k, u, v) {
+        const m = v.ln !== undefined ? v.ln - 1 : v.n, y0 = 44, dy = v.two ? 38 : 21; k.bg(P.paper); k.rect(0, 0, 360, v.two ? 226 : 214, { f: "#FFFFFF" }); k.line(30, 0, 30, v.two ? 226 : 214, P.coralL, 2);
+        for (let i = -1; i < (v.two ? 6 : 9); i++) { const on = i >= 0 && i <= m; k.line(0, y0 + i * dy, 360, y0 + i * dy, on ? P.sky : "#CFE0EC", on ? 2 : 1); if (on) k.text(`${i + 1}`, 18, y0 + i * dy, { size: 11, c: P.skyD }); }
+        if (v.two) {
+          const L = [[80, y0], [120, y0 + m * dy]], R = [[196, y0], [330, y0 + m * dy]], t1 = seg(u, 0.05, 0.35), t2 = seg(u, 0.42, 0.72);
+          G.grow(k, L[0], L[1], t1, P.coral, 5); G.grow(k, R[0], R[1], t2, P.mint, 5);
+          for (let i = 0; i <= m; i++) { if (t1 * m >= i) { const Q = mid(L[0], L[1], i / m); k.circ(Q[0], Q[1], 4, { f: P.gold, s: P.ink, w: 1.4 }); if (i && t1 * m >= i) k.text(`${v.two}`, mid(L[0], L[1], (i - 0.5) / m)[0] - 14, y0 + (i - 0.5) * dy, { size: 13, c: P.coralD }); } if (t2 * m >= i && t2 > 0) { const Q = mid(R[0], R[1], i / m); k.circ(Q[0], Q[1], 4, { f: P.gold, s: P.ink, w: 1.4 }); if (i) k.text("same", mid(R[0], R[1], (i - 0.5) / m)[0] + 26, y0 + (i - 0.5) * dy, { size: 12, c: P.mintD }); } }
+          G.say(k, seg(u, 0.3, 0.4), "equal gaps cut equal pieces on line 1", 180, 246, { c: P.coralD }); G.say(k, seg(u, 0.74, 0.84), "and equal pieces on every other line", 180, 270, { c: P.mintD }); G.say(k, seg(u, 0.88, 1), "longer pieces when the line slants more", 180, 294);
+          return;
+        }
+        const Lp = 170 + (v.len - 5) * 3.6, end = Math.asin(Math.min(1, (m * dy) / Lp)), x0 = 52, t = ease(seg(u, 0.1, 0.38)), back = ease(seg(u, 0.68, 0.88)), a = end * t * (1 - back), Y = lerp(y0, 246, back), marks = seg(u, 0.42, 0.64);
+        const B = [x0 + Math.cos(a) * Lp, Y + Math.sin(a) * Lp];
+        for (let i = 0; i < m; i++) { const p = [x0 + (Math.cos(a) * Lp * i) / m, Y + (Math.sin(a) * Lp * i) / m], q = [x0 + (Math.cos(a) * Lp * (i + 1)) / m, Y + (Math.sin(a) * Lp * (i + 1)) / m], g = back * 0; k.line(p[0] + g, p[1], q[0], q[1], marks * m > i ? [P.gold, P.coral][i % 2] : "#E8B04A", 11); }
+        for (let i = 0; i <= m; i++) if (marks * m >= i && marks > 0) { const Q = [x0 + (Math.cos(a) * Lp * i) / m, Y + (Math.sin(a) * Lp * i) / m]; k.line(Q[0], Q[1] - 8, Q[0], Q[1] + 8, P.ink, 2); }
+        k.circ(x0, Y, 4.5, { f: P.ink });
+        if (back < 0.02) k.text(`${n(v.len)} cm strip`, Math.min(300, (x0 + B[0]) / 2 + 60), u < 0.3 ? y0 - 24 : y0 - 24, { size: 13.5, c: P.goldD });
+        if (u >= 0.4 && back < 0.05) k.text(`ends on line 1 and line ${m + 1}`, 206, 232, { size: 13.5, c: P.skyD });
+        if (back >= 1) for (let i = 0; i < m; i++) k.text(m > 5 ? n(v.len / m, 1) : n(v.len / m), x0 + (Lp * (i + 0.5)) / m, 264, { size: m > 5 ? 11 : 12.5, c: P.coralD });
+        G.say(k, seg(u, 0.88, 1), `${m + 1} lines make ${m} gaps: ${n(v.len)} ÷ ${m} = ${n(v.len / m)} cm each`, 180, 292, { size: 13.5 });
+      },
+    },
+    "3-2": {
+      h: 326, dur: 6.5,
+      cap: ["The cut stays parallel to the base as it slides. It always takes the same share of both sides.",
+        "മുറിക്കുന്ന വര പാദത്തിന് സമാന്തരമായി നീങ്ങുന്നു. രണ്ട് വശങ്ങളെയും ഒരേ അംശബന്ധത്തിൽ മുറിക്കുന്നു."],
+      ex: { ab: 9, ac: 12, ad: 3 }, c: [{ ab: 10, ac: 15, ad: 4 }, { ab: 10, ac: 15, ad: 4, parts: 5 }],
+      clock: u => (u < 0.7 ? "slide the cut" : "compare"),
+      read(u, v) { const q = cutTri(v), r = q.r * ease(seg(u, 0.05, 0.7)); return [["AD : DB", r > 0.01 ? `${n(q.ab * r, 1)} : ${n(q.ab * (1 - r), 1)}` : "?"], ["AE : EC", r > 0.01 ? `${n(q.ac * r, 1)} : ${n(q.ac * (1 - r), 1)}` : "?"], ["Share cut", `${Math.round(r * 100)}% of each`]]; },
+      draw(k, u, v) {
+        const q = cutTri(v), t = q.r * ease(seg(u, 0.05, 0.7)), { A, B, C } = q, D = mid(A, B, t), E = mid(A, C, t); k.bg("#EEF7F0", P.paper);
+        k.poly([A, B, C], { f: P.mintL, s: P.ink, w: 2.2, close: true }); k.poly([A, D, E], { f: P.goldL, close: true }); k.line(A[0], A[1], D[0], D[1], P.sky, 5); k.line(D[0], D[1], B[0], B[1], P.mint, 5); k.line(A[0], A[1], E[0], E[1], P.sky, 5); k.line(E[0], E[1], C[0], C[1], P.mint, 5);
+        k.line(D[0] - 14, D[1], E[0] + 14, E[1], P.coral, 3.2); k.line(B[0], B[1], C[0], C[1], P.ink, 3);
+        [[(D[0] + E[0]) / 2, D[1]], [(B[0] + C[0]) / 2, B[1]]].forEach(p => k.poly([[p[0] - 4, p[1] - 5], [p[0] + 4, p[1]], [p[0] - 4, p[1] + 5]], { s: P.ink, w: 1.8, close: false }));
+        G.pt(k, A, "A", 0, -14); G.pt(k, B, "B", -12, 6); G.pt(k, C, "C", 12, 6); G.pt(k, D, "D", -24, 0, P.coralD); G.pt(k, E, "E", 24, 0, P.coralD);
+        /* the two sides laid flat, both as long as the picture */
+        const bar = (y, L, nm) => { const x0 = 66, w = 270; k.rect(x0, y, w * t, 18, { f: P.sky, s: P.ink, w: 1.4 }); k.rect(x0 + w * t, y, w * (1 - t), 18, { f: P.mint, s: P.ink, w: 1.4 }); k.text(nm, x0 - 8, y + 9, { size: 13.5, a: "right" }); if (v.parts) for (let i = 1; i < v.parts; i++) k.line(x0 + (w * i) / v.parts, y, x0 + (w * i) / v.parts, y + 18, P.white, 1.6); const a = n(L * t, q.dec || 1), b = n(L * (1 - t), q.dec || 1); if (w * t > 26) k.text(a, x0 + (w * t) / 2, y + 9.5, { size: 12.5, c: P.white, halo: false }); if (w * (1 - t) > 26) k.text(b, x0 + w * t + (w * (1 - t)) / 2, y + 9.5, { size: 12.5, c: P.white, halo: false }); };
+        bar(222, q.ab, "AB"); bar(250, q.ac, "AC"); k.line(66 + 270 * t, 214, 66 + 270 * t, 276, P.coral, 2.4, [5, 3]);
+        G.say(k, seg(u, 0.72, 0.82), v.parts ? "AB is cut 2 : 3, so AC is cut 2 : 3" : `AD ÷ DB = ${n(t / (1 - t))}  and  AE ÷ EC = ${n(t / (1 - t))}`, 180, 290, { size: 13.5 });
+        G.say(k, seg(u, 0.86, 1), v.t !== undefined ? (Math.abs(v.t - 0.5) < 1e-9 ? "cut at the middle: DE is half of BC" : `DE is ${Math.round(v.t * 100)}% of BC`) : v.parts ? "the same ratio on both sides" : `AE = ${n(q.ac * q.r)}, EC = ${n(q.ac * (1 - q.r))}`, 180, 313, { c: P.coralD, size: 15 });
+      },
+    },
+    "3-3": {
+      h: 318, dur: 7.5,
+      cap: ["Join the midpoints and cut. The four small triangles fit exactly on top of one another.",
+        "മധ്യബിന്ദുക്കൾ യോജിപ്പിച്ച് മുറിക്കൂ. നാല് ചെറിയ ത്രികോണങ്ങളും ഒന്നിനു മുകളിൽ ഒന്നായി കൃത്യം ചേരും."],
+      ex: { base: 12, per: 36, area: 48 }, c: [{ base: 14 }, { base: 16, area: 64 }],
+      clock: u => (u < 0.25 ? "midpoints" : u < 0.42 ? "cut" : u < 0.8 ? "stack them" : "all equal"),
+      read(u, v) { return [["BC", `${n(v.base)} cm`], ["MN", u > 0.24 ? `${n(v.base / 2)} cm` : "?"], v.area ? ["Each piece", u > 0.84 ? `${n(v.area / 4)} cm²` : "?"] : ["Pieces", u > 0.3 ? 4 : 1]]; },
+      draw(k, u, v) {
+        k.bg("#FFF7E6", P.paper); const w = 150 + v.base * 5, x0 = 180 - w / 2, H = 164, A = [180 - 26, 42], B = [x0, 42 + H], C = [x0 + w, 42 + H], M = mid(A, B), N = mid(A, C), Q = mid(B, C);
+        const cut = ease(seg(u, 0.28, 0.4)), g = 9 * cut, up = [0, -g], lf = [-g, g * 0.6], rt = [g, g * 0.6]; const sh = (p, d) => p.map(q => [q[0] + d[0], q[1] + d[1]]);
+        /* everything is moved onto the lower left piece */
+        const s1 = ease(seg(u, 0.44, 0.54)), s2 = ease(seg(u, 0.55, 0.65)), s3 = ease(seg(u, 0.66, 0.8)), BT = sh([M, B, Q], lf);
+        k.poly(BT, { f: P.skyL, s: P.ink, w: 2, close: true });
+        const dA = [lf[0] + (B[0] - M[0]), lf[1] + (B[1] - M[1])]; k.poly(sh([A, M, N], [lerp(up[0], dA[0], s1), lerp(up[1], dA[1], s1)]), { f: `rgba(251,211,209,${lerp(1, 0.75, s1)})`, s: P.ink, w: 2, close: true });
+        const dC = [lf[0] + (B[0] - Q[0]), lf[1] + (B[1] - Q[1])]; k.poly(sh([N, Q, C], [lerp(rt[0], dC[0], s2), lerp(rt[1], dC[1], s2)]), { f: `rgba(205,235,211,${lerp(1, 0.75, s2)})`, s: P.ink, w: 2, close: true });
+        /* the middle one turns half round about the middle of MQ */
+        const O = mid(M, Q), O2 = [O[0] + lf[0] * s3, O[1] + lf[1] * s3]; k.at(O2[0], O2[1], Math.PI * s3, () => k.poly([M, N, Q].map(p => [p[0] - O[0], p[1] - O[1]]), { f: `rgba(255,235,173,${lerp(1, 0.8, s3)})`, s: P.ink, w: 2, close: true }));
+        const m = seg(u, 0.06, 0.2); if (cut === 0) { [[M, "M"], [N, "N"], [Q, "P"]].forEach(([p, t], i) => { if (m > i / 3) G.pt(k, p, t, [-14, 14, 0][i], [-4, -4, 15][i], P.coralD, 5); }); G.pt(k, A, "A"); G.pt(k, B, "B", -10, 10); G.pt(k, C, "C", 10, 10); }
+        if (s1 === 0) { k.text(`BC = ${n(v.base)} cm`, B[0] + w * 0.75, B[1] + 20 + g, { size: 13.5 }); if (u > 0.22) k.tag(`MN = ${n(v.base / 2)} cm`, (M[0] + N[0]) / 2, M[1] - 13 - g / 2, { size: 12.5, c: P.coralD }); }
+        const e = seg(u, 0.82, 0.9); G.say(k, e, "4 equal triangles in one pile", 180, 248, { c: P.plum, size: 15 });
+        G.say(k, seg(u, 0.88, 0.96), v.per ? `perimeter: half of ${v.per} = ${n(v.per / 2)} cm` : `MN is half of BC: ${n(v.base / 2)} cm`, 180, 274);
+        G.say(k, seg(u, 0.93, 1), v.area ? `area: ${v.area} ÷ 4 = ${n(v.area / 4)} cm²` : "each area is ¼ of the whole", 180, 298, { c: P.coralD });
+      },
+    },
+    "3-4": {
+      h: 326, dur: 8,
+      cap: ["The three medians meet at one point. Put a pencil tip exactly there and the card balances.",
+        "മൂന്ന് മധ്യമരേഖകളും ഒരു ബിന്ദുവിൽ മുട്ടുന്നു. പെൻസിൽ മുന അവിടെ വച്ചാൽ കാർഡ് ബാലൻസ് ചെയ്യും."],
+      ex: { m: 15 }, c: [{ m: 18 }, { m: 12, six: 1 }],
+      clock: (u, v) => (u < 0.45 ? "draw medians" : v.six ? "compare pieces" : u < 0.62 ? "measure" : "balance"),
+      read(u, v) { if (v.six) return [["Pieces", u > 0.45 ? 6 : "?"], ["Each area", v.area ? (u > 0.8 ? `${n(v.area / 6)} cm²` : "?") : u > 0.8 ? "1/6 of the whole" : "?"]]; return [["Median AD", `${n(v.m)} cm`], ["AG", u > 0.5 ? `${n((2 * v.m) / 3)} cm` : "?"], ["GD", u > 0.5 ? `${n(v.m / 3)} cm` : "?"]]; },
+      draw(k, u, v) {
+        k.bg("#F1EDFB", P.paper); const A = [138, 26], B = [48, 178], C = [312, 178], g = [(A[0] + B[0] + C[0]) / 3, (A[1] + B[1] + C[1]) / 3], D = mid(B, C), E = mid(A, C), F = mid(A, B);
+        const bal = v.six ? 0 : seg(u, 0.62, 0.72);
+        if (v.six) {
+          const f = seg(u, 0.5, 0.8), S = [[A, F], [F, B], [B, D], [D, C], [C, E], [E, A]], col = [P.skyL, P.goldL, P.mintL, P.coralL, P.plumL, P.peachL];
+          k.poly([A, B, C], { f: P.white, s: P.ink, w: 2.2, close: true });
+          S.forEach(([p, q], i) => { const t = clamp(f * 6 - i); if (t > 0) k.alpha(t, () => { k.poly([g, p, q], { f: col[i], s: P.ink, w: 1.6, close: true }); const c = [(g[0] + p[0] + q[0]) / 3, (g[1] + p[1] + q[1]) / 3]; k.text(v.area ? n(v.area / 6) : "1/6", c[0], c[1], { size: 13, halo: false }); }); });
+        } else k.alpha(1 - bal, () => k.poly([A, B, C], { f: P.goldL, s: P.ink, w: 2.2, close: true }));
+        const med = (P1, P2, t, col) => { if (t > 0) G.grow(k, P1, P2, t, col, 3); };
+        k.alpha(1 - bal, () => {
+          med(A, D, seg(u, 0.04, 0.16), P.coral); med(B, E, seg(u, 0.17, 0.29), P.sky); med(C, F, seg(u, 0.3, 0.42), P.mint);
+          [[D, "D"], [E, "E"], [F, "F"]].forEach(([p, t], i) => { if (u > [0.02, 0.15, 0.28][i]) G.pt(k, p, t, [0, 14, -14][i], [15, -5, -5][i], P.ink, 3.5); });
+          G.pt(k, A, "A"); G.pt(k, B, "B", -12, 4); G.pt(k, C, "C", 12, 4); if (u > 0.42) G.pt(k, g, "G", 17, -8, P.coralD, 6);
+          if (!v.six && u > 0.46) { for (let i = 1; i < 3; i++) { const Q = mid(A, D, i / 3); k.line(Q[0] - 7, Q[1] + 1, Q[0] + 7, Q[1] - 1, P.ink, 2); } G.side(k, A, g, n((2 * v.m) / 3), 20, { size: 15, c: P.coralD }); G.side(k, g, D, n(v.m / 3), 18, { size: 15, c: P.coralD }); }
+        });
+        if (bal > 0) {
+          /* the same card seen lying flat, on a pencil under G */
+          const dec = Math.max(0, 1 - seg(u, 0.72, 0.96)), a = Math.sin(k.s * 5) * 0.16 * dec, px = 180, py = 132;
+          k.alpha(bal, () => {
+            k.rect(px - 7, py + 10, 14, 74, { f: P.gold, s: P.ink, w: 1.8 }); k.poly([[px - 7, py + 12], [px + 7, py + 12], [px, py]], { f: "#F2D3A6", s: P.ink, w: 1.6, close: true }); k.rect(px - 7, py + 76, 14, 8, { f: P.coral, s: P.ink, w: 1.4 });
+            const T = [A, B, C].map(p => [(p[0] - g[0]) * 1.05, (p[1] - g[1]) * 0.34]).map(([x, y]) => [px + x * Math.cos(a) - y * Math.sin(a), py + y * Math.cos(a) + x * Math.sin(a)]), dn = T.map(p => [p[0], p[1] + 5]);
+            k.poly(dn, { f: P.goldD, s: P.ink, w: 1.4, close: true }); k.poly(T, { f: P.goldL, s: P.ink, w: 2, close: true }); [0, 1, 2].forEach(i => { const o = mid(T[(i + 1) % 3], T[(i + 2) % 3]); k.line(T[i][0], T[i][1], o[0], o[1], [P.coral, P.sky, P.mint][i], 2); }); k.circ(px, py, 5, { f: P.coral, s: P.ink, w: 1.6 }); k.text("G", px + 14, py - 12, { size: 14, c: P.coralD });
+            k.text(dec > 0 ? "it rocks a little …" : "and stays level", 180, 34, { size: 14.5, c: P.plum });
+          });
+        }
+        G.say(k, seg(u, 0.46, 0.54), v.six ? "six small triangles" : "AG is 2 parts, GD is 1 part", 180, 230, { size: 14.5 });
+        G.say(k, seg(u, 0.54, 0.62), v.six ? "" : `${n(v.m)} ÷ 3 = ${n(v.m / 3)}, so AG = ${n((2 * v.m) / 3)} and GD = ${n(v.m / 3)}`, 180, 256, { c: P.coralD });
+        G.say(k, seg(u, 0.84, 0.94), v.six ? (v.area ? `${v.area} ÷ 6 = ${n(v.area / 6)} cm² each` : "all six have the same area") : "G is the balance point (centroid)", 180, v.six ? 260 : 284, { c: P.plum, size: 15 });
+      },
+    },
+  });
+
+  /* ---- Visual Lab ---- */
+  const { pick, randInt } = window.MS;
+  window.MS.registerLabs({
+    3: window.MS.sceneLab({
+      missions: window.MS.labs[3].missions,
+      tabs: [{ label: "Parallel cut", scene: "3-2", vals: { t: 0.4, ax: 0 }, controls: [{ id: "t", label: "Where to cut (AD ÷ AB)", min: 0.1, max: 0.9, step: 0.05 }, { id: "ax", label: "Move the top vertex A", min: -3, max: 3, step: 0.5 }] },
+        { label: "Medians & Centroid", scene: "3-4", vals: { m: 12 }, controls: [{ id: "m", label: "Median AD", min: 3, max: 24, step: 1.5, unit: "cm" }] },
+        { label: "Ruled paper", scene: "3-1", vals: { len: 14, n: 4 }, controls: [{ id: "len", label: "Strip", min: 5, max: 35, step: 1, unit: "cm" }, { id: "n", label: "Equal parts", min: 2, max: 7, step: 1 }] }],
+      check(v, tab, mark, u) { if (tab === 0) { if (Math.abs(v.t - 0.5) < 1e-9) mark(1); if (v.ax !== 0) mark(3); } if (tab === 1 && u > 0.55) mark(2); },
+    }),
+  });
+
+  /* ---- Six stages ---- */
+  const T = window.MS.sceneTask, plot = window.INTERACTIVE_PLAY[3];
+  window.MS.registerPlay(3, [
+    () => {
+      const m = randInt(3, 7), len = m * pick([2, 3, 4]) + pick([0, 1]); return T({
+        subtopic: "Equal Cuts", scene: "3-1", start: { len, ln: 2 }, sol: { ln: m + 1 }, goal: v => v.ln === m + 1, controls: [{ id: "ln", label: "Ruled lines to use", min: 2, max: 9, step: 1 }],
+        prompt: `Cut a ${len} cm strip into <strong>${m} equal pieces</strong>. Across how many ruled lines must it lie?`, ml: `${len} cm റിബൺ ${m} തുല്യ കഷണമാക്കണം. എത്ര വരകൾക്കു കുറുകെ വയ്ക്കണം?`,
+        hint: "Count the gaps, not the lines. Two lines make one gap.", hintMl: "വരകളല്ല, ഇടകൾ എണ്ണൂ. രണ്ട് വരകൾക്കിടയിൽ ഒരു ഇട.", why: `${m} gaps need ${m} + 1 = <strong>${m + 1} lines</strong>.`, whyMl: `${m} ഇടയ്ക്ക് ${m} + 1 = ${m + 1} വരകൾ.`, ok: () => `${m + 1} lines, ${m} gaps, ${m} pieces of ${n(len / m)} cm.`, bad: v => `${v.ln} lines give ${v.ln - 1} pieces. You need ${m}.`,
+      });
+    },
+    () => {
+      const [ab, ac, ad] = pick([[12, 18, 4], [10, 15, 6], [9, 12, 6], [12, 16, 3], [15, 10, 6], [8, 12, 2], [14, 7, 6]]), ae = (ac * ad) / ab; return T({
+        subtopic: "Ratio Splits", scene: "3-2", start: { ab, ac, ad: 1 }, sol: { ad }, goal: v => v.ad === ad, controls: [{ id: "ad", label: "AD", min: 1, max: ab - 1, step: 1, unit: "cm" }],
+        prompt: `AB = ${ab} cm, AC = ${ac} cm and DE is parallel to BC. Slide the cut so that <strong>AE = ${n(ae)} cm</strong>.`, ml: `AB = ${ab} cm, AC = ${ac} cm, DE ∥ BC. AE = ${n(ae)} cm ആകുന്ന വിധം മുറിക്കൂ.`,
+        hint: `AE is ${G.fr(ae * 2, ac * 2)} of AC. AD must be the same part of AB.`, hintMl: `AE എന്നത് AC-യുടെ ${G.fr(ae * 2, ac * 2)}. AD-യും AB-യുടെ അതേ ഭാഗം.`, why: `AD = ${G.fr(ae * 2, ac * 2)} of ${ab} = <strong>${ad} cm</strong>.`, whyMl: `AD = ${ab}-ന്റെ ${G.fr(ae * 2, ac * 2)} = ${ad} cm.`, ok: () => `Both sides are cut ${ad} : ${ab - ad}.`, bad: v => `AD = ${v.ad} gives AE = ${n((ac * v.ad) / ab)} cm. You need ${n(ae)} cm.`,
+      });
+    },
+    () => Object.assign(plot(1), { motion: { scene: "3-3", vals: { base: 12 } } }),
+    () => Object.assign(plot(6), { motion: { scene: "3-4", vals: { m: 12 } } }),
+    () => {
+      const p = randInt(3, 12), S = p * 6; return T({
+        subtopic: "Six Equal Parts", scene: "3-4", start: { m: 12, six: 1, area: 12 }, sol: { area: S }, goal: v => v.area === S, controls: [{ id: "area", label: "Area of the whole triangle", min: 6, max: 90, step: 6, unit: "cm²" }],
+        prompt: `The three medians must cut the triangle into six pieces of <strong>${p} cm²</strong> each. What is the area of the whole triangle?`, ml: `മൂന്ന് മധ്യമരേഖകൾ ത്രികോണത്തെ ${p} cm² വീതമുള്ള ആറ് ഭാഗങ്ങളാക്കണം. ആകെ പരപ്പളവ് എത്ര?`,
+        hint: "All six pieces have the same area.", hintMl: "ആറ് ഭാഗങ്ങൾക്കും ഒരേ പരപ്പളവ്.", why: `6 × ${p} = <strong>${S} cm²</strong>.`, whyMl: `6 × ${p} = ${S} cm².`, ok: () => `${S} ÷ 6 = ${p} cm² in every piece.`, bad: v => `${v.area} ÷ 6 = ${n(v.area / 6)} cm². You need ${p} cm².`,
+      });
+    },
+    () => {
+      const g = randInt(2, 7), kind = pick([0, 1]), m = g * 3; return T({
+        subtopic: "Centre Mix", scene: "3-4", start: { m: 3 }, sol: { m }, goal: v => v.m === m, controls: [{ id: "m", label: "Median AD", min: 3, max: 24, step: 1.5, unit: "cm" }],
+        prompt: kind ? `The centroid must be <strong>${g} cm</strong> from the side BC. Set the median AD.` : `The centroid must be <strong>${2 * g} cm</strong> from the vertex A. Set the median AD.`, ml: kind ? `കേന്ദ്രകം BC-യിൽ നിന്ന് ${g} cm അകലെ വേണം. AD ക്രമീകരിക്കൂ.` : `കേന്ദ്രകം A-യിൽ നിന്ന് ${2 * g} cm അകലെ വേണം. AD ക്രമീകരിക്കൂ.`,
+        hint: "The median has 3 equal parts: 2 above G and 1 below.", hintMl: "മധ്യമരേഖ 3 തുല്യ ഭാഗം: G-ക്ക് മുകളിൽ 2, താഴെ 1.", why: `One part is ${g} cm, so AD = 3 × ${g} = <strong>${m} cm</strong>.`, whyMl: `ഒരു ഭാഗം ${g} cm. AD = 3 × ${g} = ${m} cm.`, ok: () => `${2 * g} + ${g} = ${m} cm, and the card balances at G.`, bad: v => `AD = ${n(v.m)} gives AG = ${n((2 * v.m) / 3)} and GD = ${n(v.m / 3)}.`,
+      });
+    },
+  ]);
+})();
+
+
+/* ===== scenes_ch4.js ===== */
+/* Chapter 4, Multiplication Identities: rooms of a floor, a cut square, a sliding calendar window, a mirror. */
+(() => {
+  "use strict";
+  const { P, clamp, lerp, ease, seg } = window.MS.motion, G = window.MS.geo, { n } = G;
+  const room = v => {
+    if (v.sym) return { x: 10, y: v.b, p: 10, q: v.b, lab: ["x", `${v.b}`, "x", `${v.b}`], area: ["x²", `${v.b}x`, `${v.b}x`, `${v.b * v.b}`], title: `(x + ${v.b})²`, sum: `x² + ${2 * v.b}x + ${v.b * v.b}`, end: `(x + ${v.b})² = x² + ${2 * v.b}x + ${v.b * v.b}` };
+    const x = v.x ?? v.a, y = v.y ?? v.b, p = v.p ?? v.a, q = v.q ?? v.b, A = [x * p, x * q, y * p, y * q], S = A.reduce((a, b) => a + b, 0), sq = x === p && y === q;
+    return { x, y, p, q, lab: [`${x}`, `${y}`, `${p}`, `${q}`], area: A.map(String), title: sq ? `${x + y}² = (${x} + ${y})²` : `${x + y} × ${p + q} = (${x} + ${y})(${p} + ${q})`, sum: `${S}`, end: sq ? `${x}² + 2 × ${x} × ${y} + ${y}² = ${S}` : `${A.join(" + ")} = ${S}`, S };
+  };
+
+  window.MS.registerScenes({
+    "4-1": {
+      h: 296, dur: 7,
+      cap: ["Cut the floor into four rooms. Multiplying two sums means adding the four room areas.",
+        "തറയെ നാല് മുറികളായി തിരിക്കൂ. രണ്ട് തുകകൾ ഗുണിക്കുന്നത് നാല് മുറികളുടെ പരപ്പളവ് കൂട്ടുന്നതാണ്."],
+      ex: { a: 100, b: 3 }, c: [{ sym: 1, b: 5 }, { x: 20, y: 1, p: 30, q: 2 }],
+      clock: u => `${Math.min(4, Math.max(0, Math.floor((u - 0.28) / 0.12) + 1))} of 4 rooms`,
+      read(u, v) { const r = room(v), c = Math.min(4, Math.max(0, Math.floor((u - 0.28) / 0.12))); return [["Rooms tiled", c], ["Areas", c ? r.area.slice(0, c).join(" + ") : "?"], ["Whole floor", u > 0.88 ? r.sum : "?"]]; },
+      draw(k, u, v) { k.bg("#EAF4FB", P.paper); G.rooms(k, u, room(v)); },
+    },
+    "4-2": {
+      h: 316, dur: 7.5,
+      cap: ["Take a small square out of a big one, then turn the strip. What is left is a rectangle.",
+        "വലിയ സമചതുരത്തിൽ നിന്ന് ചെറുത് മാറ്റൂ, എന്നിട്ട് ഒരു ഭാഗം തിരിച്ചു വയ്ക്കൂ. ബാക്കി ഒരു ചതുരമായി."],
+      ex: { x: 50, y: 3, flip: 1 }, c: [{ x: 20, y: 1, flip: 1 }, { x: 100, y: 3, m: 2 }],
+      clock: (u, v) => (v.m ? "take off two strips" : u < 0.34 ? "take the corner" : u < 0.68 ? "turn the strip" : "rectangle"),
+      read(u, v) { if (v.m) return [["Start", v.x * v.x], ["Strips off", u > 0.5 ? 2 * v.x * v.y : "?"], ["Square left", u > 0.86 ? (v.x - v.y) ** 2 : "?"]]; return [["Big square", v.x * v.x], ["Corner", v.y * v.y], ["Left", u > 0.7 ? v.x * v.x - v.y * v.y : "?"]]; },
+      draw(k, u, v) {
+        k.bg("#FFF7E6", P.paper); const { x, y } = v;
+        if (!v.m) return G.diffsq(k, u, { x, y, X: `${x}`, Y: `${y}`, X2: `${x * x}`, Y2: `${y * y}`, title: `${v.flip ? x - y : x + y} × ${v.flip ? x + y : x - y}`, sum: `${x + y} × ${x - y} = ${x * x - y * y}` });
+        const L = 150, d = clamp((y * L) / x, 22, 60), x0 = 44, y0 = 48, s1 = ease(seg(u, 0.12, 0.3)), s2 = ease(seg(u, 0.36, 0.54)), b = ease(seg(u, 0.62, 0.76)); k.text(`${x - y}² = (${x} − ${y})²`, 180, 16, { size: 15.5, c: P.plum });
+        k.rect(x0, y0, L, L, { s: P.line, w: 1.4, dash: [4, 4] }); k.rect(x0, y0, L - d, L - d, { f: P.skyL, s: P.ink, w: 2 });
+        /* right strip (full height) and bottom strip (full width) both contain the corner */
+        k.rect(x0 + L - d + s1 * 84, y0, d, L, { f: P.coralL, s: P.coralD, w: 1.8 }); if (s1 > 0.5) k.text(`${x * y}`, x0 + L - d / 2 + s1 * 84, y0 + L / 2, { size: 12, halo: false });
+        k.rect(x0, y0 + L - d + s2 * 34, L - d * (1 - s2), d, { f: P.coralL, s: P.coralD, w: 1.8 }); if (s2 > 0.5) k.text(`${x * y}`, x0 + L / 2, y0 + L - d / 2 + s2 * 34, { size: 12.5, halo: false });
+        if (s2 > 0) { k.rect(x0 + L - d, y0 + L - d + s2 * 34, d, d, { f: P.goldL, s: P.goldD, w: 1.8 }); }
+        if (s2 >= 1) k.text(`corner ${y * y} went twice`, 300, y0 + L + 12, { size: 12, c: P.goldD });
+        k.text(`${x}`, x0 + L / 2, y0 - 11, { size: 13.5 }); if (s2 >= 1) k.text(`${x - y}`, x0 + (L - d) / 2, y0 + (L - d) / 2, { size: 18, c: P.skyD, halo: false });
+        G.say(k, seg(u, 0.56, 0.64), `${x * x} − ${x * y} − ${x * y}`, 180, 256); G.say(k, b, `give the corner back once: + ${y * y}`, 180, 278, { c: P.goldD }); G.say(k, seg(u, 0.84, 0.96), `= ${(x - y) ** 2}`, 180, 302, { size: 17, c: P.coralD });
+      },
+    },
+    "4-3": {
+      h: 316, dur: 7,
+      cap: ["Slide the window anywhere on the calendar. The two cross products always differ by 7.",
+        "കലണ്ടറിൽ ജാലകം എവിടെ വച്ചാലും കോണോടുകോൺ ഗുണനഫലങ്ങളുടെ വ്യത്യാസം 7 തന്നെ."],
+      ex: { odd: 2 }, c: [{ d: 10 }, { od: [2, 3] }],
+      clock: (u, v) => (v.odd ? "4 equal rooms + 1" : v.od ? "make pairs" : u < 0.4 ? "slide" : "multiply"),
+      read(u, v) {
+        if (v.odd) { const N = 2 * v.odd + 1; return [["Odd number", N], ["Square", N * N], ["Made of", u > 0.8 ? `8 × ${(v.odd * (v.odd + 1)) / 2} + 1` : "?"]]; }
+        if (v.od) { const a = 2 * v.od[0] + 1, b = 2 * v.od[1] + 1; return [["Product", `${a} × ${b}`], ["Pairs", u > 0.75 ? (a * b - 1) / 2 : "?"], ["Left alone", u > 0.8 ? 1 : "?"]]; }
+        const q = v.d; return [[`${q} × ${q + 8}`, u > 0.55 ? q * (q + 8) : "?"], [`${q + 1} × ${q + 7}`, u > 0.72 ? (q + 1) * (q + 7) : "?"], ["Difference", u > 0.86 ? 7 : "?"]];
+      },
+      draw(k, u, v) {
+        k.bg("#F1EDFB", P.paper); if (v.odd) return oddSquare(k, u, v.odd); if (v.od) return oddOdd(k, u, v.od);
+        const d = v.d, off = (d - 1) % 7 === 6 ? 1 : 0, cw = 44, ch = 28, x0 = 26, y0 = 36, pos = q => { const i = q - 1 + off; return [x0 + (i % 7) * cw, y0 + Math.floor(i / 7) * ch]; };
+        k.rect(x0 - 6, 8, cw * 7 + 12, ch * 5 + 38, { f: P.white, s: P.ink, w: 2, r: 8 }); k.rect(x0 - 6, 8, cw * 7 + 12, 20, { f: P.coral, s: P.ink, w: 2, r: 8 }); "SMTWTFS".split("").forEach((c, i) => k.text(c, x0 + cw * (i + 0.5), 18.5, { size: 12, c: P.white, halo: false }));
+        for (let q = 1; q <= 31; q++) { const p = pos(q); if (p[1] > y0 + ch * 4.5) continue; k.text(`${q}`, p[0] + cw / 2, p[1] + ch / 2, { size: 13, c: P.soft, halo: false }); }
+        const from = pos(d > 12 ? 2 + (off ? 0 : 0) : 17 - off), to = pos(d), t = ease(seg(u, 0.05, 0.36)), W = [lerp(from[0], to[0], t), lerp(from[1], to[1], t)]; k.rect(W[0], W[1], cw * 2, ch * 2, { f: "rgba(255,201,60,0.35)", s: P.goldD, w: 3, r: 6 });
+        if (t >= 1) { const c = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => [to[0] + (a + 0.5) * cw, to[1] + (b + 0.5) * ch]); const a = seg(u, 0.4, 0.52), b = seg(u, 0.58, 0.7); G.grow(k, c[0], c[3], a, P.sky, 3.4); G.grow(k, c[1], c[2], b, P.coral, 3.4); [d, d + 1, d + 7, d + 8].forEach((q, i) => k.text(`${q}`, c[i][0], c[i][1], { size: 15 })); }
+        G.say(k, seg(u, 0.5, 0.58), `${d} × ${d + 8} = ${d * (d + 8)}`, 180, 212, { c: P.skyD, size: 15 }); G.say(k, seg(u, 0.68, 0.76), `${d + 1} × ${d + 7} = ${(d + 1) * (d + 7)}`, 180, 238, { c: P.coralD, size: 15 }); G.say(k, seg(u, 0.8, 0.88), "difference: 7", 180, 266, { c: P.plum, size: 17 }); G.say(k, seg(u, 0.9, 1), "n² + 8n + 7  and  n² + 8n: always 7 apart", 180, 294, { size: 13, c: P.soft });
+      },
+    },
+    "4-4": {
+      h: 308, dur: 7,
+      cap: ["Hold a mirror between the digits. The product stays the same only when tens × tens equals ones × ones.",
+        "അക്കങ്ങൾ കണ്ണാടിയിൽ നോക്കൂ. പത്തുകളുടെ ഗുണനഫലവും ഒന്നുകളുടെ ഗുണനഫലവും തുല്യമായാൽ മാത്രം ഉത്തരം മാറില്ല."],
+      ex: { hf: 3 }, c: [{ a: 1, b: 2, c: 6, d: 3 }, { hf: 4 }],
+      clock: (u, v) => (v.hf !== undefined ? "move the strip" : u < 0.4 ? "mirror" : "compare the parts"),
+      read(u, v) { if (v.hf !== undefined) return [["Side", `${v.hf}.5`], ["Rectangle", u > 0.6 ? `${v.hf} × ${v.hf + 1}` : "?"], ["Area", u > 0.86 ? n((v.hf + 0.5) ** 2) : "?"]]; const { a, b, c, d } = v; return [[`${a}${b} × ${c}${d}`, u > 0.5 ? (10 * a + b) * (10 * c + d) : "?"], [`${b}${a} × ${d}${c}`, u > 0.5 ? (10 * b + a) * (10 * d + c) : "?"], ["Same?", u > 0.88 ? (a * c === b * d ? "yes" : "no") : "?"]]; },
+      draw(k, u, v) {
+        k.bg("#EAF4FB", P.paper); if (v.hf !== undefined) return half(k, u, v.hf);
+        const { a, b, c, d } = v, t = ease(seg(u, 0.08, 0.36)), ok = a * c === b * d, dig = (x, y, s, f, al = 1) => k.alpha(al, () => { k.rect(x - 15, y - 19, 30, 38, { f, s: P.ink, w: 2, r: 5 }); k.text(`${s}`, x, y + 1, { size: 21, halo: false }); });
+        k.rect(174, 12, 12, 112, { f: "#CFE9F5", s: P.steelD, w: 2, r: 3 }); k.line(178, 20, 178, 114, P.white, 2);
+        dig(96, 44, a, P.skyL); dig(130, 44, b, P.goldL); dig(96, 94, c, P.skyL); dig(130, 94, d, P.goldL); k.text("×", 66, 70, { size: 20 });
+        [[130, 44, b, P.goldL], [96, 44, a, P.skyL], [130, 94, d, P.goldL], [96, 94, c, P.skyL]].forEach(([x, y, s, f]) => { const X = lerp(x, 360 - x, t); if (X > 186 || t > 0.98) dig(X, y, s, f, clamp((X - 176) / 20)); }); if (t > 0.9) k.text("×", 294, 70, { size: 20 });
+        const g = seg(u, 0.4, 0.76), parts = (x, tt, oo) => { const mix = 10 * (a * d + b * c), rows = [[`tens × tens`, 100 * tt, P.skyL], ["cross parts", mix, P.plumL], ["ones × ones", oo, P.goldL]]; let y = 146; rows.forEach((r, i) => { const q = clamp(g * 3 - i); if (q > 0) k.alpha(q, () => { k.rect(x, y, 154, 22, { f: r[2], s: P.line, w: 1.2, r: 6 }); k.text(r[0], x + 8, y + 11.5, { size: 11.5, a: "left", halo: false, c: P.soft }); k.text(`${r[1]}`, x + 146, y + 11.5, { size: 13.5, a: "right", halo: false }); }); y += 26; }); };
+        parts(16, a * c, b * d); parts(190, b * d, a * c);
+        const e = seg(u, 0.78, 0.88); if (e > 0) k.alpha(e, () => { k.text(`= ${(10 * a + b) * (10 * c + d)}`, 93, 240, { size: 17, c: ok ? P.mintD : P.coralD }); k.text(`= ${(10 * b + a) * (10 * d + c)}`, 267, 240, { size: 17, c: ok ? P.mintD : P.coralD }); });
+        G.say(k, seg(u, 0.88, 1), `${a} × ${c} = ${a * c}  and  ${b} × ${d} = ${b * d}`, 180, 268); G.say(k, seg(u, 0.92, 1), ok ? "equal, so the mirror changes nothing" : "not equal, so the products differ", 180, 292, { c: ok ? P.mintD : P.coralD, size: 15 });
+      },
+    },
+  });
+
+  /* (2n + 1)²: one tile in the middle, four n × (n + 1) rooms round it */
+  function oddSquare(k, u, m) {
+    const N = 2 * m + 1, z = Math.min(34, 170 / N), x0 = 180 - (N * z) / 2, y0 = 36, g = ease(seg(u, 0.3, 0.56)) * 10, col = [P.skyL, P.goldL, P.mintL, P.coralL]; k.text(`${N}² = ${N * N} tiles`, 180, 16, { size: 15.5, c: P.plum });
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { let w = -1; if (r < m && c <= m) w = 0; else if (c > m && r <= m) w = 1; else if (r > m && c >= m) w = 2; else if (c < m && r >= m) w = 3; const D = [[-1, -1], [1, -1], [1, 1], [-1, 1]][w] || [0, 0], on = clamp(u * 9 - (r * N + c) / (N * N) * 1.6); k.alpha(on, () => k.rect(x0 + c * z + D[0] * g + 1, y0 + r * z + D[1] * g + 1, z - 2, z - 2, { f: w < 0 ? P.coral : u > 0.24 ? col[w] : P.white, s: P.ink, w: 1.3, r: 2 })); }
+    G.say(k, seg(u, 0.56, 0.66), `4 rooms of ${m} × ${m + 1}, and 1 tile left`, 180, 236); G.say(k, seg(u, 0.68, 0.78), `${m} × ${m + 1} is even, so 4 rooms make 8 × ${(m * (m + 1)) / 2}`, 180, 260, { size: 13.5, c: P.skyD }); G.say(k, seg(u, 0.84, 0.96), `${N}² = 8 × ${(m * (m + 1)) / 2} + 1`, 180, 290, { size: 17, c: P.coralD });
+  }
+  /* odd × odd: tiles pair up, one stays alone */
+  function oddOdd(k, u, [p, q]) {
+    const a = 2 * p + 1, b = 2 * q + 1, z = 30, x0 = 180 - (b * z) / 2, y0 = 44, t = seg(u, 0.16, 0.74), tot = (a * b - 1) / 2; k.text(`${a} × ${b} tiles: odd × odd`, 180, 18, { size: 15.5, c: P.plum });
+    for (let i = 0; i < a * b; i++) { const r = Math.floor(i / b), c0 = i % b, c = r % 2 ? b - 1 - c0 : c0, last = i === a * b - 1, pr = Math.floor(i / 2), on = t * tot > pr && !last; k.rect(x0 + c * z + 2, y0 + r * z + 2, z - 4, z - 4, { f: last ? (t >= 1 ? P.coral : P.white) : on ? (pr % 2 ? P.skyL : P.mintL) : P.white, s: P.ink, w: 1.4, r: 3 }); if (on && i % 2 === 1) { const j = i - 1, r2 = Math.floor(j / b), c2 = r2 % 2 ? b - 1 - (j % b) : j % b; k.line(x0 + (c2 + 0.5) * z, y0 + (r2 + 0.5) * z, x0 + (c + 0.5) * z, y0 + (r + 0.5) * z, P.ink, 2.4); } }
+    G.say(k, seg(u, 0.76, 0.86), `${tot} pairs and 1 tile alone`, 180, 226, { c: P.coralD, size: 16 }); G.say(k, seg(u, 0.88, 1), "(2m + 1)(2n + 1) = 2(2mn + m + n) + 1: odd", 180, 258, { size: 13.5 });
+  }
+  /* (n + ½)² = n(n + 1) + ¼ */
+  function half(k, u, m) {
+    const z = Math.min(40, 170 / (m + 1)), x0 = 180 - ((m + 1) * z) / 2, y0 = 40, S = (m + 0.5) * z, mv = ease(seg(u, 0.26, 0.58)); k.text(`${m}.5²: a square of side ${m}.5`, 180, 16, { size: 15.5, c: P.plum });
+    for (let r = 0; r < m; r++) for (let c = 0; c < m; c++) k.rect(x0 + c * z, y0 + r * z, z, z, { f: P.skyL, s: P.ink, w: 1.4 });
+    for (let r = 0; r < m; r++) k.rect(x0 + m * z, y0 + r * z, z / 2, z, { f: P.goldL, s: P.ink, w: 1.4 });
+    /* bottom half strip turns up to the right side */
+    const cx = x0 + (m * z) / 2, cy = y0 + (m + 0.25) * z, tx = x0 + (m + 0.75) * z, ty = y0 + (m * z) / 2; k.at(lerp(cx, tx, mv) + Math.sin(Math.PI * mv) * 34, lerp(cy, ty, mv), (-Math.PI / 2) * mv, () => { for (let c = 0; c < m; c++) k.rect(-(m * z) / 2 + c * z, -z / 4, z, z / 2, { f: P.goldL, s: P.ink, w: 1.4 }); });
+    k.rect(x0 + m * z + mv * 4, y0 + m * z + mv * 6, z / 2, z / 2, { f: P.coral, s: P.ink, w: 1.6 }); if (mv > 0.9) k.text("¼", x0 + m * z + z / 2 + 14, y0 + m * z + z / 4 + 6, { size: 15, c: P.coralD });
+    if (mv >= 1) { k.text(`${m + 1}`, x0 + ((m + 1) * z) / 2, y0 - 9, { size: 13.5, c: P.goldD }); k.text(`${m}`, x0 - 10, y0 + (m * z) / 2, { size: 13.5, c: P.goldD }); }
+    G.say(k, seg(u, 0.62, 0.72), `rectangle ${m} × ${m + 1} = ${m * (m + 1)}, corner ½ × ½ = ¼`, 180, 252, { size: 13.5 }); G.say(k, seg(u, 0.8, 0.94), `${m}.5² = ${m * (m + 1)} + 0.25 = ${m * (m + 1)}.25`, 180, 282, { size: 17, c: P.coralD });
+  }
+
+  /* ---- Visual Lab ---- */
+  const { pick, randInt } = window.MS;
+  window.MS.registerLabs({
+    4: window.MS.sceneLab({
+      missions: window.MS.labs[4].missions,
+      tabs: [{ label: "Sum product (x+a)(x+b)", scene: "4-1", vals: { x: 7, a: 3, b: 4 }, controls: [{ id: "x", label: "x", min: 2, max: 12, step: 1 }, { id: "a", label: "a", min: 1, max: 9, step: 1 }, { id: "b", label: "b", min: 1, max: 9, step: 1 }] },
+        { label: "Difference of Squares", scene: "4-2", vals: { x: 10, y: 3 }, controls: [{ id: "x", label: "x", min: 5, max: 20, step: 1 }, { id: "y", label: "y", min: 1, max: 4, step: 1 }] },
+        { label: "Calendar window", scene: "4-3", vals: { d: 9 }, controls: [{ id: "d", label: "First date n", min: 1, max: 23, step: 1 }] }],
+      check(v, tab, mark, u) { if (tab === 0) { if (v.a === v.b) mark(1); if ((v.x + v.a) * (v.x + v.b) > 150) mark(3); } if (tab === 1 && u > 0.7) mark(2); },
+    }),
+  });
+  /* the lab's x, a, b are the sides (x + a) and (x + b) */
+  const base = window.MS.scenes["4-1"], labV = v => (v.x !== undefined && v.p === undefined && v.a !== undefined ? { x: v.x, y: v.a, p: v.x, q: v.b } : v);
+  ["draw", "read"].forEach(f => { const old = base[f]; base[f] = f === "draw" ? (k, u, v) => old(k, u, labV(v)) : (u, v) => old(u, labV(v)); });
+
+  /* ---- Six stages ---- */
+  const T = window.MS.sceneTask, plot = window.INTERACTIVE_PLAY[4];
+  window.MS.registerPlay(4, [
+    () => Object.assign(plot(1), { motion: { scene: "4-1", vals: { x: 10, y: 2, p: 10, q: 3 } } }),
+    () => {
+      const x = pick([20, 30, 40, 50, 60, 80, 100]), y = randInt(1, 6), A = x - y, B = x + y; return T({
+        subtopic: "Sum × Diff", scene: "4-2", start: { x: 10, y: 1, flip: 1 }, sol: { x, y }, goal: v => v.x === x && v.y === y, controls: [{ id: "x", label: "Big square side x", min: 10, max: 100, step: 5 }, { id: "y", label: "Corner side y", min: 1, max: 9, step: 1 }],
+        prompt: `Work out <strong>${A} × ${B}</strong> with squares. Set x and y so that x − y = ${A} and x + y = ${B}.`, ml: `${A} × ${B} സമചതുരങ്ങൾ കൊണ്ട് കണ്ടെത്തൂ. x − y = ${A}, x + y = ${B} ആകണം.`,
+        hint: `x is the number exactly in the middle of ${A} and ${B}.`, hintMl: `${A}, ${B} എന്നിവയുടെ ഒത്ത നടുവിലുള്ള സംഖ്യയാണ് x.`, why: `The middle is <strong>${x}</strong> and both are <strong>${y}</strong> away: ${x}² − ${y}² = ${x * x} − ${y * y} = ${x * x - y * y}.`, whyMl: `നടുവിൽ ${x}, അകലം ${y}: ${x}² − ${y}² = ${x * x - y * y}.`, ok: () => `${A} × ${B} = ${x * x} − ${y * y} = ${x * x - y * y}.`, bad: v => `Your square gives ${v.x - v.y} × ${v.x + v.y}.`,
+      });
+    },
+    () => {
+      const a = pick([20, 30, 40, 50]), b = randInt(1, 6), N = a + b, L = [[true, a * a + 2 * a * b + b * b, `${a * a} + ${2 * a * b} + ${b * b}`], [false, 0, `${a * a} + ${b * b}`], [false, 0, `${a * a} + ${a * b} + ${b * b}`]]; return T({
+        subtopic: "Fast Squares", scene: "4-1", start: { a, b }, choices: L.map((l, i) => ({ label: l[2], ok: l[0], vals: { a, b }, why: i === 1 ? `The two rooms of ${a} × ${b} are missing. Look: there are four rooms.` : `There are two rooms of ${a * b}, not one.` })).sort((p, q) => p.label.length - q.label.length || 1),
+        prompt: `Which sum gives <strong>${N}²</strong>? Choose, then look at the four rooms.`, ml: `${N}² കിട്ടുന്ന തുക ഏത്? തിരഞ്ഞെടുത്ത് നാല് മുറികളും നോക്കൂ.`, hint: `Split ${N} into ${a} + ${b} on both sides of the floor.`, hintMl: `രണ്ട് വശത്തും ${N} = ${a} + ${b} എന്ന് തിരിക്കൂ.`,
+        why: `Rooms: ${a}² = ${a * a}, two of ${a} × ${b} = ${2 * a * b}, and ${b}² = ${b * b}. Total <strong>${N * N}</strong>.`, whyMl: `മുറികൾ: ${a * a}, ${a * b} വീതം രണ്ട്, ${b * b}. ആകെ ${N * N}.`, ok: () => `${N}² = ${N * N}.`,
+      });
+    },
+    () => {
+      const d = pick([2, 3, 4, 8, 9, 10, 11, 15, 16, 17, 18, 22]), S = 4 * d + 16; return T({
+        subtopic: "Calendar Proofs", scene: "4-3", start: { d: 1 }, sol: { d }, goal: v => v.d === d, controls: [{ id: "d", label: "First date in the window", min: 1, max: 23, step: 1 }],
+        prompt: `Slide the window so that its four dates add up to <strong>${S}</strong>.`, ml: `ജാലകത്തിലെ നാല് തീയതികളുടെ തുക ${S} ആകുന്നിടത്ത് വയ്ക്കൂ.`, hint: "The dates are n, n + 1, n + 7 and n + 8. Together 4n + 16.", hintMl: "തീയതികൾ n, n + 1, n + 7, n + 8. തുക 4n + 16.",
+        why: `4n + 16 = ${S}, so 4n = ${S - 16} and n = <strong>${d}</strong>.`, whyMl: `4n + 16 = ${S}. 4n = ${S - 16}, n = ${d}.`, ok: () => `${d} + ${d + 1} + ${d + 7} + ${d + 8} = ${S}. And the cross products still differ by 7.`, bad: v => `${v.d} + ${v.d + 1} + ${v.d + 7} + ${v.d + 8} = ${4 * v.d + 16}. You need ${S}.`,
+      });
+    },
+    () => {
+      const [a, b, c, d] = pick([[1, 2, 6, 3], [2, 4, 8, 4], [1, 3, 6, 2], [3, 6, 8, 4], [2, 3, 6, 4], [1, 4, 8, 2], [2, 6, 9, 3], [4, 6, 9, 6], [1, 3, 9, 3]]); return T({
+        subtopic: "Mirror Pairs", scene: "4-4", start: { a, b, c, d: d === 1 ? 2 : 1 }, sol: { d }, goal: v => v.d === d, controls: [{ id: "d", label: "Last digit d", min: 1, max: 9, step: 1 }],
+        prompt: `Choose the last digit so that <strong>${a}${b} × ${c}d</strong> gives the same answer in the mirror.`, ml: `${a}${b} × ${c}d കണ്ണാടിയിലും ഒരേ ഉത്തരം തരുന്ന d കണ്ടെത്തൂ.`, hint: `tens × tens = ${a} × ${c} = ${a * c}. The ones must also multiply to ${a * c}.`, hintMl: `പത്തുകൾ: ${a} × ${c} = ${a * c}. ഒന്നുകളുടെ ഗുണനഫലവും ${a * c} ആകണം.`,
+        why: `${b} × d = ${a * c}, so d = <strong>${d}</strong>: ${a}${b} × ${c}${d} = ${b}${a} × ${d}${c} = ${(10 * a + b) * (10 * c + d)}.`, whyMl: `${b} × d = ${a * c}, d = ${d}.`, ok: () => `Both give ${(10 * a + b) * (10 * c + d)}.`, bad: v => `${b} × ${v.d} = ${b * v.d}, but ${a} × ${c} = ${a * c}. The products differ.`,
+      });
+    },
+    () => {
+      const m = randInt(2, 9), A = m * (m + 1); return T({
+        subtopic: "Identity Mix", scene: "4-4", start: { hf: 1 }, sol: { hf: m }, goal: v => v.hf === m, controls: [{ id: "hf", label: "Whole number n", min: 1, max: 9, step: 1 }],
+        prompt: `A square of side <strong>n + ½</strong> must have area <strong>${A}.25</strong>. Find n.`, ml: `n + ½ വശമുള്ള സമചതുരത്തിന്റെ പരപ്പളവ് ${A}.25 ആകണം. n കണ്ടെത്തൂ.`, hint: `The area is n × (n + 1) + ¼. Which two neighbours multiply to ${A}?`, hintMl: `പരപ്പളവ് n × (n + 1) + ¼. ഗുണിച്ചാൽ ${A} കിട്ടുന്ന അടുത്തടുത്ത സംഖ്യകൾ ഏത്?`,
+        why: `${m} × ${m + 1} = ${A}, so n = <strong>${m}</strong> and ${m}.5² = ${A}.25.`, whyMl: `${m} × ${m + 1} = ${A}, n = ${m}.`, ok: () => `${m}.5² = ${A}.25.`, bad: v => `${v.hf}.5² = ${n((v.hf + 0.5) ** 2)}. You need ${A}.25.`,
+      });
+    },
+  ]);
 })();
 
 window.addEventListener("DOMContentLoaded", () => window.MS.init());
