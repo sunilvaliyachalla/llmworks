@@ -2435,7 +2435,9 @@ input[type="range"] { height: 30px; background: transparent; touch-action: pan-y
 .easy .e-note input[type=range]{width:100%;height:34px;margin:0;accent-color:var(--ink2)}
 .easy .e-note select{min-height:44px;font-size:16px}
 .e-out{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px;margin:4px 0}
-.e-picks,.easy .task-choices,.easy .lab-mode-row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0!important}
+.e-picks,.easy .task-choices{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0!important}
+.easy .lab-mode-row{display:flex;gap:8px;margin:2px 0 6px!important;padding:0;overflow-x:auto;scrollbar-width:none;background:none;border:0}.easy .lab-mode-row .btn{flex:1 0 auto;white-space:nowrap;min-height:42px;font-size:15.5px}
+.easy .lab-extra{margin:4px 0}.easy .lab-extra .btn{min-height:44px;border-radius:11px;font-size:16px}
 .e-pick,.easy .task-choices .btn,.easy .lab-mode-row .btn{min-height:46px;border:2px solid var(--ink2);border-radius:11px;background:#fff;color:var(--ink2);font-size:16.5px;font-weight:650;padding:5px 12px 3px;box-shadow:none;cursor:pointer;transform:none}
 .e-pick.on,.easy .task-choices .btn-sky,.easy .lab-mode-row .btn-sky{background:var(--ink2);color:#fff}
 .easy .e-note .iplay-status{margin:6px 0 0;padding:6px 10px 4px;border:0;border-radius:9px;background:#f0eafd;font-size:16px;font-weight:550;color:var(--text);box-shadow:none;text-align:left}
@@ -2461,6 +2463,7 @@ input[type="range"] { height: 30px; background: transparent; touch-action: pan-y
 .easy .e-lead{font-size:17px;line-height:1.35;margin:8px 0 12px;max-width:32em}
 .easy .e-hero .e-btn{padding:4px 22px 1px;min-height:52px;font-size:19px}
 .e-heropic{margin-top:12px;border-radius:12px;overflow:hidden;box-shadow:0 0 0 2px var(--deep);max-width:560px;height:clamp(104px,29vw,166px)}
+.easy .e-heropic.whole{height:auto}
 .easy .e-heropic .mo{margin:0}.easy .e-heropic .mo-cv{border:0;border-radius:0;max-width:none}.easy .e-heropic :is(.mo-bar,.mo-read,.mo-cap){display:none}
 .easy .e-cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));padding-top:18px!important}
 .e-card{width:100%;height:100%;display:grid;grid-template-columns:122px minmax(0,1fr);min-height:112px;border:0;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 0 0 1.5px #cbbfdd;text-align:left;color:inherit;cursor:pointer;padding:0;font-size:16px}
@@ -2470,6 +2473,9 @@ input[type="range"] { height: 30px; background: transparent; touch-action: pan-y
 .e-ct{display:flex;flex-direction:column;gap:3px;padding:9px 12px 7px;min-width:0}.e-ct>b{font-size:18px;font-weight:700;line-height:1.18}.e-ct>b small{display:block;font-size:14.5px;font-weight:550;color:#17553a;margin-top:2px}
 .e-hook{color:var(--soft);line-height:1.3;font-weight:500}.e-cf{margin-top:auto;display:flex;align-items:center;justify-content:space-between;min-height:22px;color:var(--good)}
 .e-dots{display:inline-flex;gap:5px}.e-dots i{width:16px;height:7px;border-radius:4px;background:#e3daed}.e-dots .on{background:var(--good)}
+.easy .e-parth{font-size:26px;font-weight:720;font-stretch:88%;color:var(--text);margin-top:22px}.easy .e-parth+.e-cards{padding-top:10px!important}
+.easy .e-sum{margin-top:10px;font-weight:600;color:var(--good)}.e-sum svg{vertical-align:-.25em}
+.e-abc{font:italic 700 26px "Times New Roman",serif;color:var(--ink2)}
 .e-end{background:var(--deep);color:#eadff5;margin-top:24px;padding:18px 0 24px;font-size:16px}.easy .e-end p+p{margin-top:8px}.e-end a{color:var(--sun)}
 
 /* ---- formulas ---- */
@@ -2516,7 +2522,7 @@ input[type="range"] { height: 30px; background: transparent; touch-action: pan-y
 <main id="app-main"></main>
 <div id="confetti-layer" aria-hidden="true"></div>
 <script>
-window.EASY = {"game": "scert9thstandardscince", "name": "Class 9 Physics", "only": [2], "full": "../scert9thstandardscince/"};
+window.EASY = {"game": "scert9thstandardscince", "name": "Class 9 Physics", "only": null, "full": ""};
 /* ===== wasm_engine.js ===== */
 (() => {
   "use strict";
@@ -8712,6 +8718,9 @@ window.ML_FULL = {
     menu: ["Menu", "മെനു"], language: ["Language", "ഭാഷ"], sound: ["Sound", "ശബ്ദം"], on: ["On", "ഉണ്ട്"], off: ["Off", "ഇല്ല"], voice: ["Reading voice", "വായിക്കുന്ന ശബ്ദം"], vault: ["Formulas", "സൂത്രവാക്യങ്ങൾ"], arena: ["Mastery Arena (in the full game)", "Mastery Arena (മുഴുവൻ ഗെയിമിൽ)"], others: ["Other chapters (old look)", "മറ്റ് അധ്യായങ്ങൾ (പഴയ രൂപം)"],
     clear: ["Clear my stars", "എന്റെ നക്ഷത്രങ്ങൾ മായ്ക്കുക"], sure: ["Press again to clear everything", "എല്ലാം മായ്ക്കാൻ ഒന്നുകൂടി അമർത്തുക"], close: ["Close", "അടയ്ക്കുക"],
     hide: ["Test me: hide the formulas", "സ്വയം പരീക്ഷിക്കാം: മറച്ചു വെക്കൂ"], unhide: ["Show the formulas", "എല്ലാം കാണിക്കൂ"], find: ["Find a formula", "സൂത്രവാക്യം തിരയൂ"], toLesson: ["Open the lesson", "പാഠം തുറക്കാം"], tapSee: ["Tap to see", "കാണാൻ തൊടുക"], onlyHere: ["Your stars are kept only on this device.", "നക്ഷത്രങ്ങൾ ഈ ഉപകരണത്തിൽ മാത്രമാണ് സൂക്ഷിക്കുന്നത്."],
+    chapters: ["All chapters", "എല്ലാ അധ്യായങ്ങളും"], part: ["Part {n}", "ഭാഗം {n}"], more2: ["More", "കൂടുതൽ"], lead: ["Watch it move, try it yourself, see why, then play.", "ചലിക്കുന്നത് കാണാം, സ്വയം ചെയ്തു നോക്കാം, കാരണം അറിയാം, പിന്നെ കളിക്കാം."],
+    startChapter: ["Start with chapter {n}", "അധ്യായം {n} തുടങ്ങാം"], goChapter: ["Go on with chapter {n}", "അധ്യായം {n} തുടരാം"], lessonsDone: ["{a} of {b} lessons done", "{b} പാഠങ്ങളിൽ {a} എണ്ണം കഴിഞ്ഞു"], vaultHook: ["Every rule and formula in one place.", "എല്ലാ നിയമങ്ങളും സൂത്രവാക്യങ്ങളും ഒരിടത്ത്."],
+    arenaName: ["Mastery Arena", "മാസ്റ്ററി അരീന"], arenaLine: ["One game from each chapter, mixed up.", "ഓരോ അധ്യായത്തിൽ നിന്നും ഒരു കളി, ഇടകലർത്തി."], arenaHint: ["Help is always there. Your best grade is kept.", "സഹായം എപ്പോഴുമുണ്ട്. ഏറ്റവും നല്ല ഗ്രേഡ് സൂക്ഷിക്കും."], arenaAll: ["All {n} chapters", "{n} അധ്യായങ്ങളും"], arenaFive: ["Only 5", "5 എണ്ണം മാത്രം"], best: ["Best", "മികച്ചത്"], grade: ["Grade", "ഗ്രേഡ്"],
     listen: ["Listen in English", "മലയാളത്തിൽ കേൾക്കാം"],
   };
   const lang = () => { const v = MS.state?.lang; return v === "en" || v === "ml" ? v : "bi"; };
@@ -8747,6 +8756,9 @@ window.ML_FULL = {
   /* a name: the chosen language large, in the mode for both languages the Malayalam one small below it */
   const named = (tag, pair, cls) => h(tag, { class: cls }, nameNow(pair), lang() === "bi" && pair[1] && pair[1] !== pair[0] && h("small", { lang: "ml" }, pair[1]));
 
+  const numbered = (tag, n, [en, mal], cls) => named(tag, [`${n}. ${en}`, mal && (lang() === "ml" ? `${n}. ${mal}` : mal)], cls);
+  const dots = (n, on) => h("span", { class: "e-dots", role: "img", "aria-label": `${on} of ${n}` }, Array.from({ length: n }, (_, k) => h("i", { class: k < on ? "on" : "" })));
+
   /* ---------- what is done ---------- */
   const SECS = ["watch", "try", "example", "why"], KEY = "scert9_easy_v1";
   let mem = {};
@@ -8781,7 +8793,7 @@ window.ML_FULL = {
     label(left, right) { this.left.textContent = left || ""; this.right.textContent = right || ""; }
     /* Sliders stand at the bottom above the button, always in sight. All else goes into the notebook. */
     show(...nodes) {
-      const list = nodes.flat().filter(Boolean), tool = n => n.nodeType === 1 && n.matches(".widget-controls,.e-picks");
+      const list = nodes.flat().filter(Boolean), tool = n => n.nodeType === 1 && n.matches(".widget-controls,.ctrl-group,.e-picks,.lab-mode-row,.lab-extra");
       this.body.replaceChildren(...list.filter(n => !tool(n))); this.tools.replaceChildren(...list.filter(tool)); this.scroll.scrollTop = 0; this.fit();
     }
     /* The moving picture. The same key keeps the picture that is already there. */
@@ -8947,7 +8959,10 @@ window.ML_FULL = {
         ok && at < n - 1 ? { text: t("nextMission"), go: () => { at++; draw(); } } : all ? { text: t("toGame"), go: () => MS.navigate({ view: "chapter", chId: ch.id, tab: "game" }) } : run]);
       desk.fit();
     }
-    desk.show(top, desk.own); draw(); if (!calm()) setTimeout(() => { if (document.body.contains(top)) desk.pic.querySelector(".mo-play")?.click(); }, 350);
+    desk.show(top, desk.own); draw();
+    /* another tab of the lab brings a picture of another shape */
+    main.querySelector(".lab-mode-row")?.addEventListener("click", e => { if (e.target.closest("button")) { sized(desk); e.target.closest("button").scrollIntoView?.({ inline: "center", block: "nearest" }); } });
+    if (!calm()) setTimeout(() => { if (document.body.contains(top)) desk.pic.querySelector(".mo-play")?.click(); }, 350);
   }
   /* the shape of a picture that a lab or game has drawn itself */
   function sized(desk) {
@@ -8956,8 +8971,44 @@ window.ML_FULL = {
   }
 
   /* ---------- Play ---------- */
+  /* A row of games, one round after another. items: [{ ch, no }], o: { name(no, ch), points(helped, streak), over(sess) } */
+  function play(main, items, o) {
+    const sess = { i: 0, score: 0, streak: 0, right: 0, by: {}, won: [] }; round();
+    function round() {
+      const { ch, no } = items[sess.i], g = window.INTERACTIVE_PLAY[ch.id](no), sub = g.subtopic || `${no}`, tally = sess.by[sub] || (sess.by[sub] = { right: 0, total: 0 });
+      let settled = false, misses = 0, helped = 0, reveal = () => {}, desk = null;
+      const back = h("div", { class: "e-fb", role: "status" }), aid = h("div", { class: "e-fb" }), head = h("div", null, words(g.prompt, g.mlPrompt, "big"));
+      MS.stages?.forEach(s => s.stop()); MS.stages = []; window.Voice?.stop();
+      const next = () => ({ text: sess.i + 1 >= items.length ? t("result") : t("next"), go: () => { sess.i++; if (sess.i < items.length) round(); else { sess.missed = items.filter((_, i) => !sess.won.includes(i)).map(x => x.ch); o.over(sess); } } });
+      const count = () => desk.label(o.name(no, ch), `${sess.i + 1} ${t("of")} ${items.length} · ${sess.score} ${t("points")}`);
+      const helpBtn = () => h("button", { type: "button", class: `e-btn help ${misses > 1 && !helped ? "pulse" : ""}`, onclick: press(help) }, t(helped ? "showMe" : "help"));
+      const close = (...nodes) => { desk.show(nodes); desk.buttons([next()]); desk.mode("work"); };
+      const whyBox = () => h("div", { class: "e-box good" }, h("b", null, t("whyQ")), words(g.why, g.whyMl));
+      function help() {
+        helped++;
+        if (helped === 1) { aid.replaceChildren(h("div", { class: "e-box key" }, words(g.hint, g.hintMl))); desk.buttons([helpBtn(), ...desk.runs]); desk.fit(); aid.scrollIntoView?.({ block: "nearest" }); return; }
+        settled = true; tally.total++; sess.streak = 0; try { reveal(); } catch (_) { /* the picture below shows it as well */ }
+        if (g.sceneTask) { if (!calm()) desk.pic.querySelector(".mo-play")?.click(); } else if (g.motion) { desk.picture("how", g.motion.scene, Object.assign({}, g.motion.vals), { minDur: 5 }); desk.play(); }
+        close(h("div", { class: "e-box key" }, h("b", null, t("how")), words(g.hint, g.hintMl)), whyBox());
+      }
+      g.mount(main, {
+        onReveal(fn) { if (typeof fn === "function") reveal = fn; },
+        onSolved(msg) {
+          if (settled) return; settled = true; tally.total++; tally.right++; sess.right++; sess.streak++; sess.won.push(sess.i);
+          if (sess.streak > MS.state.bestStreak) MS.state.bestStreak = sess.streak;
+          const pts = o.points(helped, sess.streak); sess.score += pts; count();
+          if (sess.streak >= 3) Sfx.streak(); else Sfx.correct(); MS.celebrate(18);
+          close(h("div", { class: "e-back yes" }, h("p", null, "✓ ", msg, " ", h("b", null, `+${pts}`))), whyBox());
+        },
+        onWrong(msg) { if (settled) return; misses++; sess.streak = 0; Sfx.wrong(); back.replaceChildren(h("div", { class: "e-back no" }, h("p", null, msg))); desk.buttons([helpBtn(), ...desk.runs]); desk.fit(); back.scrollIntoView?.({ block: "nearest" }); },
+      });
+      desk = Desk.around(main); desk.mode("do"); sized(desk); count(); desk.show(head, back, aid, desk.own); desk.buttons([helpBtn(), ...desk.runs]);
+      if (MS.state.autoRead) say(g.prompt, g.mlPrompt);
+    }
+  }
+
   function game(main, ch) {
-    const stages = ch.stages || [], make = window.INTERACTIVE_PLAY?.[ch.id], first = ch.lessons[0], key = String(ch.id);
+    const stages = ch.stages || [], first = ch.lessons[0], key = String(ch.id);
 
     function menu() {
       const desk = new Desk(main); desk.mode("read"); desk.picture("game", first.id, MS.sceneVals(first)); desk.play();
@@ -8968,40 +9019,7 @@ window.ML_FULL = {
       desk.buttons([{ text: t("playAll", { n: stages.length }), go: () => run(stages.map((_, i) => i + 1), 0) }]);
     }
 
-    function run(list, single) {
-      const sess = { i: 0, score: 0, streak: 0, right: 0, by: {} }; round();
-      function round() {
-        const no = list[sess.i], o = make(no), sub = o.subtopic || `${no}`, tally = sess.by[sub] || (sess.by[sub] = { right: 0, total: 0 });
-        let settled = false, misses = 0, helped = 0, reveal = () => {}, desk = null;
-        const back = h("div", { class: "e-fb", role: "status" }), aid = h("div", { class: "e-fb" }), head = h("div", null, words(o.prompt, o.mlPrompt, "big"));
-        MS.stages?.forEach(s => s.stop()); MS.stages = []; window.Voice?.stop();
-        const next = () => ({ text: sess.i + 1 >= list.length ? t("result") : t("next"), go: () => { sess.i++; if (sess.i < list.length) round(); else over(sess, list, single); } });
-        const count = () => desk.label(`${t("game")} ${no}`, `${sess.i + 1} ${t("of")} ${list.length} · ${sess.score} ${t("points")}`);
-        const helpBtn = () => h("button", { type: "button", class: `e-btn help ${misses > 1 && !helped ? "pulse" : ""}`, onclick: press(help) }, t(helped ? "showMe" : "help"));
-        const close = (...nodes) => { desk.show(nodes); desk.buttons([next()]); desk.mode("work"); };
-        const whyBox = () => h("div", { class: "e-box good" }, h("b", null, t("whyQ")), words(o.why, o.whyMl));
-        function help() {
-          helped++;
-          if (helped === 1) { aid.replaceChildren(h("div", { class: "e-box key" }, words(o.hint, o.hintMl))); desk.buttons([helpBtn(), ...desk.runs]); desk.fit(); aid.scrollIntoView?.({ block: "nearest" }); return; }
-          settled = true; tally.total++; sess.streak = 0; try { reveal(); } catch (_) { /* the picture below shows it as well */ }
-          if (o.sceneTask) { if (!calm()) desk.pic.querySelector(".mo-play")?.click(); } else if (o.motion) { desk.picture("how", o.motion.scene, Object.assign({}, o.motion.vals), { minDur: 5 }); desk.play(); }
-          close(h("div", { class: "e-box key" }, h("b", null, t("how")), words(o.hint, o.hintMl)), whyBox());
-        }
-        o.mount(main, {
-          onReveal(fn) { if (typeof fn === "function") reveal = fn; },
-          onSolved(msg) {
-            if (settled) return; settled = true; tally.total++; tally.right++; sess.right++; sess.streak++;
-            if (sess.streak > MS.state.bestStreak) MS.state.bestStreak = sess.streak;
-            const pts = (helped ? 90 : 120) * Math.min(4, 1 + Math.floor(sess.streak / 2)); sess.score += pts; count();
-            if (sess.streak >= 3) Sfx.streak(); else Sfx.correct(); MS.celebrate(18);
-            close(h("div", { class: "e-back yes" }, h("p", null, "✓ ", msg, " ", h("b", null, `+${pts}`))), whyBox());
-          },
-          onWrong(msg) { if (settled) return; misses++; sess.streak = 0; Sfx.wrong(); back.replaceChildren(h("div", { class: "e-back no" }, h("p", null, msg))); desk.buttons([helpBtn(), ...desk.runs]); desk.fit(); back.scrollIntoView?.({ block: "nearest" }); },
-        });
-        desk = Desk.around(main); desk.mode("do"); sized(desk); count(); desk.show(head, back, aid, desk.own); desk.buttons([helpBtn(), ...desk.runs]);
-        if (MS.state.autoRead) say(o.prompt, o.mlPrompt);
-      }
-    }
+    const run = (list, single) => play(main, list.map(no => ({ ch, no })), { name: no => `${t("game")} ${no}`, points: (helped, streak) => (helped ? 90 : 120) * Math.min(4, 1 + Math.floor(streak / 2)), over: sess => over(sess, list, single) });
 
     /* stars, points and best scores as in the first version of the games */
     function over(sess, list, single) {
@@ -9014,6 +9032,29 @@ window.ML_FULL = {
       desk.show(h("h2", { class: "e-fin" }, t(stars > 1 ? "wellDone" : "keepOn")), starRow(stars, 40), h("p", { class: "e-hint" }, `${t("solved", { a: sess.right, b: list.length })} · +${xp} XP`),
         weak.length > 0 && h("div", { class: "e-levels" }, weak.map(name => h("button", { type: "button", class: "e-level", onclick: press(() => MS.navigate({ view: "chapter", chId: ch.id, tab: "study", lessonIdx: find(name), sec: "watch" })) }, h("b", null, "↺"), h("span", null, `${t("look")}: ${name}`)))));
       desk.buttons([{ kind: "help", text: t("games"), go: menu }, { text: t("again"), go: () => run(list, single) }]);
+    }
+    menu();
+  }
+
+  /* ---------- the arena: one game from many chapters. Points and grades as in the first version ---------- */
+  function arena(main) {
+    const chs = MS.chapters.filter(c => window.INTERACTIVE_PLAY?.[c.id]), first = chs[0].lessons[0], any = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+    const start = pool => play(main, MS.shuffle(pool).map(ch => ({ ch, no: any(1, (ch.stages || []).length || 6) })), { name: (no, ch) => `${ch.id}. ${nameNow(chapterName(ch))}`, points: (_, streak) => 140 * Math.min(4, 1 + Math.floor(streak / 2)), over });
+    let items = [];
+    const go = pool => { items = pool; start(pool); };
+    function menu() {
+      const desk = new Desk(main), best = MS.state.bossBest; desk.mode("read"); desk.picture("arena", first.id, MS.sceneVals(first)); desk.play(); desk.label(t("arenaName"), best ? `${t("best")}: ${best.grade} (${best.pct}%)` : "");
+      desk.show(h("p", { class: "e-line" }, t("arenaLine")), h("p", { class: "e-hint" }, t("arenaHint")));
+      desk.buttons([{ kind: "help", text: t("arenaFive"), go: () => go(MS.shuffle(chs).slice(0, 5)) }, { text: t("arenaAll", { n: chs.length }), go: () => go(chs) }]);
+    }
+    function over(sess) {
+      const n = items.length, pct = Math.round((sess.right / n) * 100), grade = pct >= 92 ? "A+" : pct >= 82 ? "A" : pct >= 72 ? "B+" : pct >= 60 ? "B" : pct >= 48 ? "C+" : "C", xp = Math.max(40, sess.right * 20), b = MS.state.bossBest;
+      if (!b || pct > b.pct || (pct === b.pct && sess.score > b.score)) MS.state.bossBest = { grade, pct, score: sess.score };
+      MS.addXp(xp); MS.celebrate(45); Sfx.levelUp();
+      const desk = new Desk(main), weak = sess.missed || []; desk.mode("read"); desk.picture("end", first.id, MS.sceneVals(first)); desk.play(); desk.label(t("arenaName"), `${sess.score} ${t("points")}`);
+      desk.show(h("h2", { class: "e-fin" }, `${t("grade")}: ${grade}`), h("p", { class: "e-hint" }, `${t("solved", { a: sess.right, b: n })} · +${xp} XP`),
+        weak.length > 0 && h("div", { class: "e-levels" }, weak.map(ch => h("button", { type: "button", class: "e-level", onclick: press(() => MS.navigate({ view: "list", chId: ch.id })) }, h("b", null, String(ch.id)), h("span", { class: "e-lt" }, nameNow(chapterName(ch)), h("i", null, ` ${t("look")}`))))));
+      desk.buttons([{ kind: "help", text: t("chapters"), go: () => MS.navigate({ view: "hub" }) }, { text: t("again"), go: menu }]);
     }
     menu();
   }
@@ -9047,9 +9088,9 @@ window.ML_FULL = {
       pick(t("language"), [["English", lang() === "en", setLang("en")], ["EN + മല", lang() === "bi", setLang("bi")], ["മലയാളം", lang() === "ml", setLang("ml")]]),
       pick(t("sound"), [[t("on"), !MS.state.muted, setSound(true)], [t("off"), MS.state.muted, setSound(false)]]),
       row(t("voice"), () => { shut(); window.Voice?.openVoiceModal(); }), row(t("vault"), () => { shut(); MS.navigate({ view: "vault" }); }),
-      opt.full && link(t("arena"), `${opt.full}#boss`), opt.full && opt.only && link(t("others"), `${opt.full}#hub`),
+      whole ? row(t("arenaName"), () => { shut(); MS.navigate({ view: "boss" }); }) : link(t("arena"), `${opt.full}#boss`), whole && row(t("chapters"), () => { shut(); MS.navigate({ view: "hub" }); }), opt.full && opt.only && link(t("others"), `${opt.full}#hub`),
       h("p", { class: "e-row e-xp" }, h("span", null, `${MS.state.xp} XP`), h("span", null, getRank(MS.state.xp))),
-      h("button", { type: "button", class: "e-row soft", onclick: e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = t("sure"); return; } const keepLang = MS.state.lang; MS.state = Object.assign(defaultState(), { lang: keepLang, langModeV2: true }); MS.saveState(); delete mem[opt.game]; try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (_) { /* nothing was kept */ } shut(); MS.navigate({ view: "list" }); } }, t("clear")),
+      h("button", { type: "button", class: "e-row soft", onclick: e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = t("sure"); return; } const keepLang = MS.state.lang; MS.state = Object.assign(defaultState(), { lang: keepLang, langModeV2: true }); MS.saveState(); delete mem[opt.game]; try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (_) { /* nothing was kept */ } shut(); MS.navigate({ view: whole ? "hub" : "list" }); } }, t("clear")),
       h("div", { class: "e-acts" }, h("button", { type: "button", class: "e-btn main", onclick: press(() => shut()) }, t("close")))));
     document.body.append(wrap); wrap.querySelector(".main").focus({ preventScroll: true });
   }
@@ -9062,16 +9103,40 @@ window.ML_FULL = {
   function list(main, ch) {
     const i = nextLesson(ch), begun = ch.lessons.some(l => partsOf(l).length), first = ch.lessons[0], stars = MS.state.chapterStars[String(ch.id)] || 0, nm = MS.labs[ch.id]?.missions.length || 0;
     const card = (to, pic, name, hook, foot) => h("li", null, h("button", { type: "button", class: "e-card", onclick: press(() => MS.navigate(Object.assign({ view: "chapter", chId: ch.id }, to))) }, h("span", { class: "e-thumb" }, pic), h("span", { class: "e-ct" }, name, hook && h("span", { class: "e-hook" }, hook), h("span", { class: "e-cf" }, foot))));
-    const dots = (n, on, all) => h("span", { class: "e-dots", role: "img", "aria-label": `${on} of ${all}` }, Array.from({ length: n }, (_, k) => h("i", { class: k < on ? "on" : "" })));
-    const hero = h("div", { class: "e-heropic" }), go = MS.scenes[first.id] ? first : null;
+    const hero = h("div", { class: "e-heropic" });
     main.className = "e-page"; main.replaceChildren(
       h("header", { class: "e-hero" }, h("div", { class: "e-wrap" }, h("div", null, h("p", { class: "e-book" }, `${opt.name} · ${t("chapter")} ${ch.id}`), named("h1", chapterName(ch)), h("p", { class: "e-lead" }, lang() === "ml" ? ml(`ch.${ch.id}.tagline`) || ch.tagline : ch.tagline),
         h("button", { type: "button", class: "e-btn main", onclick: press(() => MS.navigate({ view: "chapter", chId: ch.id, tab: "study", lessonIdx: i, sec: nextPart(ch.lessons[i]) })) }, begun ? t("goOn", { n: i + 1 }) : t("start"))), hero)),
-      h("ol", { class: "e-cards e-wrap" }, ch.lessons.map((l, n) => card({ tab: "study", lessonIdx: n, sec: nextPart(l) }, thumb(l.id, MS.sceneVals(l)), named("b", [`${n + 1}. ${l.title}`, ml(`l.${l.id}.title`) && (lang() === "ml" ? `${n + 1}. ` : "") + ml(`l.${l.id}.title`)]), null, [dots(4, partsOf(l).length, 4), MS.state.completedLessons[l.id] && icon("tick", 20)])),
-        MS.labs[ch.id] && card({ tab: "lab" }, thumb(ch.lessons[ch.lessons.length - 1].id, MS.sceneVals(ch.lessons[ch.lessons.length - 1]), 1), h("b", null, t("labCard")), t("labHook", { n: nm }), [dots(nm, missionsDone(ch), nm)]),
+      h("ol", { class: "e-cards e-wrap" }, ch.lessons.map((l, n) => card({ tab: "study", lessonIdx: n, sec: nextPart(l) }, thumb(l.id, MS.sceneVals(l)), numbered("b", n + 1, lessonName(l)), null, [dots(4, partsOf(l).length), MS.state.completedLessons[l.id] && icon("tick", 20)])),
+        MS.labs[ch.id] && card({ tab: "lab" }, thumb(ch.lessons[ch.lessons.length - 1].id, MS.sceneVals(ch.lessons[ch.lessons.length - 1]), 1), h("b", null, t("labCard")), t("labHook", { n: nm }), [dots(nm, missionsDone(ch))]),
         card({ tab: "game" }, h("span", { class: "e-trophy" }, icon("star", 54)), h("b", null, t("gameCard")), t("gameHook", { n: (ch.stages || []).length }), [starRow(stars)])),
       h("footer", { class: "e-end" }, h("div", { class: "e-wrap" }, h("p", null, t("onlyHere")), opt.only && opt.full && h("p", null, h("a", { href: `${opt.full}#hub` }, t("others"))))));
-    if (go) { const st = MS.mountStage(hero, { scene: go.id, vals: MS.sceneVals(go), onEnd: () => setTimeout(() => { if (document.body.contains(hero)) st.play(0); }, 1400) }); (MS.stages || (MS.stages = [])).push(st); if (calm()) st.seek(0.6); else st.play(0); }
+    loop(hero, first);
+  }
+
+  /* ---------- all chapters ---------- */
+  const doneIn = ch => ch.lessons.filter(l => MS.state.completedLessons[l.id]).length;
+  function hub(main) {
+    const next = MS.chapters.find(c => doneIn(c) < c.lessons.length) || MS.chapters[0], begun = MS.state.xp > 0 || next !== MS.chapters[0], first = next.lessons[nextLesson(next)], hero = h("div", { class: "e-heropic whole" });
+    const sum = (a, f) => a.reduce((x, c) => x + f(c), 0), lessons = sum(MS.chapters, c => c.lessons.length), done = sum(MS.chapters, doneIn), stars = sum(MS.chapters, c => Number(MS.state.chapterStars[String(c.id)] || 0));
+    const card = ch => h("li", null, h("button", { type: "button", class: "e-card", onclick: press(() => MS.navigate({ view: "list", chId: ch.id })) }, h("span", { class: "e-thumb" }, thumb(ch.lessons[0].id, MS.sceneVals(ch.lessons[0]))),
+      h("span", { class: "e-ct" }, numbered("b", ch.id, chapterName(ch)), h("span", { class: "e-cf" }, dots(ch.lessons.length, doneIn(ch)), starRow(Number(MS.state.chapterStars[String(ch.id)] || 0), 16)))));
+    const parts = [...new Set(MS.chapters.map(c => c.part))];
+    main.className = "e-page"; main.replaceChildren(
+      h("header", { class: "e-hero" }, h("div", { class: "e-wrap" }, h("div", null, h("p", { class: "e-book" }, "SCERT Kerala"), h("h1", null, opt.name), h("p", { class: "e-lead" }, t("lead")),
+        h("button", { type: "button", class: "e-btn main", onclick: press(() => MS.navigate({ view: "chapter", chId: next.id, tab: "study", lessonIdx: nextLesson(next), sec: nextPart(first) })) }, t(begun ? "goChapter" : "startChapter", { n: next.id })),
+        done > 0 && h("p", { class: "e-sum" }, icon("tick", 20), ` ${t("lessonsDone", { a: done, b: lessons })}`, stars > 0 && [" · ", String(stars), " ", icon("star", 18)])), hero)),
+      ...parts.map(p => h("section", { class: "e-wrap" }, h("h2", { class: "e-parth" }, t("part", { n: p })), h("ol", { class: "e-cards" }, MS.chapters.filter(c => c.part === p).map(card)))),
+      h("section", { class: "e-wrap" }, h("h2", { class: "e-parth" }, t("more2")), h("ol", { class: "e-cards" },
+        h("li", null, h("button", { type: "button", class: "e-card", onclick: press(() => MS.navigate({ view: "boss" })) }, h("span", { class: "e-thumb e-trophy" }, icon("star", 54)), h("span", { class: "e-ct" }, h("b", null, t("arenaName")), h("span", { class: "e-hook" }, t("arenaLine"))))),
+        h("li", null, h("button", { type: "button", class: "e-card", onclick: press(() => MS.navigate({ view: "vault" })) }, h("span", { class: "e-thumb e-abc" }, "a = b"), h("span", { class: "e-ct" }, h("b", null, t("vault")), h("span", { class: "e-hook" }, t("vaultHook"))))))),
+      h("footer", { class: "e-end" }, h("div", { class: "e-wrap" }, h("p", null, t("onlyHere")))));
+    loop(hero, first);
+  }
+  /* the picture at the top of a page runs again and again */
+  function loop(host, l) {
+    if (!MS.scenes[l.id]) return; const st = MS.mountStage(host, { scene: l.id, vals: MS.sceneVals(l), onEnd: () => setTimeout(() => { if (document.body.contains(host)) st.play(0); }, 1400) });
+    (MS.stages || (MS.stages = [])).push(st); if (calm()) st.seek(0.6); else st.play(0);
   }
 
   /* ---------- the formulas ---------- */
@@ -9091,27 +9156,27 @@ window.ML_FULL = {
   }
 
   /* ---------- where we are ---------- */
-  const open = id => MS.chapters.find(c => c.id === id && (!opt.only || opt.only.includes(id)));
-  const begin = () => { const ch = open(opt.only ? opt.only[0] : MS.chapters[0].id), i = nextLesson(ch); return { view: "chapter", chId: ch.id, tab: "study", lessonIdx: i, sec: nextPart(ch.lessons[i]) }; };
+  const open = id => MS.chapters.find(c => c.id === id && (!opt.only || opt.only.includes(id))), whole = !opt.only;
+  const begin = () => { if (whole) return { view: "hub" }; const ch = open(opt.only ? opt.only[0] : MS.chapters[0].id), i = nextLesson(ch); return { view: "chapter", chId: ch.id, tab: "study", lessonIdx: i, sec: nextPart(ch.lessons[i]) }; };
   MS.frame = {
-    /* #ch2 the lessons of chapter 2, #ch2-study-3-try a part of lesson 3, #ch2-lab, #ch2-game, #vault */
+    /* #hub all chapters, #boss the arena, #ch2 the lessons of chapter 2, #ch2-study-3-try a part of lesson 3, #ch2-lab, #ch2-game, #vault */
     read(hash) {
       const m = String(hash || "").match(/^#ch(\d+)(?:-(study|lab|game))?(?:-(\d+))?(?:-(watch|try|example|why))?$/), ch = m && open(Number(m[1]));
-      if (hash === "#vault") return { view: "vault" }; if (!ch) return begin(); if (!m[2]) return { view: "list", chId: ch.id };
+      if (hash === "#vault") return { view: "vault" }; if (hash === "#boss" && whole) return { view: "boss" }; if (!ch) return begin(); if (!m[2]) return { view: "list", chId: ch.id };
       const i = Math.min(ch.lessons.length - 1, Math.max(0, Number(m[3] || 1) - 1)); return { view: "chapter", chId: ch.id, tab: m[2], lessonIdx: i, sec: m[4] || "watch" };
     },
-    hash(r) { return r.view === "vault" ? "#vault" : r.view === "chapter" ? `#ch${r.chId}-${r.tab || "study"}${(r.tab || "study") === "study" ? `-${(r.lessonIdx || 0) + 1}-${r.sec || "watch"}` : ""}` : `#ch${r.chId}`; },
+    hash(r) { return ["vault", "hub", "boss"].includes(r.view) ? `#${r.view}` : r.view === "chapter" ? `#ch${r.chId}-${r.tab || "study"}${(r.tab || "study") === "study" ? `-${(r.lessonIdx || 0) + 1}-${r.sec || "watch"}` : ""}` : `#ch${r.chId}`; },
     show(r) {
-      shut(); if (!open(r.chId)) Object.assign(r, begin()); document.getElementById("voice-modal")?.remove();
+      shut(); if ((r.view === "chapter" || r.view === "list") && !open(r.chId)) Object.assign(r, begin()); if (!whole && (r.view === "hub" || r.view === "boss")) Object.assign(r, begin()); document.getElementById("voice-modal")?.remove();
       const ch = open(r.chId), main = h("main", { id: "app-main" }); document.getElementById("app-main").replaceWith(main);
-      const inside = r.view === "chapter"; document.body.className = `easy${inside ? " e-inside" : ""}${MS.state.muted ? " e-quiet" : ""}`; document.documentElement.lang = lang() === "ml" ? "ml" : "en";
-      const back = { name: t("lessons"), go: () => MS.navigate({ view: "list", chId: ch.id }) };
-      if (inside) {
+      const inside = r.view === "chapter" || r.view === "boss"; document.body.className = `easy${inside ? " e-inside" : ""}${MS.state.muted ? " e-quiet" : ""}`; document.documentElement.lang = lang() === "ml" ? "ml" : "en";
+      const up = { name: t("chapters"), go: () => MS.navigate({ view: "hub" }) }, back = { name: t("lessons"), go: () => MS.navigate({ view: "list", chId: ch.id }) };
+      if (r.view === "hub") { head(h("h1", null, opt.name), null); hub(main); } else if (r.view === "boss") { head(h("h1", null, t("arenaName")), up); arena(main); } else if (inside) {
         const i = Math.min(r.lessonIdx || 0, ch.lessons.length - 1), l = ch.lessons[i], tab = r.tab || "study", sec = r.sec || "watch";
-        const nm = lessonName(l); head(named("h1", tab === "study" ? [`${i + 1}. ${nm[0]}`, nm[1] && (lang() === "ml" ? `${i + 1}. ` : "") + nm[1]] : chapterName(ch)), back); tabs(ch, tab === "study" ? sec : tab);
+        head(tab === "study" ? numbered("h1", i + 1, lessonName(l)) : named("h1", chapterName(ch)), back); tabs(ch, tab === "study" ? sec : tab);
         if (tab === "lab" && MS.labs[ch.id]) lab(main, ch); else if (tab === "game" && window.INTERACTIVE_PLAY?.[ch.id]) game(main, ch); else lesson(main, ch, i, sec);
-      } else if (r.view === "vault") { head(h("h1", null, t("vault")), back); vault(main); } else { head(h("h1", null, opt.name), null); list(main, ch); }
-      place.keep = false; document.title = `${nameNow(chapterName(ch))}: ${opt.name}`;
+      } else if (r.view === "vault") { head(h("h1", null, t("vault")), ch ? back : up); vault(main); } else { head(h("h1", null, opt.name), whole ? up : null); list(main, ch); }
+      place.keep = false; document.title = ch && r.view !== "hub" && r.view !== "boss" ? `${nameNow(chapterName(ch))}: ${opt.name}` : `${opt.name}, SCERT Kerala`;
     },
   };
 
