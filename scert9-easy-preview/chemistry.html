@@ -9028,7 +9028,7 @@ window.INTERACTIVE_PLAY = {};
   const size = /[?&]size=(\d+)x(\d+)/.exec(location.search), show = /[?&]show=([\w,-]+)/.exec(location.search);
   if (size && window.top === window) {
     MS.init = () => {};
-    window.addEventListener("DOMContentLoaded", () => { document.body.replaceChildren(h("div", { style: `display:flex;flex-wrap:wrap;gap:8px;padding:8px;justify-content:center${show ? ";zoom:.66" : ""}` }, (show ? show[1].split(",").map(x => `#${x}`) : [location.hash]).map(x => h("iframe", { src: location.pathname + x, width: size[1], height: size[2], title: x || "Phone size", style: "border:2px solid #888;flex:none" })))); });
+    window.addEventListener("DOMContentLoaded", () => { document.body.replaceChildren(h("div", { "aria-hidden": "true", style: `display:flex;flex-wrap:wrap;gap:8px;padding:8px;justify-content:center${show ? ";zoom:.66" : ""}` }, (show ? show[1].split(",").map(x => `#${x}`) : [location.hash]).map(x => h("iframe", { src: `${location.pathname}?v=${Date.now()}${x}`, width: size[1], height: size[2], title: x || "Phone size", style: "border:2px solid #888;flex:none" })))); });
   }
 })();
 
