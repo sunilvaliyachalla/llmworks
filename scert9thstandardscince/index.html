@@ -809,7 +809,6 @@ p:last-child { margin-bottom: 0; }
 input[type="range"] {
   width: 100%;
   accent-color: var(--sky);
-  height: 6px;
   cursor: pointer;
 }
 
@@ -2314,6 +2313,31 @@ html, body {
   .lang-pill { padding: 0.26rem 0.42rem; font-size: 0.73rem; }
 }
 
+/* =====================================================================
+   Moving picture (motion stage)
+   ===================================================================== */
+.mo { margin-bottom: 0.75rem; }
+.mo-cv { border-radius: 14px; overflow: hidden; border: 2px solid var(--line); background: #FFFEFA; max-width: 560px; margin: 0 auto; }
+.mo-cv canvas { display: block; margin: 0 auto; cursor: pointer; touch-action: pan-y; }
+.mo-bar { display: flex; align-items: center; gap: 0.5rem; max-width: 560px; margin: 0.55rem auto 0; }
+.mo-bar .btn { flex: 0 0 auto; white-space: nowrap; }
+.mo-seek { flex: 1 1 60px; min-width: 50px; }
+.mo-time { flex: 0 0 auto; min-width: 4.6em; text-align: right; font-size: 0.82rem; font-weight: 800; color: var(--sky-deep); font-variant-numeric: tabular-nums; }
+.mo-speed { min-width: 2.9rem; }
+.mo-read { max-width: 560px; margin: 0.55rem auto 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; }
+.mo-read:empty { display: none; }
+.mo-read .readout-chip { background: var(--bg-elev); border: 1.6px solid var(--line); border-radius: 10px; padding: 0.35rem 0.55rem; }
+.mo-read .readout-chip span { text-transform: none; letter-spacing: 0; font-size: 0.72rem; line-height: 1.25; }
+.mo-read .readout-chip strong { font-size: 0.95rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.mo-cap { max-width: 560px; margin: 0.55rem auto 0; font-size: 0.88rem; font-weight: 600; color: var(--ink-soft); }
+.task-choices { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.btn:disabled { cursor: default; }
+/* sliders that a finger can catch */
+input[type="range"] { height: 30px; background: transparent; touch-action: pan-y; }
+@media (max-width: 600px) {
+  .mini-widget .mo-cv, .whw-card .mo-cv, .task-stage .mo-cv, .lab-stage-host .mo-cv { margin-left: -0.45rem; margin-right: -0.45rem; }
+}
+
 </style>
 </head>
 <body>
@@ -3756,7 +3780,7 @@ window.ML_FULL = {
     const cv = document.createElement("canvas");
     cv.className = "hero-wasm-cv";
     heroEl.prepend(cv);
-    const W = 720, H = 260;
+    const W = Math.max(280, Math.round(heroEl.clientWidth || 720)), H = Math.max(200, Math.round(heroEl.clientHeight || 260));
     cv.width = W; cv.height = H;
     const ctx = cv.getContext("2d");
     const count = 18;
@@ -3809,101 +3833,113 @@ window.ML_FULL = {
     MS.heroRaf = requestAnimationFrame(tick);
   }
 
-  /* ---------- Animated 3-Beat WHAT → HOW → WHY Discovery Card ---------- */
+  /* ---------- 3-Beat WHAT → HOW → WHY Discovery Card, driven by the moving picture ---------- */
+  function sceneVals(lesson, extra) {
+    const w = lesson && lesson.widget, v = {};
+    if (w) { if (w.kind === "presets") v.i = 0; else (w.controls || []).forEach(c => { v[c.id] = c.val; }); }
+    return Object.assign(v, extra || {});
+  }
+  MS.sceneVals = sceneVals;
+
   function renderWhwCard(host, opts) {
     const {
-      badge = "Discovery",
-      what,
-      how,
-      why,
-      whatMl = "",
-      howMl = "",
-      whyMl = "",
-      mlText = "",
-      autoPlay = false,
-      startBeat = 1,
-      alreadyDone = false,
-      onComplete = null,
+      badge = "Discovery", what, how, why,
+      whatMl = "", howMl = "", whyMl = "", mlText = "",
+      autoPlay = false, startBeat = 1, alreadyDone = false,
+      motion = null, onComplete = null,
     } = opts;
     let beat = alreadyDone ? 3 : Math.max(1, Math.min(3, startBeat));
-    let timer = null;
-    let doneFired = alreadyDone;
+    let timer = null, stage = null, doneFired = alreadyDone;
+    const hasScene = !!(motion && MS.scenes && MS.scenes[motion.scene]);
+    const plain = s => String(s || "").replace(/<[^>]+>/g, "");
+    host.innerHTML = `<div class="whw-card"><div data-p="head"></div><div data-p="stage"></div><div data-p="body"></div></div>`;
+    const card = host.firstElementChild, headEl = card.children[0], stageEl = card.children[1], bodyEl = card.children[2];
 
-    function stopTimer() {
-      if (timer) { clearInterval(timer); timer = null; }
-    }
+    function finish() { if (!doneFired) { doneFired = true; if (onComplete) onComplete(); } }
+    function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
 
     function draw() {
-      const pct = Math.round((beat / 3) * 100);
-      host.innerHTML = `
-        <div class="whw-card ${beat === 3 ? "done" : ""}">
+      card.classList.toggle("done", beat === 3);
+      headEl.innerHTML = `
           <div class="block-head-row" style="margin-bottom:0.35rem;">
             <span class="block-label" style="margin:0;">${esc(badge)} ${beat === 3 ? "· ✓ Learned" : ""}</span>
             ${audButtons(
-              `What: ${what.replace(/<[^>]+>/g, "")}. How: ${how.replace(/<[^>]+>/g, "")}. Why: ${why.replace(/<[^>]+>/g, "")}`,
+              `What: ${plain(what)}. How: ${plain(how)}. Why: ${plain(why)}`,
               `${whatMl ? "എന്ത്: " + whatMl + ". " : (mlText ? mlText + ". " : "")}${howMl ? "എങ്ങനെ: " + howMl + ". " : ""}${whyMl ? "എന്തുകൊണ്ട്: " + whyMl : ""}`
             )}
           </div>
-          <div class="whw-rail" aria-hidden="true"><div class="whw-rail-fill" style="width:${pct}%"></div></div>
+          <div class="whw-rail" aria-hidden="true"><div class="whw-rail-fill" style="width:${Math.round((beat / 3) * 100)}%"></div></div>
           <div class="whw-tabs" role="tablist">
             <button type="button" class="whw-tab ${beat >= 1 ? "revealed" : ""} ${beat === 1 ? "active" : ""}" data-b="1">1 · WHAT?</button>
             <button type="button" class="whw-tab ${beat >= 2 ? "revealed" : ""} ${beat === 2 ? "active" : ""}" data-b="2">2 · HOW?</button>
             <button type="button" class="whw-tab ${beat >= 3 ? "revealed" : ""} ${beat === 3 ? "active" : ""}" data-b="3">3 · WHY?</button>
-          </div>
+          </div>`;
+      bodyEl.innerHTML = `
           <div class="whw-beat what"><strong class="whw-tag">What / എന്ത്</strong>${what}${whatMl ? mlRaw(whatMl, "ml-line beat-ml") : ""}</div>
           ${beat >= 2 ? `<div class="whw-beat how"><strong class="whw-tag">How / എങ്ങനെ</strong>${how}${howMl ? mlRaw(howMl, "ml-line beat-ml") : ""}</div>` : ""}
           ${beat >= 3 ? `<div class="whw-beat why"><strong class="whw-tag">Why / എന്തുകൊണ്ട്</strong>${why}${whyMl ? mlRaw(whyMl, "ml-line beat-ml") : ""}</div>` : ""}
           <div style="display:flex;gap:0.45rem;flex-wrap:wrap;margin-top:0.7rem;">
             ${beat < 3 ? `<button type="button" class="btn btn-sm btn-sky" data-act="next">${beat === 1 ? "Show HOW it comes →" : "Show WHY it works →"}</button>` : ""}
-            <button type="button" class="btn btn-sm btn-gold" data-act="anim">${timer ? "⏸ Pause Animation" : "▶ Animate What → How → Why"}</button>
-          </div>
-        </div>`;
-      wireAudio(host);
-      host.querySelectorAll("[data-b]").forEach(btn => {
+            ${stage ? "" : `<button type="button" class="btn btn-sm btn-gold" data-act="anim">${timer ? "⏸ Pause Animation" : "▶ Animate What → How → Why"}</button>`}
+          </div>`;
+      wireAudio(headEl);
+      headEl.querySelectorAll("[data-b]").forEach(btn => {
         btn.onclick = () => {
           stopTimer(); Sfx.click();
-          beat = Number(btn.dataset.b);
-          if (beat === 3 && !doneFired) { doneFired = true; if (onComplete) onComplete(); }
+          const n = Number(btn.dataset.b);
+          if (stage) { stage.pause(); stage.seek([0, 0.5, 1][n - 1]); }
+          beat = n; if (beat === 3) finish();
           draw();
         };
       });
-      const nxt = host.querySelector('[data-act="next"]');
+      const nxt = bodyEl.querySelector('[data-act="next"]');
       if (nxt) nxt.onclick = () => {
         stopTimer(); Sfx.click();
-        beat = Math.min(3, beat + 1);
-        if (beat === 3 && !doneFired) { doneFired = true; if (onComplete) onComplete(); }
+        const n = Math.min(3, beat + 1);
+        if (stage) { stage.playTo(n === 3 ? 1 : 0.6); }
+        beat = n; if (beat === 3) finish();
         draw();
       };
-      host.querySelector('[data-act="anim"]').onclick = () => {
+      const an = bodyEl.querySelector('[data-act="anim"]');
+      if (an) an.onclick = () => {
         Sfx.click();
         if (timer) { stopTimer(); draw(); return; }
-        beat = 1; draw();
-        timer = setInterval(() => {
-          if (!document.body.contains(host)) { stopTimer(); return; }
-          beat++;
-          if (beat >= 3) {
-            beat = 3; stopTimer();
-            if (!doneFired) { doneFired = true; if (onComplete) onComplete(); }
-          }
-          Sfx.click();
-          draw();
-        }, 1250);
+        start(true);
       };
     }
 
-    draw();
-    if (autoPlay && beat < 3) {
+    function start(clicked) {
+      if (hasScene) {
+        beat = 1;
+        if (!stage) {
+          stage = MS.mountStage(stageEl, {
+            scene: motion.scene, vals: Object.assign({}, motion.vals), minDur: 6.5,
+            onTick(u, playing) {
+              if (!playing) return;
+              const b = u < 0.34 ? 1 : u < 0.7 ? 2 : 3;
+              if (b > beat || (b === 1 && beat === 3 && u < 0.05)) { beat = b; if (b === 3) finish(); draw(); }
+            },
+          });
+          if (stage) (MS.stages || (MS.stages = [])).push(stage);
+        }
+        draw();
+        if (clicked) card.scrollIntoView({ behavior: "smooth", block: "start" });
+        stage.play(0);
+        return;
+      }
+      beat = 1; draw();
       timer = setInterval(() => {
         if (!document.body.contains(host)) { stopTimer(); return; }
         beat++;
-        if (beat >= 3) {
-          beat = 3; stopTimer();
-          if (!doneFired) { doneFired = true; if (onComplete) onComplete(); }
-        }
+        if (beat >= 3) { beat = 3; stopTimer(); finish(); }
         draw();
-      }, 1150);
+      }, 1600);
+      draw();
     }
-    return stopTimer;
+
+    draw();
+    if (autoPlay && beat < 3) start(false);
+    return () => { stopTimer(); if (stage) stage.stop(); };
   }
   MS.renderWhwCard = renderWhwCard;
   MS.mountHeroWasmCanvas = mountHeroWasmCanvas;
@@ -4027,6 +4063,7 @@ window.ML_FULL = {
       clearInterval(MS.stepTimer);
       MS.stepTimer = null;
     }
+    (MS.stages || []).forEach(st => st.stop()); MS.stages = [];
     if (MS.heroRaf) {
       cancelAnimationFrame(MS.heroRaf);
       MS.heroRaf = null;
@@ -4297,6 +4334,7 @@ window.ML_FULL = {
               ${audButtons(`${lesson.example.problem} ${lesson.example.steps.join(". ")} Answer: ${lesson.example.answer}`, `${mlFull(`l.${lesson.id}.ex.prob`) || lesson.example.problem}. ${lesson.example.steps.map((_, si) => mlFull(`l.${lesson.id}.ex.s${si}`)).filter(Boolean).join(". ")}. ഉത്തരം: ${mlFull(`l.${lesson.id}.ex.ans`) || lesson.example.answer}`)}
             </div>
             <div class="example-problem">${lesson.example.problem}${mlLine(`l.${lesson.id}.ex.prob`)}</div>
+            <div id="ex-stage"></div>
             <div class="step-rail" aria-hidden="true"><div class="step-rail-fill" id="step-rail-fill" style="width:${Math.round(100 / Math.max(1, lesson.example.steps.length))}%"></div></div>
             <div class="steps-list" id="ex-steps">
               ${lesson.example.steps.map((s, si) => `
@@ -4308,7 +4346,7 @@ window.ML_FULL = {
             <div class="example-answer" id="ex-ans" style="display:none;">Answer: ${lesson.example.answer}${mlLine(`l.${lesson.id}.ex.ans`)}</div>
             <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
               <button class="btn btn-sm btn-sky" id="btn-next-step">Reveal Next Step</button>
-              <button class="btn btn-sm btn-gold" id="btn-auto-steps">▶ Auto-Play Steps</button>
+              <button class="btn btn-sm btn-gold" id="btn-auto-steps">▶ Animate the Example</button>
               <button class="btn btn-sm" id="btn-all-steps">Show All Steps</button>
             </div>
             <div class="draw-cta-bar">
@@ -4346,51 +4384,65 @@ window.ML_FULL = {
     });
 
     // Mini-widget
-    renderMiniWidget(host.querySelector("#mini-widget-host"), lesson.widget);
+    renderMiniWidget(host.querySelector("#mini-widget-host"), lesson.widget, lesson);
 
-    // Worked example reveal
-    let revealed = 1;
-    const totalSteps = lesson.example.steps.length;
+    // Worked example: the picture and the steps share one clock
+    let revealed = 1, exStage = null;
+    const exSteps = lesson.example.steps, totalSteps = exSteps.length;
     const nextStepBtn = host.querySelector("#btn-next-step");
     const autoStepsBtn = host.querySelector("#btn-auto-steps");
     const allStepsBtn = host.querySelector("#btn-all-steps");
     const railFill = host.querySelector("#step-rail-fill");
     const ansBox = host.querySelector("#ex-ans");
+    const exScene = MS.scenes && MS.scenes[lesson.id];
+    const voiced = () => !MS.state.muted && !!window.Voice;
+    const stepText = i => (lang() === "ml" && mlFull(`l.${lesson.id}.ex.s${i}`)) || exSteps[i].replace(/<[^>]+>/g, "");
+    const stepSecs = exSteps.map((_, i) => { const n = stepText(i).length; return Math.min(9, Math.max(2.4, voiced() ? n / 12 + 0.8 : n / 22 + 1.2)); });
+    const stepSum = stepSecs.reduce((x, y) => x + y, 0);
+    const stepEnds = stepSecs.map((_, i) => stepSecs.slice(0, i + 1).reduce((x, y) => x + y, 0) / stepSum);
+    const sayStep = i => { if (voiced()) window.Voice.speak(stepText(i), lang() === "ml" ? "ml" : "en"); };
     function stopAuto() {
       if (MS.stepTimer) { clearInterval(MS.stepTimer); MS.stepTimer = null; }
-      if (autoStepsBtn) autoStepsBtn.textContent = "▶ Auto-Play Steps";
+      if (exStage) exStage.pause();
     }
     function updateSteps() {
       host.querySelectorAll("[data-step]").forEach(row => {
         row.classList.toggle("hidden-step", Number(row.dataset.step) >= revealed);
       });
       if (railFill) railFill.style.width = `${Math.round((revealed / Math.max(1, totalSteps)) * 100)}%`;
-      if (revealed >= totalSteps) {
-        ansBox.style.display = "block";
-        nextStepBtn.disabled = true;
-        stopAuto();
-      } else {
-        nextStepBtn.disabled = false;
-      }
+      const all = revealed >= totalSteps;
+      ansBox.style.display = all ? "block" : "none";
+      nextStepBtn.disabled = all;
+    }
+    let autoRun = false;
+    function exMount() {
+      if (exStage || !exScene) return exStage;
+      exStage = keepStage(MS.mountStage(host.querySelector("#ex-stage"), {
+        scene: lesson.id, vals: sceneVals(lesson, exScene.ex), minDur: stepSum,
+        onPlay() { autoRun = true; if (exStage.u >= 1) { revealed = 1; updateSteps(); } if (revealed === 1 && exStage.u < 0.02 || exStage.u >= 1) sayStep(0); },
+        onTick(u, playing) {
+          if (!playing || !autoRun) return;
+          let n = 1; while (n < totalSteps && u >= stepEnds[n - 1]) n++;
+          if (n > revealed) { revealed = n; updateSteps(); sayStep(n - 1); }
+        },
+      }));
+      return exStage;
     }
     updateSteps();
-    nextStepBtn.onclick = () => { Sfx.click(); revealed = Math.min(totalSteps, revealed + 1); updateSteps(); };
-    allStepsBtn.onclick = () => { Sfx.click(); stopAuto(); revealed = totalSteps; updateSteps(); };
+    nextStepBtn.onclick = () => {
+      Sfx.click(); revealed = Math.min(totalSteps, revealed + 1); updateSteps();
+      autoRun = false; const st = exMount(); if (st) st.playTo(stepEnds[revealed - 1]);
+    };
+    allStepsBtn.onclick = () => { Sfx.click(); stopAuto(); revealed = totalSteps; updateSteps(); const st = exMount(); if (st) st.seek(1); };
     autoStepsBtn.onclick = () => {
-      Sfx.click();
-      if (MS.stepTimer) { stopAuto(); return; }
-      if (revealed >= totalSteps) { revealed = 1; ansBox.style.display = "none"; updateSteps(); }
-      autoStepsBtn.textContent = "⏸ Pause Steps";
-      if (!MS.state.muted && window.Voice) window.Voice.speak(lesson.example.steps[revealed - 1].replace(/<[^>]+>/g, ""), "en");
+      Sfx.click(); revealed = 1; updateSteps();
+      const st = exMount();
+      if (st) { autoRun = true; sayStep(0); st.play(0); host.querySelector("#ex-stage").scrollIntoView({ behavior: "smooth", block: "nearest" }); return; }
+      stopAuto(); sayStep(0);
       MS.stepTimer = setInterval(() => {
         if (revealed >= totalSteps) { stopAuto(); return; }
-        revealed++;
-        updateSteps();
-        Sfx.click();
-        if (!MS.state.muted && window.Voice && revealed <= totalSteps) {
-          window.Voice.speak(lesson.example.steps[revealed - 1].replace(/<[^>]+>/g, ""), "en");
-        }
-      }, 2400);
+        revealed++; updateSteps(); sayStep(revealed - 1);
+      }, 2600);
     };
     const ctaLab = host.querySelector("#btn-cta-lab");
     if (ctaLab) ctaLab.onclick = () => { Sfx.click(); navigate({ view: "chapter", chId: ch.id, tab: "lab" }); };
@@ -4415,6 +4467,7 @@ window.ML_FULL = {
         mlText: `${mll?.title || lesson.title}. ${mlFull(`l.${lesson.id}.c${ci}.q`) || chk.q}`,
         alreadyDone: savedOk,
         startBeat: 1,
+        motion: exScene ? { scene: lesson.id, vals: sceneVals(lesson, (exScene.c || [])[ci]) } : null,
         onComplete() {
           MS.state.checkAnswers[ckId] = true;
           const allPassed = lesson.checks.every((_, k) => MS.state.checkAnswers[`${lesson.id}:${k}`]);
@@ -4447,7 +4500,9 @@ window.ML_FULL = {
   }
 
   /* ---------- Mini-Widget Renderer ---------- */
-  function renderMiniWidget(host, widget) {
+  function keepStage(st) { if (st) (MS.stages || (MS.stages = [])).push(st); return st; }
+  function renderMiniWidget(host, widget, lesson) {
+    const sceneId = lesson && MS.scenes && MS.scenes[lesson.id] ? lesson.id : null;
     if (!widget) {
       host.innerHTML = `<p class="widget-note">Explore the Visual Lab tab to manipulate this concept live.</p>`;
       return;
@@ -4457,6 +4512,12 @@ window.ML_FULL = {
 
     if (widget.kind === "presets") {
       let cur = 0;
+      const wrap = host; let stage = null;
+      if (sceneId) {
+        wrap.innerHTML = `<div data-w="stage"></div><div data-w="rest"></div>`;
+        stage = keepStage(MS.mountStage(wrap.children[0], { scene: sceneId, vals: sceneVals(lesson) }));
+        host = wrap.children[1];
+      }
       const draw = () => {
         const p = widget.items[cur];
         host.innerHTML = `
@@ -4464,13 +4525,13 @@ window.ML_FULL = {
           <div style="display:flex;gap:0.45rem;flex-wrap:wrap;margin-bottom:0.75rem;">
             ${widget.items.map((it, i) => `<button class="btn btn-sm ${i === cur ? "btn-sky" : ""}" data-pi="${i}">${esc(it.label)}</button>`).join("")}
           </div>
-          ${p.svg ? `<div class="q-visual" style="margin-bottom:0.65rem;">${p.svg}</div>` : ""}
+          ${p.svg && !sceneId ? `<div class="q-visual" style="margin-bottom:0.65rem;">${p.svg}</div>` : ""}
           <div class="widget-output">
             ${(p.stats || []).map(st => `<div class="readout-chip"><span>${esc(st[0])}</span><strong>${st[1]}</strong></div>`).join("")}
           </div>
           ${p.note ? `<div class="widget-note">${p.note}</div>` : ""}`;
         host.querySelectorAll("[data-pi]").forEach(b => {
-          b.onclick = () => { Sfx.click(); cur = Number(b.dataset.pi); draw(); };
+          b.onclick = () => { Sfx.click(); cur = Number(b.dataset.pi); draw(); if (stage) { stage.set({ i: cur }, 0); stage.play(0); } };
         });
       };
       draw();
@@ -4479,6 +4540,7 @@ window.ML_FULL = {
 
     // Default interactive slider/select calculator with optional live SVG
     host.innerHTML = `
+      <div id="mw-stage"></div>
       <div style="font-weight:800;font-size:0.92rem;margin-bottom:0.6rem;">${widget.title || "Try changing the values"}</div>
       <div class="widget-controls">
         ${(widget.controls || []).map(c => {
@@ -4501,6 +4563,7 @@ window.ML_FULL = {
       <div class="widget-note" id="mw-note"></div>
     `;
 
+    const stage = sceneId ? keepStage(MS.mountStage(host.querySelector("#mw-stage"), { scene: sceneId, vals: Object.assign({}, vals) })) : null;
     const svgEl = host.querySelector("#mw-svg");
     const outEl = host.querySelector("#mw-out");
     const noteEl = host.querySelector("#mw-note");
@@ -4511,7 +4574,7 @@ window.ML_FULL = {
         `<div class="readout-chip"><span>${esc(st[0])}</span><strong>${st[1]}</strong></div>`
       ).join("");
       noteEl.innerHTML = res.note || "";
-      if (res.svg) {
+      if (res.svg && !stage) {
         svgEl.style.display = "flex";
         svgEl.innerHTML = res.svg;
       } else {
@@ -4526,7 +4589,9 @@ window.ML_FULL = {
         vals[c.id] = c.type === "select" ? el.value : parseFloat(el.value);
         if (valEl) valEl.textContent = `${fmt(vals[c.id], 2)}${c.unit || ""}`;
         update();
+        if (stage) stage.set(Object.assign({}, vals), 1);
       });
+      if (stage) el.addEventListener("change", () => stage.play(0));
     });
 
     update();
@@ -4722,6 +4787,7 @@ window.ML_FULL = {
 
         function showWhwPanel(autoPlay, howMsg) {
           renderWhwCard(whyHost, {
+            motion: chObj.motion, whyMl: chObj.whyMl || "", howMl: chObj.hintMl || "", whatMl: chObj.whyMl ? chObj.mlPrompt || "" : "",
             badge: "🎬 Animated Discovery: What · How · Why",
             what: chObj.prompt,
             how: howMsg || chObj.hint,
@@ -4732,7 +4798,7 @@ window.ML_FULL = {
           });
           nextBtn.style.display = "inline-flex";
           nextBtn.textContent = sess.i + 1 >= sess.total ? "See Mastery Summary →" : "Next Stage →";
-          whyHost.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          whyHost.scrollIntoView({ behavior: "smooth", block: autoPlay ? "start" : "nearest" });
         }
 
         host.querySelector("#g-quit").onclick = () => { Sfx.click(); showLauncher(); };
@@ -4747,7 +4813,7 @@ window.ML_FULL = {
           Sfx.click();
           if (!settled) { settled = true; sess.bySub[subKey].total++; }
           try { revealFn(); } catch (_) {}
-          showWhwPanel(true, `Watch the model snap to the exact target! ${chObj.hint}`);
+          showWhwPanel(true, chObj.hint);
         };
         nextBtn.onclick = () => { Sfx.click(); sess.i++; drawStage(); };
 
@@ -4771,7 +4837,7 @@ window.ML_FULL = {
             fb.className = "feedback-banner ok";
             fb.style.display = "block";
             fb.innerHTML = `✓ ${esc(msg)} <strong>+${pts} pts</strong> (×${newMult})`;
-            showWhwPanel(true, `${esc(msg)} (${chObj.hint})`);
+            showWhwPanel(!chObj.sceneTask, `${esc(msg)} (${chObj.hint})`);
           },
           onWrong(msg) {
             if (settled) return;
@@ -5024,15 +5090,16 @@ window.ML_FULL = {
         const fb = main.querySelector("#bq-fb");
         const whyHost = main.querySelector("#bq-why-host");
         const nxt = main.querySelector("#bq-next");
-        const showWhy = (howMsg) => {
+        const showWhy = (howMsg, autoPlay = true) => {
           renderWhwCard(whyHost, {
+            motion: chObj.motion, whyMl: chObj.whyMl || "", howMl: chObj.hintMl || "", whatMl: chObj.whyMl ? chObj.mlPrompt || "" : "",
             badge: "🎬 Animated What · How · Why",
             what: chObj.prompt,
             how: howMsg || chObj.hint,
             why: chObj.why,
             mlText: chObj.mlPrompt || "",
-            autoPlay: true,
-            startBeat: 1,
+            autoPlay,
+            startBeat: autoPlay ? 1 : 3,
           });
           nxt.style.display = "inline-flex";
           nxt.textContent = sess.i + 1 >= pool.length ? "Finish Tour →" : "Next Chapter →";
@@ -5047,7 +5114,8 @@ window.ML_FULL = {
           Sfx.click();
           if (!settled) { settled = true; sess.byCh[ch.id].total++; }
           try { revealFn(); } catch (_) {}
-          showWhy(`Watch the visual snap straight to the answer! ${chObj.hint}`);
+          showWhy(chObj.hint);
+          whyHost.scrollIntoView({ behavior: "smooth", block: "start" });
         };
         nxt.onclick = () => { Sfx.click(); sess.i++; drawStep(); };
 
@@ -5064,7 +5132,7 @@ window.ML_FULL = {
             Sfx.correct(); celebrate(16);
             fb.className = "feedback-banner ok"; fb.style.display = "block";
             fb.innerHTML = `✓ ${esc(msg)}`;
-            showWhy(`${esc(msg)} (${chObj.hint})`);
+            showWhy(`${esc(msg)} (${chObj.hint})`, !chObj.sceneTask);
           },
           onWrong(msg) {
             if (settled) return;
@@ -5164,6 +5232,391 @@ window.ML_FULL = {
   };
 
   window.MS = MS;
+})();
+
+
+/* ===== motion.js ===== */
+/* Motion stage: one clock drives the object, the numbers and the graph together.
+   Shared by the three SCERT Class 9 studios (physics, chemistry, maths).
+   A scene is { h, dur(v), draw(k, u, v), read(u, v), clock(u, v), cap: [en, ml], ex: {...}, c: [{...}, ...] }
+   u runs from 0 to 1 while the animation plays. v holds the values of the sliders. */
+(() => {
+  "use strict";
+  const MS = window.MS;
+  const W = 360;
+  const P = {
+    ink: "#2F203D", soft: "#594B66", mute: "#7C6E8A", line: "#D1C5B4", grid: "#ECE5D8", paper: "#FFFEFA",
+    sky: "#1E82B8", skyD: "#145D85", skyL: "#C6E7F6", skyLL: "#E7F4FB", mint: "#2D9E6E", mintD: "#1E7550", mintL: "#CDEBD3",
+    coral: "#D9534F", coralD: "#A93835", coralL: "#FBD3D1", gold: "#FFC93C", goldD: "#A86E00", goldL: "#FFEBAD",
+    plum: "#6C4BA0", plumL: "#DFD6F8", peach: "#E07A38", peachL: "#FFD9BF", water: "#9FD8F4", waterD: "#5DB4DE",
+    glass: "#BFE3F2", grass: "#A9D8A0", road: "#6A6374", steel: "#AEB6C2", steelD: "#7D8796", wood: "#C98F55", white: "#FFFFFF",
+  };
+  const TAU = Math.PI * 2;
+  const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ease = t => { t = clamp(t); return t * t * (3 - 2 * t); };
+  /* seg(u, a, b): 0 before a, 1 after b, straight in between */
+  const seg = (u, a, b) => clamp((u - a) / (b - a));
+  const rad = d => (d * Math.PI) / 180;
+  const num = (v, d = 1) => {
+    if (!Number.isFinite(v)) return "0";
+    let s = v.toFixed(d);
+    if (Number(s) === 0) s = (0).toFixed(d);
+    return s.replace("-", "−");
+  };
+  /* rnd(i): fixed pseudo-random number, so a picture never flickers */
+  const rnd = i => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+
+  function niceStep(range, n = 4) {
+    const raw = range / n, p = Math.pow(10, Math.floor(Math.log10(raw)));
+    const m = raw / p;
+    return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
+  }
+
+  class Kit {
+    constructor(ctx, h) { this.c = ctx; this.W = W; this.H = h; this.s = 0; }
+    style(o) {
+      const c = this.c;
+      if (o.f) { c.fillStyle = o.f; c.fill(); }
+      if (o.s) { c.strokeStyle = o.s; c.lineWidth = o.w || 1.8; c.setLineDash(o.dash || []); c.stroke(); c.setLineDash([]); }
+    }
+    alpha(a, fn) { const c = this.c, old = c.globalAlpha; c.globalAlpha = old * clamp(a); fn(); c.globalAlpha = old; }
+    at(x, y, rot, fn, sc = 1) { const c = this.c; c.save(); c.translate(x, y); if (rot) c.rotate(rot); if (sc !== 1) c.scale(sc, sc); fn(); c.restore(); }
+    clip(x, y, w, h, fn) { const c = this.c; c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); fn(); c.restore(); }
+    bg(top = P.paper, bottom) {
+      const c = this.c;
+      if (bottom) { const g = c.createLinearGradient(0, 0, 0, this.H); g.addColorStop(0, top); g.addColorStop(1, bottom); c.fillStyle = g; } else c.fillStyle = top;
+      c.fillRect(0, 0, W, this.H);
+    }
+    line(x1, y1, x2, y2, col = P.ink, w = 2, dash) {
+      const c = this.c; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.lineCap = "round";
+      this.style({ s: col, w, dash }); c.lineCap = "butt";
+    }
+    rect(x, y, w, h, o) {
+      const c = this.c, r = Math.max(0, Math.min(o.r || 0, Math.abs(w) / 2, Math.abs(h) / 2));
+      c.beginPath();
+      if (r) { c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); } else c.rect(x, y, w, h);
+      this.style(o);
+    }
+    circ(x, y, r, o) { const c = this.c; c.beginPath(); c.arc(x, y, Math.max(0, r), 0, TAU); this.style(o); }
+    oval(x, y, rx, ry, o, rot = 0) { const c = this.c; c.beginPath(); c.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), rot, 0, TAU); this.style(o); }
+    /* arc angles in degrees, counted anticlockwise from the right, as in the textbook */
+    arc(x, y, r, a1, a2, o) { const c = this.c; c.beginPath(); c.arc(x, y, r, -rad(a1), -rad(a2), a2 > a1); this.style(o); }
+    wedge(x, y, r, a1, a2, o) { const c = this.c; c.beginPath(); c.moveTo(x, y); c.arc(x, y, r, -rad(a1), -rad(a2), a2 > a1); c.closePath(); this.style(o); }
+    poly(pts, o) {
+      const c = this.c; if (!pts.length) return; c.beginPath();
+      pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])));
+      if (o.close !== false && o.f) c.closePath(); else if (o.close) c.closePath();
+      c.lineJoin = "round"; this.style(o); c.lineJoin = "miter";
+    }
+    font(size = 13, bold = true) { this.c.font = `${bold ? "700 " : "500 "}${size}px system-ui, -apple-system, "Segoe UI", Roboto, Inter, Arial, sans-serif`; }
+    width(s, size = 13, bold = true) { this.font(size, bold); return this.c.measureText(s).width; }
+    text(s, x, y, o = {}) {
+      const c = this.c; this.font(o.size || 13, o.bold !== false);
+      c.textAlign = o.a || "center"; c.textBaseline = "middle";
+      let xx = x; const w = c.measureText(s).width;
+      if (o.keep !== false) { /* never let words run off the picture */
+        const l = c.textAlign === "center" ? xx - w / 2 : c.textAlign === "right" ? xx - w : xx;
+        const t = c.getTransform ? c.getTransform() : null;
+        if (!t || (t.b === 0 && Math.abs(t.e) < 0.01)) { if (l < 4) xx += 4 - l; else if (l + w > W - 4) xx -= l + w - (W - 4); }
+      }
+      if (o.halo !== false) { c.lineJoin = "round"; c.strokeStyle = o.halo || "rgba(255,254,250,0.92)"; c.lineWidth = 4; c.strokeText(s, xx, y); c.lineJoin = "miter"; }
+      c.fillStyle = o.c || P.ink; c.fillText(s, xx, y);
+    }
+    /* pill label */
+    tag(s, x, y, o = {}) {
+      const size = o.size || 12.5, w = this.width(s, size) + 14, h = size + 9;
+      let l = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2; l = clamp(l, 3, W - w - 3);
+      this.rect(l, y - h / 2, w, h, { f: o.f || P.white, s: o.s || o.c || P.ink, w: 1.6, r: h / 2 });
+      this.text(s, l + w / 2, y + 0.5, { size, c: o.c || P.ink, halo: false, keep: false });
+    }
+    arrow(x1, y1, x2, y2, col = P.coral, w = 3.4) {
+      const L = Math.hypot(x2 - x1, y2 - y1); if (L < 1.5) return;
+      const hd = Math.min(5 + w * 1.7, L * 0.7), ux = (x2 - x1) / L, uy = (y2 - y1) / L, bx = x2 - ux * hd, by = y2 - uy * hd;
+      this.line(x1, y1, bx, by, col, w);
+      this.poly([[x2, y2], [bx - uy * hd * 0.62, by + ux * hd * 0.62], [bx + uy * hd * 0.62, by - ux * hd * 0.62]], { f: col });
+    }
+    /* Graph paper. x, y = top left of the plotting area. */
+    graph(o) {
+      const { x, y, w, h, xr, yr } = o, k = this;
+      const X = v => x + ((v - xr[0]) / (xr[1] - xr[0])) * w, Y = v => y + h - ((v - yr[0]) / (yr[1] - yr[0])) * h;
+      k.rect(x - 2, y - 6, w + 10, h + 8, { f: P.white, r: 4 });
+      const xs = o.xs || niceStep(xr[1] - xr[0], o.xn || 5), ys = o.ys || niceStep(yr[1] - yr[0], o.yn || 4);
+      const dx = xs < 1 ? (xs < 0.1 ? 2 : 1) : (xs % 1 ? 1 : 0), dy = ys < 1 ? (ys < 0.1 ? 2 : 1) : (ys % 1 ? 1 : 0);
+      for (let v = Math.ceil(xr[0] / xs) * xs; v <= xr[1] + xs * 0.001; v += xs) {
+        k.line(X(v), y, X(v), y + h, P.grid, 1);
+        if (o.xt !== false) k.text(num(v, dx), X(v), y + h + 10, { size: 11, c: P.soft, bold: false, halo: false });
+      }
+      for (let v = Math.ceil(yr[0] / ys) * ys; v <= yr[1] + ys * 0.001; v += ys) {
+        k.line(x, Y(v), x + w, Y(v), P.grid, 1);
+        if (o.yt !== false) k.text(num(v, dy), x - 5, Y(v), { size: 11, c: P.soft, bold: false, a: "right", halo: false });
+      }
+      const ax = clamp(0, xr[0], xr[1]), ay = clamp(0, yr[0], yr[1]);
+      k.arrow(x, Y(ay), x + w + 9, Y(ay), P.ink, 1.8); k.arrow(X(ax), y + h, X(ax), y - 9, P.ink, 1.8);
+      if (o.xl) k.text(o.xl, x + w + 8, y + h + 24, { size: 12, c: P.ink, a: "right", halo: false });
+      if (o.yl) k.text(o.yl, X(ax) + 7, y - 7, { size: 12, c: o.yc || P.ink, a: "left" });
+      const inside = fn => k.clip(x - 3, y - 4, w + 8, h + 8, fn);
+      const pts = (fn, a, b, n = 72) => { const r = []; for (let i = 0; i <= n; i++) { const v = a + ((b - a) * i) / n; r.push([X(v), Y(fn(v))]); } return r; };
+      return {
+        X, Y,
+        line(fn, a, b, col = P.sky, lw = 3, dash) { if (b > a) inside(() => k.poly(pts(fn, a, b), { s: col, w: lw, dash, close: false })); },
+        area(fn, a, b, col, base = 0) { if (b > a) inside(() => k.poly([[X(a), Y(base)], ...pts(fn, a, b), [X(b), Y(base)]], { f: col })); },
+        path(list, col = P.sky, lw = 3, dash) { if (list.length > 1) inside(() => k.poly(list.map(p => [X(p[0]), Y(p[1])]), { s: col, w: lw, dash, close: false })); },
+        dot(a, b, col = P.gold, label, o2 = {}) {
+          k.circ(X(a), Y(b), o2.r || 5, { f: col, s: P.ink, w: 1.8 });
+          if (label) k.text(label, X(a) + (o2.dx ?? 0), Y(b) + (o2.dy ?? -14), { size: 12, c: o2.c || P.ink, a: o2.a });
+        },
+        guide(a, b, col = P.mute) { k.line(X(a), Y(ay), X(a), Y(b), col, 1.2, [3, 3]); k.line(X(ax), Y(b), X(a), Y(b), col, 1.2, [3, 3]); },
+      };
+    }
+    /* ---------- things ---------- */
+    car(x, y, o = {}) { /* x = front bumper, y = road level */
+      const s = o.sc || 1, col = o.col || P.coral, turn = o.turn || 0;
+      this.at(x, y, 0, () => {
+        const c = this.c; if (o.flip) c.scale(-1, 1);
+        this.rect(-62, -19, 62, 12, { f: col, s: P.ink, w: 2, r: 5 });
+        this.poly([[-50, -19], [-42, -31], [-21, -31], [-10, -19]], { f: col, s: P.ink, w: 2 });
+        this.poly([[-45, -20], [-39.5, -28], [-32.5, -28], [-32.5, -20]], { f: P.skyL, s: P.ink, w: 1.2 });
+        this.poly([[-29.5, -20], [-29.5, -28], [-22.5, -28], [-14.5, -20]], { f: P.skyL, s: P.ink, w: 1.2 });
+        this.circ(-2.5, -14, 2.2, { f: P.gold });
+        this.rect(-63, -17, 4, 6, { f: o.brake ? "#FF2B20" : P.coralD, r: 1 });
+        if (o.brake) this.circ(-62, -14, 7, { f: "rgba(255,60,40,0.35)" });
+        [-48, -14].forEach(wx => {
+          this.circ(wx, -7, 7, { f: P.ink });
+          this.circ(wx, -7, 3.6, { f: "#E9E4EE" });
+          for (let i = 0; i < 3; i++) { const a = turn + (i * TAU) / 3; this.line(wx, -7, wx + Math.cos(a) * 5.4, -7 + Math.sin(a) * 5.4, "#E9E4EE", 1.5); }
+        });
+      }, s);
+    }
+    road(y, h = 16) { this.rect(0, y, W, h, { f: P.road }); this.line(0, y + h * 0.55, W, y + h * 0.55, "rgba(255,255,255,0.55)", 1.6, [11, 9]); }
+    tree(x, y, s = 1) { this.at(x, y, 0, () => { this.rect(-2.5, -14, 5, 14, { f: P.wood }); this.circ(0, -22, 11, { f: "#6DBB78" }); this.circ(-7, -17, 7, { f: "#7FC788" }); this.circ(7, -17, 7, { f: "#62B06D" }); }, s); }
+    person(x, y, o = {}) { /* feet at x, y */
+      const s = o.sc || 1, lean = o.lean || 0;
+      this.at(x, y, 0, () => {
+        if (o.sit) { this.line(0, -16, 11, -16, P.ink, 5); this.line(11, -16, 11, 0, P.ink, 5); } else { const st = o.step || 0; this.line(0, -18, -5 - st, 0, P.ink, 4.5); this.line(0, -18, 5 + st, 0, P.ink, 4.5); }
+        this.at(0, -16, lean, () => {
+          this.line(0, 0, 0, -20, o.col || P.sky, 10); this.circ(0, -33, 7.5, { f: "#F2C39A", s: P.ink, w: 1.6 });
+          if (o.arm) this.line(0, -17, o.arm[0], o.arm[1], "#F2C39A", 4.5);
+          if (o.arm2) this.line(0, -17, o.arm2[0], o.arm2[1], "#F2C39A", 4.5);
+        });
+      }, s);
+    }
+    spring(x1, y1, x2, y2, coils = 9, amp = 6, col = P.steelD) {
+      const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L, pts = [[x1, y1]];
+      for (let i = 0; i < coils * 2; i++) { const t = (i + 0.5) / (coils * 2), sd = i % 2 ? 1 : -1; pts.push([x1 + (x2 - x1) * t - uy * amp * sd, y1 + (y2 - y1) * t + ux * amp * sd]); }
+      pts.push([x2, y2]); this.poly(pts, { s: col, w: 2, close: false });
+    }
+    /* dial: half-circle meter, f = 0..1 */
+    dial(x, y, r, f, label, o = {}) {
+      this.c.beginPath(); this.c.arc(x, y, r, Math.PI, 0); this.c.closePath(); this.style({ f: P.white, s: P.ink, w: 2 });
+      for (let i = 0; i <= 6; i++) { const a = Math.PI - (i / 6) * Math.PI; this.line(x + Math.cos(a) * r * 0.82, y - Math.sin(a) * r * 0.82, x + Math.cos(a) * r * 0.95, y - Math.sin(a) * r * 0.95, P.mute, 1.4); }
+      const a = Math.PI - clamp(f) * Math.PI;
+      this.line(x, y - 1, x + Math.cos(a) * r * 0.76, y - 1 - Math.sin(a) * r * 0.76, o.c || P.coral, 2.6); this.circ(x, y - 1, 3.4, { f: P.ink });
+      if (label) this.text(label, x, y + 11, { size: 12.5, c: o.c || P.ink });
+    }
+    /* standing bar with its value: f = 0..1 */
+    bar(x, base, w, hMax, f, col, label, value) {
+      this.rect(x, base - hMax, w, hMax, { f: "#F3EDE1", r: 4 });
+      const h = hMax * clamp(f); if (h > 0.5) this.rect(x, base - h, w, h, { f: col, r: 4 });
+      this.rect(x, base - hMax, w, hMax, { s: P.ink, w: 1.6, r: 4 });
+      if (label) this.text(label, x + w / 2, base + 10, { size: 12 });
+      if (value) this.text(value, x + w / 2, base - hMax - 9, { size: 12, c: P.ink });
+    }
+  }
+  Object.assign(Kit.prototype, { P, clamp, lerp, ease, seg, rad, num, rnd, TAU });
+
+  /* ---------- Scenes ---------- */
+  MS.scenes = {};
+  MS.registerScenes = map => Object.assign(MS.scenes, map);
+  MS.Kit = Kit;
+  MS.motion = { P, clamp, lerp, ease, seg, rad, num, rnd, TAU, W };
+
+  const langNow = () => { const v = MS.state?.lang; return v === "en" ? "en" : v === "ml" ? "ml" : "bi"; };
+  const WORDS = {
+    play: ["▶ Animate", "▶ ചലിപ്പിക്കൂ"], pause: ["⏸ Pause", "⏸ നിർത്തൂ"], again: ["↻ Animate again", "↻ വീണ്ടും കാണൂ"], go: ["▶ Go on", "▶ തുടരൂ"],
+  };
+  const word = k => WORDS[k][langNow() === "ml" ? 1 : 0];
+
+  /* mountStage(host, { scene, vals, minDur, onTick(u, playing), onEnd() }) */
+  MS.mountStage = function mountStage(host, opts) {
+    const scene = typeof opts.scene === "string" ? MS.scenes[opts.scene] : opts.scene;
+    if (!host || !scene) return null;
+    let vals = Object.assign({}, opts.vals);
+    const H = scene.h || 320;
+    const cap = scene.cap || [];
+    host.innerHTML = `
+      <div class="mo">
+        <div class="mo-cv"><canvas role="img"></canvas></div>
+        <div class="mo-bar">
+          <button type="button" class="btn btn-sm btn-gold mo-play"></button>
+          <input type="range" class="mo-seek" min="0" max="1000" step="1" value="0" aria-label="Time">
+          <span class="mo-time num"></span>
+          <button type="button" class="btn btn-sm mo-speed" aria-label="Speed">1×</button>
+        </div>
+        <div class="mo-read"></div>
+        ${cap[0] ? `<div class="mo-cap">${langNow() !== "ml" ? `<div>👀 ${MS.esc(cap[0])}</div>` : ""}${langNow() !== "en" && cap[1] ? `<div class="ml-line" lang="ml">${MS.esc(cap[1])}</div>` : ""}</div>` : ""}
+      </div>`;
+    const cv = host.querySelector("canvas"), box = host.querySelector(".mo-cv"), ctx = cv.getContext("2d");
+    const playBtn = host.querySelector(".mo-play"), seekEl = host.querySelector(".mo-seek"), timeEl = host.querySelector(".mo-time"), spBtn = host.querySelector(".mo-speed"), readEl = host.querySelector(".mo-read");
+    cv.setAttribute("aria-label", cap[0] || "Moving picture");
+    const kit = new Kit(ctx, H);
+    let u = 0, stopAt = 1, playing = false, raf = 0, last = 0, speed = 1, sizeW = 0, dead = false, chips = [];
+
+    function dur() {
+      const d = typeof scene.dur === "function" ? scene.dur(vals) : (scene.dur || 6);
+      return Math.max(opts.minDur || 0, d);
+    }
+    function fit() {
+      const w = Math.max(200, Math.min(box.clientWidth || W, 560));
+      if (w === sizeW) return; sizeW = w;
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      cv.style.width = `${w}px`; cv.style.height = `${(w * H) / W}px`;
+      cv.width = Math.round(w * dpr); cv.height = Math.round(((w * H) / W) * dpr);
+    }
+    function paint() {
+      fit();
+      const sc = cv.width / W;
+      ctx.setTransform(sc, 0, 0, sc, 0, 0); ctx.globalAlpha = 1; ctx.setLineDash([]);
+      ctx.clearRect(0, 0, W, H);
+      kit.s = u * (typeof scene.dur === "function" ? scene.dur(vals) : (scene.dur || 6));
+      kit.u = u;
+      scene.draw(kit, u, vals);
+      seekEl.value = String(Math.round(u * 1000));
+      timeEl.textContent = scene.clock ? scene.clock(u, vals) : `${Math.round(u * 100)}%`;
+      if (scene.read) {
+        const r = scene.read(u, vals);
+        if (chips.length !== r.length) {
+          readEl.innerHTML = r.map(() => `<div class="readout-chip"><span></span><strong></strong></div>`).join("");
+          chips = [...readEl.children].map(el => [el.children[0], el.children[1]]);
+        }
+        r.forEach((p, i) => { if (chips[i][0].textContent !== p[0]) chips[i][0].textContent = p[0]; const t = String(p[1]); if (chips[i][1].textContent !== t) chips[i][1].textContent = t; });
+      }
+    }
+    function label() { playBtn.textContent = playing ? word("pause") : u >= 1 ? word("again") : u > 0 ? word("go") : word("play"); }
+    function tick(now) {
+      if (dead) return;
+      if (!document.body.contains(cv)) { playing = false; dead = true; return; }
+      const dt = Math.min(0.06, last ? (now - last) / 1000 : 0.016); last = now;
+      u = Math.min(stopAt, u + (dt * speed) / dur());
+      paint();
+      if (opts.onTick) opts.onTick(u, true);
+      if (u >= 1) { playing = false; label(); if (opts.onEnd) opts.onEnd(); return; }
+      if (u >= stopAt) { playing = false; label(); return; }
+      if (playing) raf = requestAnimationFrame(tick);
+    }
+    const api = {
+      play(from) { if (dead) return; if (from !== undefined) u = from; else if (u >= 1) u = 0; stopAt = 1; cancelAnimationFrame(raf); playing = true; last = 0; label(); raf = requestAnimationFrame(tick); },
+      playTo(x) { if (dead) return; if (x <= u) return; api.play(); stopAt = clamp(x); },
+      pause() { playing = false; cancelAnimationFrame(raf); label(); },
+      seek(x) { u = clamp(x); if (!dead) paint(); label(); if (opts.onTick) opts.onTick(u, false); },
+      set(v, show = 1) { cancelAnimationFrame(raf); playing = false; Object.assign(vals, v); u = show; paint(); label(); },
+      get u() { return u; }, get playing() { return playing; }, get vals() { return vals; },
+      stop() { dead = true; playing = false; cancelAnimationFrame(raf); if (ro) ro.disconnect(); },
+    };
+    playBtn.onclick = () => { MS.Sfx.click(); if (playing) api.pause(); else { if (opts.onPlay) opts.onPlay(); api.play(); } };
+    spBtn.onclick = () => { MS.Sfx.click(); speed = speed === 1 ? 0.5 : speed === 0.5 ? 2 : 1; spBtn.textContent = speed === 0.5 ? "½×" : `${speed}×`; };
+    seekEl.addEventListener("input", () => { api.pause(); api.seek(Number(seekEl.value) / 1000); });
+    /* drag the picture sideways to move time, tap it to play or stop */
+    let dn = null;
+    cv.addEventListener("pointerdown", e => { dn = { x: e.clientX, u, moved: false }; });
+    cv.addEventListener("pointermove", e => {
+      if (!dn) return; const dx = e.clientX - dn.x;
+      if (!dn.moved && Math.abs(dx) < 8) return;
+      if (!dn.moved) { dn.moved = true; api.pause(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} }
+      api.seek(dn.u + dx / (cv.clientWidth || W));
+    });
+    cv.addEventListener("pointerup", () => { if (dn && !dn.moved) playBtn.click(); dn = null; });
+    cv.addEventListener("pointercancel", () => { dn = null; });
+    let ro = null;
+    if (window.ResizeObserver) { ro = new ResizeObserver(() => { if (dead) return; if (!document.body.contains(cv)) { ro.disconnect(); return; } const o = sizeW; fit(); if (o !== sizeW) paint(); }); ro.observe(box); }
+    paint(); label();
+    return api;
+  };
+
+  /* ---------- Sliders and buttons that belong to a moving picture ---------- */
+  const unitVal = (c, v) => `${MS.fmt(Number(v), 2)}${c.unit ? ` ${c.unit}` : ""}`;
+  function controlHtml(c, v, id) {
+    if (c.type === "select") return `<div class="ctrl-group"><label class="ctrl-label" for="${id}">${MS.esc(c.label)}</label><select id="${id}" class="vault-select" style="padding:0.4rem 0.6rem;">${c.options.map(o => `<option value="${MS.esc(o.v)}" ${String(o.v) === String(v) ? "selected" : ""}>${MS.esc(o.label)}</option>`).join("")}</select></div>`;
+    return `<div class="ctrl-group"><label class="ctrl-label" for="${id}"><span>${MS.esc(c.label)}</span><span class="val" data-val="${c.id}">${unitVal(c, v)}</span></label><input type="range" id="${id}" min="${c.min}" max="${c.max}" step="${c.step || 1}" value="${v}"></div>`;
+  }
+  let uid = 0;
+  /* Controls under a stage. onLive while the finger moves, onDone when it lets go. */
+  function mountControls(host, controls, vals, onLive, onDone) {
+    const base = `mc${++uid}`;
+    host.innerHTML = controls.map((c, i) => controlHtml(c, vals[c.id], `${base}-${i}`)).join("");
+    controls.forEach((c, i) => {
+      const el = host.querySelector(`#${base}-${i}`), out = host.querySelector(`[data-val="${c.id}"]`);
+      el.addEventListener("input", () => { vals[c.id] = c.type === "select" ? el.value : parseFloat(el.value); if (out) out.textContent = unitVal(c, vals[c.id]); onLive(c.id); });
+      el.addEventListener("change", () => onDone && onDone(c.id));
+    });
+    return { show(v) { controls.forEach((c, i) => { const el = host.querySelector(`#${base}-${i}`), out = host.querySelector(`[data-val="${c.id}"]`); el.value = v[c.id]; if (out) out.textContent = unitVal(c, v[c.id]); }); } };
+  }
+  MS.mountControls = mountControls;
+
+  /* A hands-on stage of the Play tab: set the values (or choose), run it, and see whether the goal is met.
+     { scene, start, controls | choices, goal(v), sol, prompt, ml, hint, why, ok(v), bad(v), subtopic } */
+  MS.sceneTask = function sceneTask(o) {
+    const sol = o.sol || (o.choices || []).find(c => c.ok)?.vals || {};
+    return {
+      subtopic: o.subtopic, prompt: o.prompt, mlPrompt: o.ml, hint: o.hint, why: o.why, whyMl: o.whyMl, hintMl: o.hintMl, sceneTask: true,
+      motion: { scene: o.scene, vals: Object.assign({}, o.start, sol) },
+      mount(host, api) {
+        const vals = Object.assign({}, o.start);
+        let chosen = null, solved = false;
+        host.innerHTML = `<div class="task-stage"></div><div class="${o.choices ? "task-choices" : "widget-controls"}" style="margin-top:0.6rem;"></div>
+          <div class="iplay-status" style="display:none;"></div>
+          <div class="iplay-actions"><button type="button" class="btn btn-mint task-run">${langNow() === "ml" ? "▶ പ്രവർത്തിപ്പിച്ച് നോക്കൂ" : "▶ Run &amp; check"}</button></div>`;
+        const st = host.querySelector(".iplay-status"), run = host.querySelector(".task-run"), box = host.children[1];
+        const say = t => { st.style.display = "block"; st.textContent = t; };
+        const ok = () => (o.choices ? !!(chosen && chosen.ok) : o.goal(vals));
+        const stage = MS.mountStage(host.querySelector(".task-stage"), {
+          scene: o.scene, vals: Object.assign({}, vals),
+          onEnd() {
+            run.disabled = false; if (solved) return;
+            if (o.choices && !chosen) { say("Choose one first, then run it."); return; }
+            if (ok()) { solved = true; api.onSolved(o.ok ? o.ok(vals) : "Exactly right!"); } else api.onWrong(o.choices ? (chosen.why || o.bad?.(vals) || "Not this one. Watch what happens and choose again.") : (o.bad ? o.bad(vals) : "Not yet. Change the values and run it again."));
+          },
+          onPlay() { run.disabled = true; },
+        });
+        let ctl = null;
+        if (o.choices) {
+          box.innerHTML = o.choices.map((c, i) => `<button type="button" class="btn btn-sm" data-ch="${i}">${c.label}</button>`).join("");
+          const mark = i => box.querySelectorAll("[data-ch]").forEach((b, n) => b.classList.toggle("btn-sky", n === i));
+          box.querySelectorAll("[data-ch]").forEach(b => { b.onclick = () => { MS.Sfx.click(); chosen = o.choices[+b.dataset.ch]; mark(+b.dataset.ch); Object.assign(vals, o.start, chosen.vals); stage.set(Object.assign({}, vals), 0); run.disabled = false; st.style.display = "none"; }; });
+          ctl = { show() { mark(o.choices.findIndex(c => c.ok)); } };
+        } else ctl = mountControls(box, o.controls, vals, () => { stage.set(Object.assign({}, vals), 0); run.disabled = false; });
+        run.onclick = () => { MS.Sfx.click(); if (o.choices && !chosen) { say("Choose one first, then run it."); return; } run.disabled = true; stage.play(0); };
+        api.onReveal(() => { solved = true; Object.assign(vals, sol); ctl.show(vals); run.disabled = false; stage.set(Object.assign({}, vals), 1); });
+      },
+    };
+  };
+
+  /* six stage makers of one chapter */
+  MS.registerPlay = (ch, list) => { window.INTERACTIVE_PLAY[ch] = st => list[Math.max(0, Math.min(list.length - 1, (st || 1) - 1))](); };
+
+  /* A lab made of moving pictures: { missions, tabs: [{ label, scene, vals, controls }], check(v, tab, mark, u) } */
+  MS.sceneLab = function sceneLab(o) {
+    return {
+      missions: o.missions,
+      mount(host, { markMission }) {
+        host.innerHTML = `${o.tabs.length > 1 ? `<div class="lab-mode-row" style="margin-bottom:0.75rem;">${o.tabs.map((t, i) => `<button type="button" class="btn btn-sm" data-lt="${i}">${t.label}</button>`).join("")}</div>` : ""}
+          <div class="lab-stage-host"></div><div class="widget-controls" style="margin-top:0.7rem;"></div>${o.extra ? `<div class="lab-extra">${o.extra}</div>` : ""}`;
+        const sh = host.querySelector(".lab-stage-host"), ch = host.querySelector(".widget-controls");
+        let stage = null, tab = 0; const kept = o.tabs.map(t => Object.assign({}, t.vals));
+        const test = u => { const c = (i) => markMission(i); o.check(kept[tab], tab, c, u); };
+        function open(i) {
+          tab = i; if (stage) stage.stop();
+          host.querySelectorAll("[data-lt]").forEach((b, n) => b.classList.toggle("btn-sky", n === i));
+          stage = MS.mountStage(sh, { scene: o.tabs[i].scene, vals: Object.assign({}, kept[i]), onTick(u) { test(u); }, onEnd() { test(1); } });
+          mountControls(ch, o.tabs[i].controls || [], kept[i], () => stage.set(Object.assign({}, kept[i]), 1), () => stage.play(0));
+        }
+        host.querySelectorAll("[data-lt]").forEach(b => { b.onclick = () => { MS.Sfx.click(); open(+b.dataset.lt); stage.play(0); }; });
+        open(0);
+        if (o.wire) o.wire(host, () => kept[tab], markMission);
+        return () => { if (stage) stage.stop(); };
+      },
+    };
+  };
 })();
 
 
@@ -7095,6 +7548,7 @@ window.ML_FULL = {
       const eq = `v = ${u} + ${a}t`;
       return {
         subtopic: "Plot a Velocity–Time (v–t) Graph",
+        motion: { scene: "2-3", vals: { u, v: u + a * 4, t: 4 } },
         prompt: `An object starts at <span class="math">u = ${u} m/s</span> with acceleration <span class="math">a = ${a} m/s²</span>. <strong>Plot 3 points</strong> on the <span class="math">v–t</span> graph (<span class="math">${eq}</span>)!`,
         mlPrompt: `u = ${u} m/s, a = ${a} m/s² ആയ വസ്തുവിന്റെ പ്രവേഗ-സമയ ഗ്രാഫ് വരയ്ക്കാൻ 3 ബിന്ദുക്കൾ അടയാളപ്പെടുത്തൂ!`,
         hint: `Compute v = ${u} + ${a}×t for t = 0, 2, and 4 seconds!`,
@@ -7424,6 +7878,244 @@ window.ML_FULL = {
   };
 
   window.INTERACTIVE_PLAY = PLAY;
+})();
+
+
+/* ===== scenes_ch2.js ===== */
+/* Chapter 2, Equations of Motion: the car, the numbers and the graphs all read the same clock. */
+(() => {
+  "use strict";
+  const { P, clamp, rad, num, W } = window.MS.motion;
+  const roof = (x, steps = [10, 20, 30, 40, 50, 60, 80, 100, 150, 200, 250, 300, 400, 500, 600, 800, 1000, 1500, 2000]) => steps.find(s => s >= x * 0.999) || Math.ceil(x);
+
+  /* Road from 0 to sMax metres, seen from the side. Returns the pixel of a distance. */
+  function road(k, y, sMax, now, o = {}) {
+    const X = s => 74 + (s / sMax) * (W - 92);
+    k.bg("#DDF0FA", "#FFFEFA");
+    [[40, 0.8], [118, 0.6], [205, 0.9], [300, 0.7], [345, 0.85]].forEach(([tx, s]) => k.tree(tx, y - 1, s));
+    k.rect(0, y - 3, W, 5, { f: P.grass });
+    if (o.train) { k.rect(0, y + 2, W, 15, { f: "#CBBFA9" }); for (let x = 4; x < W; x += 13) k.rect(x, y + 4, 6, 8, { f: P.wood }); k.line(0, y + 5, W, y + 5, P.steelD, 2.4); } else k.road(y, 17);
+    const st = sMax / 5;
+    for (let i = 0; i <= 5; i++) { k.line(X(i * st), y, X(i * st), y + 6, "#FFF", 2); k.text(`${num(i * st, st % 1 ? 1 : 0)}${i === 5 ? " m" : ""}`, X(i * st), y + 28, { size: 11.5, c: P.soft }); }
+    /* a mark is dropped on the road at every whole second */
+    if (o.sAt) for (let t = 0; t <= Math.floor(o.t + 1e-6); t += o.every || 1) k.circ(X(o.sAt(t)), y + 12, 3.2, { f: P.gold, s: P.ink, w: 1 });
+    const mpx = (W - 92) / sMax;
+    if (o.train) train(k, X(now), y);
+    else k.car(X(now), y + 3, { turn: (now * mpx) / 7, brake: o.brake, col: o.col });
+    return X;
+  }
+  function train(k, x, y) {
+    for (let i = 0; i < 2; i++) {
+      const l = x - 62 - i * 66;
+      k.rect(l, y - 27, 62, 24, { f: i ? P.skyL : P.sky, s: P.ink, w: 2, r: 5 });
+      for (let w = 0; w < 4; w++) k.rect(l + 6 + w * 14, y - 22, 9, 8, { f: "#FFF", s: P.ink, w: 1 });
+      [12, 50].forEach(d => k.circ(l + d, y, 4.6, { f: P.ink }));
+      if (i) k.line(l + 62, y - 6, l + 66, y - 6, P.ink, 3);
+    }
+  }
+  const vArrow = (k, x, y, v, vMax, txt, col = P.sky) => { const L = (v / vMax) * 74; if (Math.abs(L) > 3) k.arrow(x + 4, y, x + 4 + L, y, col, 4); k.text(txt, x + 6, y - 12, { size: 12.5, c: col, a: "left" }); };
+
+  window.MS.registerScenes({
+    /* ---- velocity ---- */
+    "2-1": {
+      h: 318, dur: v => (v.track ? 8 : 6),
+      norm(v) { return v.train ? { V: v.S / v.T, T: v.T, S: v.S } : { V: v.kmh / 3.6, T: 10, S: 400 }; },
+      cap: ["Equal distances in equal times: the car moves steadily and the position line rises straight. A faster car gives a steeper line.",
+        "തുല്യ സമയത്ത് തുല്യ ദൂരം: കാർ ഒരേ വേഗത്തിൽ നീങ്ങുമ്പോൾ ഗ്രാഫ് നേർരേഖയായി ഉയരുന്നു. വേഗം കൂടിയാൽ വരയുടെ ചരിവും കൂടും."],
+      ex: { train: 1, S: 900, T: 30 }, c: [{ kmh: 72 }, { track: 1, kmh: 30 }],
+      clock(u, v) { return v.track ? `${num(u, 2)} lap` : `t = ${num(u * this.norm(v).T)} s`; },
+      read(u, v) {
+        if (v.track) return [["Speed", `${v.kmh} km/h`], ["Direction", `${num((90 + u * 360) % 360, 0)}°`], ["Velocity", "keeps changing"]];
+        const n = this.norm(v), t = u * n.T; return [["Time", `${num(t)} s`], ["Position", `${num(n.V * t, 0)} m`], ["Velocity", `${num(n.V, 1).replace(".0", "")} m/s`]];
+      },
+      draw(k, u, v) {
+        if (v.track) return track(k, u, v);
+        const n = this.norm(v), t = u * n.T, s = n.V * t;
+        const X = road(k, 78, n.S, s, { sAt: q => n.V * q, t, every: v.train ? 5 : 1, train: v.train });
+        vArrow(k, X(s) - 30, 34, n.V, v.train ? 40 : 40, `v = ${num(n.V, 1).replace(".0", "")} m/s`);
+        const g = k.graph({ x: 44, y: 142, w: 296, h: 144, xr: [0, n.T], yr: [0, n.S], xl: "time t (s)", yl: "position s (m)" });
+        g.line(q => n.V * q, 0, t, P.sky, 3.4); if (t > 0) g.guide(t, s); g.dot(t, s, P.gold);
+        if (u > 0.12) k.text(`slope = ${num(s, 0)} ÷ ${num(t, 1)} = ${num(n.V, 1).replace(".0", "")} m/s`, 52, 158, { size: 12.5, c: P.skyD, a: "left" });
+      },
+    },
+    /* ---- acceleration ---- */
+    "2-2": {
+      h: 318, dur: 6,
+      cap: ["The velocity arrow grows or shrinks by the same amount every second. That steady change is the slope of the line.",
+        "ഓരോ സെക്കൻഡിലും പ്രവേഗം ഒരേ അളവിൽ കൂടുകയോ കുറയുകയോ ചെയ്യുന്നു. ആ മാറ്റമാണ് വരയുടെ ചരിവ്: ത്വരണം."],
+      ex: { u: 20, v: 0, t: 5 }, c: [{ u: 0, v: 20, t: 4 }, { u: 0, v: 15, t: 3 }],
+      clock: (u, v) => `t = ${num(u * v.t)} s`,
+      read(u, v) { const a = (v.v - v.u) / v.t; return [["Time", `${num(u * v.t)} s`], ["Velocity now", `${num(v.u + a * u * v.t)} m/s`], [a < 0 ? "Retardation" : "Acceleration", `${num(Math.abs(a), 2).replace(".00", "")} m/s²`]]; },
+      draw(k, u, v) {
+        const a = (v.v - v.u) / v.t, t = u * v.t, V = v.u + a * t, S = q => v.u * q + (a * q * q) / 2, sMax = roof(Math.max(10, S(v.t)));
+        const X = road(k, 78, sMax, S(t), { sAt: S, t, brake: a < 0 && u < 1 });
+        vArrow(k, X(S(t)) - 30, 34, V, 40, `v = ${num(V)} m/s`);
+        const yMax = Math.max(10, Math.ceil(Math.max(v.u, v.v) / 10) * 10), g = k.graph({ x: 44, y: 142, w: 296, h: 144, xr: [0, v.t], yr: [0, yMax], xl: "time t (s)", yl: "velocity v (m/s)", xs: v.t > 5 ? 2 : 1 });
+        const f = q => v.u + a * q;
+        g.line(f, 0, t, a < 0 ? P.coral : P.sky, 3.4);
+        /* one step per second: same width, same rise */
+        for (let i = 0; i < Math.floor(t + 1e-6) && v.t <= 8 && Math.abs(a) > 0.3; i++) { k.line(g.X(i), g.Y(f(i)), g.X(i + 1), g.Y(f(i)), P.mute, 1.3, [3, 3]); k.line(g.X(i + 1), g.Y(f(i)), g.X(i + 1), g.Y(f(i + 1)), P.mint, 2.4); }
+        g.dot(t, V, P.gold);
+        const sg = a < 0 ? "−" : "+";
+        k.text(a === 0 ? "velocity does not change: a = 0" : `${sg}${num(Math.abs(a), 2).replace(".00", "")} m/s in every second`, a < 0 ? 330 : 52, a < 0 ? 158 : 158, { size: 12.5, c: P.mintD, a: a < 0 ? "right" : "left" });
+      },
+    },
+    /* ---- both graphs ---- */
+    "2-3": {
+      h: 326, dur: 7,
+      cap: ["One clock moves the car and draws both graphs. The coloured area under the velocity line fills up exactly as the car's distance grows.",
+        "ഒരേ സമയം കാർ നീങ്ങുന്നു, രണ്ട് ഗ്രാഫുകളും വളരുന്നു. പ്രവേഗരേഖയ്ക്ക് താഴെയുള്ള പരപ്പളവ് തന്നെയാണ് കാർ സഞ്ചരിച്ച ദൂരം."],
+      ex: { u: 0, v: 20, t: 10 }, c: [{ u: 4, v: 16, t: 6 }, { u: 10, v: 10, t: 6 }],
+      clock: (u, v) => `t = ${num(u * v.t)} s`,
+      read(u, v) { const a = (v.v - v.u) / v.t, t = u * v.t; return [["Velocity now", `${num(v.u + a * t)} m/s`], ["Position = area", `${num(v.u * t + (a * t * t) / 2)} m`], ["Slope a", `${num(a, 2).replace(".00", "")} m/s²`]]; },
+      draw(k, u, v) {
+        const a = (v.v - v.u) / v.t, t = u * v.t, f = q => v.u + a * q, S = q => v.u * q + (a * q * q) / 2, sMax = roof(Math.max(10, S(v.t)));
+        const X = road(k, 78, sMax, S(t), { sAt: S, t, brake: a < 0 && u < 1 });
+        vArrow(k, X(S(t)) - 30, 34, f(t), 30, `v = ${num(f(t))} m/s`);
+        const vs = Math.max(8, Math.ceil(Math.max(v.u, v.v) / 4) * 4);
+        const g1 = k.graph({ x: 36, y: 146, w: 124, h: 132, xr: [0, v.t], yr: [0, sMax], yl: "position s (m)", xl: "t (s)", xn: 4 });
+        g1.line(S, 0, t, P.coral, 3.2); g1.dot(t, S(t), P.gold);
+        const g2 = k.graph({ x: 214, y: 146, w: 124, h: 132, xr: [0, v.t], yr: [0, vs], yl: "velocity v (m/s)", xl: "t (s)", xn: 4 });
+        g2.area(f, 0, t, "rgba(217,83,79,0.28)"); g2.line(f, 0, t, P.sky, 3.2); g2.dot(t, f(t), P.gold);
+        if (u > 0.3) k.text(`${num(S(t), 0)} m`, g2.X(t / 2), g2.Y(f(t / 2) / 2.6), { size: 13, c: P.coralD });
+        if (u > 0.02) k.line(g1.X(t) + 6, g1.Y(S(t)), 206, g1.Y(S(t)), P.coral, 1.2, [3, 3]);
+        k.text("same number", 187, 316, { size: 11.5, c: P.coralD }); k.arrow(140, 316, 116, 316, P.coral, 1.8); k.arrow(234, 316, 258, 316, P.coral, 1.8);
+      },
+    },
+    /* ---- three equations ---- */
+    "2-4": {
+      h: 366, dur: 6.5,
+      cap: ["The moving numbers come from the equations, and the car is where they say it must be.",
+        "സമവാക്യങ്ങൾ പറയുന്ന അതേ സ്ഥാനത്തും അതേ പ്രവേഗത്തിലുമാണ് ഓരോ നിമിഷവും കാർ."],
+      ex: { u: 0, a: 3, t: 4 }, c: [{ u: 2, a: 3, t: 4, sq: 1 }, { u: 0, a: 4, t: 3 }],
+      clock: (u, v) => `t = ${num(u * v.t)} s`,
+      read(u, v) { const t = Math.round(Math.min(u * v.t, v.a < 0 ? v.u / -v.a : 1e9) * 10) / 10; return [["Time", `${num(t)} s`], ["v = u + at", `${num(v.u + v.a * t)} m/s`], ["s = ut + ½at²", `${num(v.u * t + (v.a * t * t) / 2)} m`]]; },
+      draw(k, u, v) {
+        const a = v.a, tS = a < 0 ? v.u / -a : Infinity, t = Math.round(Math.min(u * v.t, tS) * 10) / 10, f = q => (q < tS ? v.u + a * q : 0);
+        const S = q0 => { const q = Math.min(q0, tS); return v.u * q + (a * q * q) / 2; }, V = f(t), sN = S(t), sMax = roof(Math.max(10, S(v.t))), vEnd = f(v.t);
+        const X = road(k, 78, sMax, S(u * v.t), { sAt: S, t, brake: a < 0 && u < 1 && V > 0 });
+        vArrow(k, X(S(u * v.t)) - 30, 34, V, Math.max(30, vEnd, v.u), `v = ${num(V)} m/s`);
+        const row = (y, eq, val, col) => { k.rect(10, y, 340, 24, { f: P.white, s: P.line, w: 1.2, r: 8 }); k.text(eq, 20, y + 12.5, { size: 13, c: col, a: "left", halo: false }); k.text(val, 340, y + 12.5, { size: 13, c: P.ink, a: "right", halo: false }); };
+        if (v.sq) {
+          const Q = s => v.u * v.u + 2 * a * s, sE = S(v.t), g = k.graph({ x: 44, y: 142, w: 296, h: 104, xr: [0, sMax], yr: [0, Math.ceil((Q(sE) * 1.05) / 50) * 50], xl: "distance s (m)", yl: "v²", yn: 4 });
+          g.line(Q, 0, sN, P.plum, 3.4); g.guide(sN, Q(sN)); g.dot(sN, Q(sN), P.gold);
+          k.text("no clock needed: only distance", 334, 234, { size: 12.5, c: P.plum, a: "right" });
+        } else {
+          const g = k.graph({ x: 44, y: 142, w: 296, h: 104, xr: [0, v.t], yr: [0, Math.max(5, Math.ceil(Math.max(vEnd, v.u) / 5) * 5)], xl: "time t (s)", yl: "velocity v (m/s)", xs: v.t > 5 ? 2 : 1 });
+          g.area(f, 0, t, "rgba(217,83,79,0.22)"); g.line(f, 0, u * v.t, a < 0 ? P.coral : P.sky, 3.4); g.dot(u * v.t, f(u * v.t), P.gold);
+          if (u * v.t >= tS) k.text(`stopped after ${num(tS)} s`, 330, 160, { size: 12.5, c: P.coralD, a: "right" });
+        }
+        const A = a < 0 ? `(−${Math.abs(a)})` : a;
+        row(282, `v = u + at = ${v.u} + ${A} × ${num(t)}`, `${num(V)} m/s`, P.skyD);
+        row(309, `s = ut + ½at² = ${num(v.u * t)} + ${num((a * t * t) / 2)}`.replace("+ −", "− "), `${num(sN)} m`, P.coralD);
+        row(336, `v² = u² + 2as = ${v.u * v.u} + ${num(2 * a * sN)}`.replace("+ −", "− "), `${num(V * V)}`, P.plum);
+      },
+    },
+  });
+
+  /* round track seen from above: the speed stays, the arrow turns */
+  function track(k, u, v) {
+    k.bg("#CFEAC8"); const cx = 118, cy = 138, R = 84, a = u * Math.PI * 2;
+    k.circ(cx, cy, R + 17, { f: P.road }); k.circ(cx, cy, R - 17, { f: "#BFE3B6" }); k.circ(cx, cy, R, { s: "#FFF", w: 1.6, dash: [9, 8] });
+    const x = cx + R * Math.cos(a), y = cy - R * Math.sin(a), dx = -Math.sin(a), dy = -Math.cos(a);
+    k.arrow(x, y, x + dx * 52, y + dy * 52, P.sky, 4.4);
+    k.at(x, y, -a - Math.PI / 2, () => { k.rect(-15, -8, 30, 16, { f: P.coral, s: P.ink, w: 2, r: 5 }); k.rect(2, -6, 6, 12, { f: P.skyL, s: P.ink, w: 1 }); k.rect(-11, -6, 5, 12, { f: P.skyL, s: P.ink, w: 1 }); });
+    k.rect(226, 24, 124, 108, { f: P.white, s: P.line, r: 10 }); k.dial(288, 92, 40, v.kmh / 60, `${v.kmh} km/h`); k.text("speed: same", 288, 40, { size: 12.5, c: P.mintD });
+    k.rect(226, 144, 124, 108, { f: P.white, s: P.line, r: 10 }); k.text("direction: turning", 288, 160, { size: 12.5, c: P.coralD });
+    k.circ(288, 208, 34, { s: P.line, w: 1.4 }); k.arrow(288, 208, 288 + dx * 32, 208 + dy * 32, P.sky, 4);
+    const d = [[0, "north"], [45, "north-west"], [90, "west"], [135, "south-west"], [180, "south"], [225, "south-east"], [270, "east"], [315, "north-east"], [360, "north"]].reduce((m, q) => (Math.abs(q[0] - u * 360) < Math.abs(m[0] - u * 360) ? q : m));
+    k.text(`now going ${d[1]}`, cx, 262, { size: 13.5, c: P.skyD });
+    k.text("Direction changes, so velocity is not uniform", 180, 292, { size: 13 });
+  }
+
+  /* ---- Visual Lab ---- */
+  const { pick, fmt } = window.MS;
+  window.MS.registerLabs({
+    2: window.MS.sceneLab({
+      missions: window.MS.labs[2].missions,
+      tabs: [{ label: "Car and graph", scene: "2-4", vals: { u: 4, a: 2, t: 6 }, controls: [
+        { id: "u", label: "Initial velocity u", min: 0, max: 20, step: 2, unit: "m/s" },
+        { id: "a", label: "Acceleration a", min: -4, max: 6, step: 1, unit: "m/s²" },
+        { id: "t", label: "Time t", min: 1, max: 8, step: 1, unit: "s" }] }],
+      check(v, tab, mark, u) {
+        if (u < 1) return;
+        if (v.u === 0 && v.a === 4 && v.t === 5) mark(1);
+        if (v.a === 0) mark(2);
+        if (v.a < 0 && v.u >= 12) mark(3);
+      },
+    }),
+  });
+
+  /* ---- Six stages, one for each idea ---- */
+  const T = window.MS.sceneTask, plot = window.INTERACTIVE_PLAY[2];
+  window.MS.registerPlay(2, [
+    () => {
+      const kmh = pick([36, 54, 90, 108, 126]), d = (kmh / 3.6) * 10;
+      return T({
+        subtopic: "Velocity & Units", scene: "2-1", start: { kmh: 18 }, sol: { kmh }, goal: v => v.kmh === kmh,
+        controls: [{ id: "kmh", label: "Speed", min: 18, max: 144, step: 18, unit: "km/h" }],
+        prompt: `The car must reach the <strong>${d} m</strong> mark in exactly <strong>10 s</strong>. Set its speed in km/h, then run it.`,
+        ml: `കൃത്യം 10 സെക്കൻഡിൽ കാർ ${d} m അടയാളത്തിൽ എത്തണം. വേഗം km/h-ൽ ക്രമീകരിച്ച് ഓടിച്ചു നോക്കൂ.`,
+        hint: `v = s ÷ t = ${d} ÷ 10 = ${d / 10} m/s. Multiply by 3.6 to get km/h.`, hintMl: `v = s ÷ t = ${d / 10} m/s. km/h കിട്ടാൻ 3.6 കൊണ്ട് ഗുണിക്കുക.`,
+        why: `${d / 10} m/s means ${d / 10} m in every second, so 10 s gives ${d} m. In km/h that is ${d / 10} × 3.6 = <strong>${kmh} km/h</strong>.`,
+        whyMl: `ഓരോ സെക്കൻഡിലും ${d / 10} m വീതം, 10 സെക്കൻഡിൽ ${d} m. അത് ${kmh} km/h ആണ്.`,
+        ok: () => `The car stopped the clock at ${d} m: ${kmh} km/h = ${d / 10} m/s.`,
+        bad: v => `At ${v.kmh} km/h it reached ${fmt((v.kmh / 3.6) * 10, 0)} m in 10 s, not ${d} m.`,
+      });
+    },
+    () => {
+      const [u, a, t] = pick([[4, 3, 4], [0, 5, 4], [20, -4, 5], [6, 2, 5], [16, -2, 4]]);
+      return T({
+        subtopic: "Acceleration & Retardation", scene: "2-2", start: { u, v: u, t: 3 }, sol: { v: u + a * t, t }, goal: v => Math.abs((v.v - u) / v.t - a) < 1e-9,
+        controls: [{ id: "v", label: "Final velocity v", min: 0, max: 40, step: 1, unit: "m/s" }, { id: "t", label: "Time t", min: 1, max: 10, step: 1, unit: "s" }],
+        prompt: `The vehicle starts at <strong>u = ${u} m/s</strong>. Choose v and t so that the acceleration is <strong>${String(a).replace("-", "−")} m/s²</strong>${a < 0 ? " (it must brake)" : ""}.`,
+        ml: `വാഹനം തുടങ്ങുന്നത് u = ${u} m/s-ൽ. ത്വരണം ${String(a).replace("-", "−")} m/s² ആകാൻ v, t എന്നിവ തിരഞ്ഞെടുക്കൂ.`,
+        hint: `a = (v − u) ÷ t. In 1 s the velocity must ${a < 0 ? "fall" : "rise"} by ${Math.abs(a)} m/s.`, hintMl: `a = (v − u) ÷ t. ഓരോ സെക്കൻഡിലും പ്രവേഗം ${Math.abs(a)} m/s വീതം ${a < 0 ? "കുറയണം" : "കൂടണം"}.`,
+        why: `Any pair works where v changes by ${Math.abs(a)} m/s per second. For ${t} s: v = ${u} ${a < 0 ? "−" : "+"} ${Math.abs(a)} × ${t} = <strong>${u + a * t} m/s</strong>.`,
+        whyMl: `ഓരോ സെക്കൻഡിലും ${Math.abs(a)} m/s മാറുന്ന ഏത് ജോടിയും ശരിയാണ്. ${t} സെക്കൻഡിൽ v = ${u + a * t} m/s.`,
+        ok: v => `(${v.v} − ${u}) ÷ ${v.t} = ${String(a).replace("-", "−")} m/s². The steps on the graph are all equal.`,
+        bad: v => `(${v.v} − ${u}) ÷ ${v.t} = ${fmt((v.v - u) / v.t, 2).replace("-", "−")} m/s². You need ${String(a).replace("-", "−")} m/s².`,
+      });
+    },
+    () => plot(3),
+    () => {
+      const [u, a, t] = pick([[0, 3, 5], [4, 2, 6], [5, 4, 3], [2, 3, 4], [10, 1, 8]]), V = u + a * t;
+      return T({
+        subtopic: "v = u + at", scene: "2-4", start: { u, a, t: 1 }, sol: { t }, goal: v => v.t === t,
+        controls: [{ id: "t", label: "Time t", min: 1, max: 10, step: 1, unit: "s" }],
+        prompt: `u = ${u} m/s and a = ${a} m/s². For how many seconds must the car speed up to reach <strong>${V} m/s</strong>?`,
+        ml: `u = ${u} m/s, a = ${a} m/s². ${V} m/s പ്രവേഗത്തിലെത്താൻ എത്ര സെക്കൻഡ് വേണം?`,
+        hint: `v = u + at, so ${V} = ${u} + ${a}t.`, hintMl: `v = u + at, അതായത് ${V} = ${u} + ${a}t.`,
+        why: `It gains ${a} m/s each second. It needs ${V - u} m/s more, so t = ${V - u} ÷ ${a} = <strong>${t} s</strong>.`, whyMl: `ഇനി ${V - u} m/s വേണം, ഓരോ സെക്കൻഡിലും ${a} m/s വീതം: t = ${t} s.`,
+        ok: () => `At t = ${t} s the car is at exactly ${V} m/s.`, bad: v => `After ${v.t} s it moves at ${u + a * v.t} m/s. You need ${V} m/s.`,
+      });
+    },
+    () => {
+      const [a, t] = pick([[2, 5], [4, 3], [2, 6], [3, 4], [4, 5], [6, 3]]), s = (a * t * t) / 2;
+      return T({
+        subtopic: "s = ut + ½at²", scene: "2-4", start: { u: 0, a, t: 1 }, sol: { t }, goal: v => v.t === t,
+        controls: [{ id: "t", label: "Time t", min: 1, max: 8, step: 1, unit: "s" }],
+        prompt: `The car starts from rest with a = ${a} m/s². Set the time so that it stops the clock at <strong>${s} m</strong>.`,
+        ml: `നിശ്ചലാവസ്ഥയിൽ നിന്ന് a = ${a} m/s². കാർ ${s} m എത്തുന്ന സമയം ക്രമീകരിക്കൂ.`,
+        hint: `s = ½at², so ${s} = ½ × ${a} × t².`, hintMl: `s = ½at², അതായത് ${s} = ½ × ${a} × t².`,
+        why: `t² = 2s ÷ a = ${2 * s} ÷ ${a} = ${t * t}, so t = <strong>${t} s</strong>. The shaded area under the graph is also ${s} m.`, whyMl: `t² = ${t * t}, അതിനാൽ t = ${t} s. ഗ്രാഫിന് താഴെയുള്ള പരപ്പളവും ${s} m തന്നെ.`,
+        ok: () => `${s} m in ${t} s: ½ × ${a} × ${t}² = ${s}.`, bad: v => `In ${v.t} s it went ${fmt((a * v.t * v.t) / 2, 1)} m. You need ${s} m.`,
+      });
+    },
+    () => {
+      const [u, a, t] = pick([[0, 3, 4], [2, 3, 4], [0, 4, 5], [4, 2, 6]]), V = u + a * t, s = u * t + (a * t * t) / 2;
+      return T({
+        subtopic: "v² = u² + 2as", scene: "2-4", start: { u, a: 1, t: 2, sq: 1 }, sol: { a, t }, goal: v => v.a === a && v.t === t,
+        controls: [{ id: "a", label: "Acceleration a", min: 1, max: 6, step: 1, unit: "m/s²" }, { id: "t", label: "Time t", min: 1, max: 8, step: 1, unit: "s" }],
+        prompt: `u = ${u} m/s. The car must be moving at <strong>${V} m/s</strong> when it has gone exactly <strong>${s} m</strong>. Find a, then t.`,
+        ml: `u = ${u} m/s. ${s} m സഞ്ചരിക്കുമ്പോൾ പ്രവേഗം ${V} m/s ആകണം. ആദ്യം a, പിന്നെ t കണ്ടെത്തൂ.`,
+        hint: `a = (v² − u²) ÷ 2s = (${V * V} − ${u * u}) ÷ ${2 * s}. Then t = (v − u) ÷ a.`, hintMl: `a = (v² − u²) ÷ 2s = (${V * V} − ${u * u}) ÷ ${2 * s}. പിന്നെ t = (v − u) ÷ a.`,
+        why: `v² = u² + 2as needs no time: a = ${V * V - u * u} ÷ ${2 * s} = <strong>${a} m/s²</strong>, then t = ${V - u} ÷ ${a} = <strong>${t} s</strong>.`, whyMl: `സമയം അറിയാതെ തന്നെ a = ${a} m/s² കിട്ടും. പിന്നെ t = ${t} s.`,
+        ok: () => `${V} m/s after ${s} m: ${V}² = ${u}² + 2 × ${a} × ${s}.`,
+        bad: v => { const q = u * v.t + (v.a * v.t * v.t) / 2; return `It was at ${u + v.a * v.t} m/s after ${fmt(q, 1)} m. You need ${V} m/s after ${s} m.`; },
+      });
+    },
+  ]);
 })();
 
 window.addEventListener("DOMContentLoaded", () => window.MS.init());
