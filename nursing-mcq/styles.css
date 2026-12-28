@@ -22,7 +22,14 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .note{margin-top:18px;color:var(--soft);font-size:15px}
 .band{background:var(--field)}
-#loading{padding-top:24px}
+#loading{padding-top:28px;padding-bottom:40px}
+#load-bar{display:grid;grid-template-columns:repeat(10,1fr);gap:10px;max-width:400px;margin:18px 0 14px;padding:18px;background:var(--field);border-radius:6px}
+#load-bar i{aspect-ratio:1;border:2px solid var(--form);border-radius:50%}
+#load-bar .on{background:var(--pen);border-color:var(--pen)}
+#load-bar .now{animation:ink 1s ease-in-out infinite alternate}
+@keyframes ink{from{background:transparent}to{background:var(--pen);border-color:var(--pen)}}
+#load-text{min-height:52px;font-variant-numeric:tabular-nums}
+#load-again{margin-top:10px}
 
 header{background:var(--field);padding-top:max(20px,env(safe-area-inset-top))}
 nav{display:flex;gap:6px;margin-top:16px}

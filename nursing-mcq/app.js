@@ -30,11 +30,36 @@ const q = (db, sql, ...params) => {
 };
 
 /* ---------- Files and saving ---------- */
-async function bytes(url, options) {
+/* `size` is the length after unpacking. With it, the loader shows how much has really arrived. */
+async function bytes(url, options, size) {
   const r = await fetch(url, options);
   if (!r.ok) throw new Error(`${url} did not load (${r.status})`);
-  return new Uint8Array(await r.arrayBuffer());
+  if (!size || !r.body) return new Uint8Array(await r.arrayBuffer());
+  const parts = [], reader = r.body.getReader(); let n = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); n += value.length; loader.got(url, n, size); }
+  const all = new Uint8Array(n); let at = 0;
+  for (const x of parts) { all.set(x, at); at += x.length; }
+  return all;
 }
+
+/* ---------- Loader: twenty bubbles that fill as the files arrive ---------- */
+const ENGINE_SIZE = 1167849; /* tools/build_engine.sh keeps this right */
+const loader = {
+  files: new Map(), first: false, quiet: 0,
+  start(expected, first) { this.files = new Map(Object.entries(expected).map(([u, size]) => [u, [0, size]])); this.first = first; $('loading').hidden = false; $('load-again').hidden = true; this.draw(); this.watch(); },
+  got(url, n, size) { this.files.set(url.split('?')[0], [n, Math.max(n, size)]); this.draw(); this.watch(); },
+  watch(slow) { clearTimeout(this.quiet); this.slow = slow; if (slow) this.draw(); else this.quiet = setTimeout(() => this.watch(true), 6000); },
+  draw() {
+    let n = 0, all = 0; for (const [a, b] of this.files.values()) { n += a; all += b; }
+    const pc = Math.min(99, Math.floor(100 * n / (all || 1))), on = Math.floor(pc / 5);
+    [...$('load-bar').children].forEach((d, i) => { d.className = i < on ? 'on' : i === on ? 'now' : ''; });
+    $('load-bar').setAttribute('aria-valuenow', pc);
+    $('load-text').textContent = `${pc}% done. ` + (this.slow ? 'The connection is slow. Please keep this page open.' : this.first ? 'Only the first visit takes this long.' : '');
+  },
+  end() { clearTimeout(this.quiet); $('loading').hidden = true; },
+  fail(e) { clearTimeout(this.quiet); $('load-title').textContent = 'The questions did not load'; $('load-text').textContent = `${e?.message ?? e}. Check the connection and try again.`; $('load-again').hidden = false; },
+};
+$('load-again').onclick = () => location.reload();
 /* A set file is kept in this browser with its hash. The small catalog names the newest hash:
    same hash, no download; new hash, download once, check it and replace the old file. */
 const hash = async file => [...new Uint8Array(await crypto.subtle.digest('SHA-1', file))].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 8);
@@ -43,8 +68,8 @@ async function setFile(id) {
   const have = await store('readonly', f => f.get(key)).catch(() => null);
   if (have?.version === s.version) return have.file;
   try {
-    let file = await bytes(url);
-    if (await hash(file) !== s.version) file = await bytes(url, { cache: 'reload' });
+    let file = await bytes(url, undefined, s.bytes);
+    if (await hash(file) !== s.version) file = await bytes(url, { cache: 'reload' }, s.bytes);
     if (await hash(file) === s.version) await store('readwrite', f => f.put({ version: s.version, file }, key)).catch(() => {});
     else if (have) return have.file; /* the server is still sending the older file; try again next time */
     return file;
@@ -391,9 +416,11 @@ $('wipe').onclick = () => { ink.set(P.uids[P.at], []); drawInk(); };
 $('board-close').onclick = () => board(false);
 
 /* ---------- Pages ---------- */
+let ready = false;
 function show(name) {
-  for (const id of ['study', 'exam', 'result']) $(id).hidden = id !== name;
   for (const id of ['study', 'exam']) $(`tab-${id}`).toggleAttribute('aria-current', id === name || (id === 'exam' && name === 'result'));
+  if (!ready) return;
+  for (const id of ['study', 'exam', 'result']) $(id).hidden = id !== name;
   if (name === 'study') drawStudy(); else if (name === 'exam') drawExam();
   scrollTo(0, 0);
 }
@@ -408,18 +435,20 @@ $('tab-exam').onclick = $('tab-study').onclick = e => { if (location.hash === e.
 async function start() {
   try {
     if (typeof WebAssembly !== 'object') throw new Error('this browser has WebAssembly turned off');
-    const [, list, mine] = await Promise.all([init(), catalogFile(), store('readonly', s => s.get('me.db')).catch(() => null)]);
+    route(); /* marks the open tab; the page itself waits until everything is here */
+    loader.start({ 'engine_bg.wasm': ENGINE_SIZE, 'db/set-001.db': 230000 }, !(await store('readonly', s => s.get('catalog')).catch(() => null)));
+    const [, list, mine] = await Promise.all([bytes('engine_bg.wasm', undefined, ENGINE_SIZE).then(file => init({ module_or_path: file })), catalogFile(), store('readonly', s => s.get('me.db')).catch(() => null)]);
     catalog = Db.open(list);
     try { me = mine ? Db.open(mine) : Db.empty(); me.run_all(SCHEMA); } catch { me = Db.empty(); me.run_all(SCHEMA); }
     const sets = q(catalog, 'SELECT id, questions FROM sets ORDER BY id');
     setId = sets.find(s => s.id === +getMe('set'))?.id ?? sets[0].id;
     $('set-pick').hidden = sets.length < 2;
     $('set').replaceChildren(...sets.map(s => { const o = el('option', `${s.id}: ${s.questions} questions`); o.value = s.id; o.selected = s.id === setId; return o; }));
-    $('set').onchange = async () => { setId = +$('set').value; setMe('set', setId); await drawStudy(); };
+    $('set').onchange = async () => { setId = +$('set').value; setMe('set', setId); $('study').hidden = true; loader.start({}, false); try { await questions(setId); loader.end(); show('study'); } catch (e) { loader.fail(e); } };
     await questions(setId);
-    $('loading').hidden = true; route();
+    loader.end(); ready = true; route();
   } catch (e) {
-    $('loading').textContent = `The questions did not load: ${e?.message ?? e}. Check the connection and reload the page.`;
+    loader.fail(e);
     console.error(e);
   }
 }

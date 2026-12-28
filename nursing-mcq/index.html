@@ -16,6 +16,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
+<link rel="modulepreload" href="engine.js">
 </head>
 <body>
 <header>
@@ -28,7 +29,12 @@
   </div>
 </header>
 
-<p id="loading" class="in" role="status">Loading the questions…</p>
+<section id="loading" class="in">
+  <h2 id="load-title">Loading the questions</h2>
+  <div id="load-bar" role="progressbar" aria-labelledby="load-title" aria-valuemin="0" aria-valuemax="100"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <p id="load-text" role="status">Starting…</p>
+  <button class="act" id="load-again" hidden>Try again</button>
+</section>
 
 <main id="study" hidden>
   <section class="band"><div class="in">
