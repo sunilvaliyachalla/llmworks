@@ -12642,6 +12642,644 @@ window.ML_FULL = {
   ]);
 })();
 
+
+/* ===== scenes_ch5.js ===== */
+/* Chapter 5, Irrational Multiplication: squares with a given area, cut into smaller squares; a surveyed plot of land. */
+(() => {
+  "use strict";
+  const { P, clamp, lerp, ease, seg, rad } = window.MS.motion, G = window.MS.geo, { n, root, mid } = G;
+  const split = q => { let o = 1, i = q; for (let f = 2; f * f <= i; f++) while (i % (f * f) === 0) { o *= f; i /= f * f; } return [o, i]; };
+  const xr = (a, q) => (q === 1 ? `${a}` : `${a === 1 ? "" : a}√${q}`);
+  const plotOf = v => { const [a, b, c] = v.eq ? [v.a, v.a, v.a] : [v.a, v.b, v.c], ok = a + b > c && a + c > b && b + c > a, s = (a + b + c) / 2; return { a, b, c, ok, s, A: ok ? Math.sqrt(s * (s - a) * (s - b) * (s - c)) : 0, R: s * (s - a) * (s - b) * (s - c) }; };
+
+  window.MS.registerScenes({
+    "5-1": {
+      h: 306, dur: 6.5,
+      cap: ["A square of area n. Cut it into equal smaller squares: the side then shows its simplest form.",
+        "n പരപ്പളവുള്ള സമചതുരം. തുല്യമായ ചെറിയ സമചതുരങ്ങളാക്കി മുറിച്ചാൽ വശത്തിന്റെ ലഘുരൂപം കാണാം."],
+      ex: { mul: [12, 27] }, c: [{ n: 50 }, { mul: [3, 12] }],
+      clock: (u, v) => (u < 0.2 ? "whole" : u < 0.62 ? "cut" : "read the side"),
+      read(u, v) { if (v.mul) { const [p, q] = v.mul; return [["Sides", `√${p} and √${q}`], ["Area", u > 0.75 ? root(p * q) : "?"], ["√ × √", `√${p * q}`]]; } const [o, i] = split(v.n); return [["Area", v.n], ["Cut into", u > 0.5 ? (o > 1 ? `${o * o} squares of ${i}` : "cannot cut") : "?"], ["Side", u > 0.8 ? xr(o, i) : `√${v.n}`]]; },
+      draw(k, u, v) {
+        k.bg("#EAF4FB", P.paper); const m = !!v.mul, [p, q] = m ? v.mul : [v.n, v.n], [a, i] = split(p), [b, j] = split(q), same = i === j, W0 = Math.sqrt(q), H0 = Math.sqrt(p), s = Math.min((m ? 250 : 170) / W0, 168 / H0), w = W0 * s, h = H0 * s, x0 = 180 - w / 2 + (m ? 10 : 0), y0 = 40;
+        k.rect(x0, y0, w, h, { f: P.skyL, s: P.ink, w: 2.4 }); const cut = ease(seg(u, 0.24, 0.56));
+        if (!m && a === 1) {
+          const f = u < 0.3 ? 0 : u < 0.5 ? 2 : u < 0.7 ? 3 : 0; if (f) { for (let z = 1; z < f; z++) { k.line(x0 + (w * z) / f, y0, x0 + (w * z) / f, y0 + h, P.coral, 2, [6, 5]); k.line(x0, y0 + (h * z) / f, x0 + w, y0 + (h * z) / f, P.coral, 2, [6, 5]); } k.text(`${f * f} equal squares? ${v.n} ÷ ${f * f} = ${n(v.n / (f * f))}`, 180, y0 + h + 40, { size: 14, c: P.coralD }); } else k.text(`area ${v.n}`, x0 + w / 2, y0 + h / 2, { size: 17, halo: false });
+          k.text(`side √${v.n}`, x0 + w / 2, y0 - 12, { size: 14.5, c: P.skyD }); G.say(k, seg(u, 0.76, 0.9), `no square number divides ${v.n}`, 180, 248); G.say(k, seg(u, 0.86, 1), `√${v.n} is already simplest`, 180, 276, { c: P.coralD, size: 16 }); return;
+        }
+        const nx = m ? b : a, ny = a, ii = m ? i : i;
+        if (same || !m) { for (let z = 1; z < nx; z++) k.line(x0 + (w * z) / nx, y0, x0 + (w * z) / nx, y0 + h * cut, P.ink, 1.8); for (let z = 1; z < ny; z++) k.line(x0, y0 + (h * z) / ny, x0 + w * cut, y0 + (h * z) / ny, P.ink, 1.8); }
+        if (cut >= 1 && (same || !m)) { const c = seg(u, 0.58, 0.74) * nx * ny; for (let r = 0; r < ny; r++) for (let q2 = 0; q2 < nx; q2++) if (c > r * nx + q2) { k.rect(x0 + (w * q2) / nx + 1, y0 + (h * r) / ny + 1, w / nx - 2, h / ny - 2, { f: (r + q2) % 2 ? P.goldL : P.mintL }); if (w / nx > 24) k.text(`${ii}`, x0 + (w * (q2 + 0.5)) / nx, y0 + (h * (r + 0.5)) / ny, { size: 13, halo: false }); } }
+        else k.text(m ? "" : `area ${v.n}`, x0 + w / 2, y0 + h / 2, { size: 17, halo: false });
+        const done = u > 0.78; k.text(done ? (m ? xr(b, j) : `${a} × √${i}`) : `√${q}`, x0 + w / 2, y0 - 12, { size: 15, c: P.skyD }); k.text(done && m ? xr(a, i) : `√${p}`, x0 - 10, y0 + h / 2, { size: 15, c: P.skyD, a: "right" });
+        if (m) { G.say(k, seg(u, 0.24, 0.36), [[p, a, i], [q, b, j]].filter(z => z[1] > 1).map(z => `√${z[0]} = ${xr(z[1], z[2])}`).join(",   ") || `√${p} and √${q} stay as they are`, 180, 240); G.say(k, seg(u, 0.78, 0.9), same ? `${a * b} squares of area ${i}: ${a * b} × ${i} = ${a * b * i}` : `√${p} × √${q} = √${p * q}`, 180, 264, { c: P.goldD }); G.say(k, seg(u, 0.88, 1), `√${p} × √${q} = ${root(p * q)}`, 180, 290, { size: 17, c: P.coralD }); }
+        else { G.say(k, seg(u, 0.5, 0.62), `${a * a} squares, each of area ${v.n} ÷ ${a * a} = ${i}`, 180, 240); G.say(k, seg(u, 0.76, 0.86), i === 1 ? `each small side is 1` : `each small side is √${i}`, 180, 264, { c: P.goldD }); G.say(k, seg(u, 0.86, 1), `√${v.n} = ${xr(a, i)}`, 180, 290, { size: 18, c: P.coralD }); }
+      },
+    },
+    "5-2": {
+      h: 300, dur: 6.5,
+      cap: ["Build a strip out of squares of side √b. Dividing by √b turns into counting those squares.",
+        "√b വശമുള്ള സമചതുരങ്ങൾ നിരത്തൂ. √b കൊണ്ടുള്ള ഹരണം ആ സമചതുരങ്ങൾ എണ്ണുന്നതായി മാറും."],
+      ex: { num: 4, den: 2 }, c: [{ num: 1, den: 5 }, { div: [75, 3] }],
+      clock: (u, v) => (v.div ? "measure with a rod" : u < 0.16 ? "strip" : u < 0.66 ? "lay squares" : "count"),
+      read(u, v) { if (v.div) { const [a, b] = v.div; return [["Long rod", `√${a}`], ["Short rod", `√${b}`], ["Fits", u > 0.8 ? `${root(a / b)} times` : "?"]]; } const f = G.fr(v.num, v.den); return [["Area", v.num], ["One side", `√${v.den}`], ["Other side", u > 0.8 ? `${f === "1" ? "" : f + " × "}√${v.den} ≈ ${n(v.num / Math.sqrt(v.den), 2)}` : `${v.num} ÷ √${v.den}`]]; },
+      draw(k, u, v) {
+        k.bg("#FFF7E6", P.paper);
+        if (v.div) {
+          const [a, b] = v.div, m = Math.sqrt(a / b), L = 300, x0 = 30, z = L / m, t = seg(u, 0.14, 0.72) * m; k.text(`How many √${b} rods in one √${a} rod?`, 180, 26, { size: 15, c: P.plum }); k.line(x0, 90, x0 + L, 90, P.sky, 14); k.text(`√${a}`, 180, 66, { size: 15, c: P.skyD });
+          for (let i = 0; i < m; i++) { const f = ease(clamp(t - i)); if (f > 0) { const x = x0 + i * z, y = lerp(220, 128, f); k.alpha(f, () => { k.line(x + 6, y, x + z - 6, y, i % 2 ? P.gold : P.coral, 13); k.text(`√${b}`, x + z / 2, y + 20, { size: 13 }); }); } }
+          G.say(k, seg(u, 0.76, 0.86), `√${a} ÷ √${b} = √(${a} ÷ ${b}) = √${a / b}`, 180, 210); G.say(k, seg(u, 0.88, 1), `= ${root(a / b)}`, 180, 244, { size: 20, c: P.coralD }); return;
+        }
+        const { num, den } = v, R = Math.sqrt(den), T = num / R, s = Math.min(310 / T, 108 / R), h = R * s, z = R * s, tot = T * s, x0 = 180 - tot / 2, y0 = 52, c = num / den, t = seg(u, 0.18, 0.64) * c;
+        k.text(`A strip of area ${num}, ${"√" + den} tall. How long is it?`, 180, 20, { size: 14.5, c: P.plum }); k.rect(x0, y0, tot, h, { f: P.white, s: P.ink, w: 2, dash: [5, 4] });
+        for (let i = 0; i < Math.ceil(c - 1e-9); i++) { const f = clamp(t - i), full = Math.min(1, c - i); if (f <= 0) continue; const e = ease(clamp(f / full)); k.alpha(e, () => { const x = x0 + i * z, y = y0 - (1 - e) * 18; if (full < 1) k.rect(x, y, z, h, { s: P.line, w: 1.4, dash: [4, 4] }); k.rect(x, y, z * full, h, { f: i % 2 ? P.goldL : P.mintL, s: P.ink, w: 2 }); if (full >= 1 && z > 34) k.text(`area ${den}`, x + z / 2, y + h / 2, { size: z > 60 ? 13 : 11, halo: false }); }); if (e >= 1 && z * full > 24) k.text(full >= 1 ? `√${den}` : "", x0 + i * z + z / 2, y0 + h + 13, { size: 12.5, c: P.goldD }); }
+        k.text(`√${den}`, x0 - 8, y0 + h / 2, { size: 14, c: P.skyD, a: "right" });
+        const f = G.fr(num, den); G.say(k, seg(u, 0.66, 0.74), c >= 1 ? `each square has area √${den} × √${den} = ${den}` : `the full square has area ${den}; we take ${num} of it`, 180, 204, { size: 13.5 }); G.say(k, seg(u, 0.76, 0.84), `squares needed: ${num} ÷ ${den} = ${f}`, 180, 230, { c: P.goldD });
+        G.say(k, seg(u, 0.88, 1), `${num}/√${den} = ${f === "1" ? "" : f.includes("/") ? `(${f}) × ` : f}√${den} ≈ ${n(T, 2)}`, 180, 266, { size: 17, c: P.coralD });
+      },
+    },
+    "5-3": {
+      h: 316, dur: 7.5,
+      cap: ["Squares with areas x and y. Cut and turn: the roots disappear and only x − y is left.",
+        "x, y പരപ്പളവുള്ള സമചതുരങ്ങൾ. മുറിച്ച് തിരിച്ചു വച്ചാൽ മൂലങ്ങൾ മറയും, x − y മാത്രം ബാക്കി."],
+      ex: { x: 7, y: 3 }, c: [{ x: 6, y: 2 }, { x: 3, y: 1, m: 2 }],
+      clock: (u, v) => (v.m ? "four rooms" : u < 0.34 ? "take the corner" : u < 0.68 ? "turn the strip" : "rectangle"),
+      read(u, v) { const { x, y } = fix(v); if (v.m) return [["Rooms", `${x}, ${root(x * y)}, ${root(x * y)}, ${y}`], ["Sum", u > 0.88 ? `${x + y} + 2√${x * y}` : "?"]]; return [["Big square", x], ["Corner", y], ["Left", u > 0.7 ? x - y : "?"]]; },
+      draw(k, u, v) {
+        k.bg(v.m ? "#EAF4FB" : "#FFF7E6", P.paper); const { x, y } = fix(v), rx = root(x), ry = root(y);
+        if (v.m) { const r = root(x * y), two = r.includes("√") ? (r.startsWith("√") ? `2${r}` : `${2 * parseInt(r, 10)}√${r.split("√")[1]}`) : `${2 * Number(r)}`; return G.rooms(k, u, { x: Math.sqrt(x), y: Math.sqrt(y), p: Math.sqrt(x), q: Math.sqrt(y), lab: [`√${x}`, y === 1 ? "1" : `√${y}`, `√${x}`, y === 1 ? "1" : `√${y}`], area: [`${x}`, r, r, `${y}`], title: `(√${x} + ${y === 1 ? "1" : `√${y}`})²`, sum: r.includes("√") ? `${x + y} + ${two}` : `${x + y + 2 * Number(r)}`, end: `${x} + ${y} + 2 × ${r} = ${r.includes("√") ? `${x + y} + ${two}` : x + y + 2 * Number(r)}` }); }
+        const X = Number.isInteger(Math.sqrt(x)) ? rx : `√${x}`, Y = Number.isInteger(Math.sqrt(y)) ? ry : `√${y}`; G.diffsq(k, u, { x: Math.sqrt(x), y: Math.sqrt(y), X, Y, X2: `${x}`, Y2: `${y}`, title: `(${X} + ${Y})(${X} − ${Y})`, sum: `= ${x - y}, no roots left`, quiet: 1 });
+      },
+    },
+    "5-4": {
+      h: 322, dur: 8,
+      cap: ["The surveyor measures only the three sides. Heron's rule turns them into the area.",
+        "മൂന്ന് വശങ്ങൾ മാത്രം അളന്നാൽ മതി. ഹെറോണിന്റെ സൂത്രവാക്യം പരപ്പളവ് തരും."],
+      ex: { a: 6, b: 6, c: 6 }, c: [{ a: 4, b: 4, c: 4 }, { a: 3, b: 4, c: 5 }],
+      clock: (u, v) => (u < 0.34 ? "build the plot" : u < 0.62 ? "walk round it" : "work out the area"),
+      read(u, v) { const q = plotOf(v); if (!q.ok) return [["Sides", `${q.a}, ${q.b}, ${q.c}`], ["Triangle?", u > 0.3 ? "will not close" : "?"]]; return [["Walked", `${n((q.a + q.b + q.c) * seg(u, 0.36, 0.6), 1)}`], ["Half of it, s", u > 0.62 ? n(q.s) : "?"], ["Area", u > 0.86 ? n(q.A, 2) : "?"]]; },
+      draw(k, u, v) {
+        const q = plotOf(v), { a, b, c } = q; k.bg("#D9EFD0", P.paper);
+        const cx = q.ok ? (b * b + c * c - a * a) / (2 * c) : 0, ht = q.ok ? (2 * q.A) / c : 0, L = Math.min(0, cx), R = Math.max(c, cx), s = q.ok ? Math.min(260 / (R - L), 138 / ht) : Math.min(250 / c, 60 / Math.max(a, b) * 1.6, 200 / (a + b)), y0 = 190, x0 = 180 - ((L + R) * s) / 2, A = [x0, y0], B = [x0 + c * s, y0], C = [x0 + cx * s, y0 - ht * s];
+        k.line(A[0], A[1], B[0], B[1], P.wood, 5); k.text(`c = ${c}`, (A[0] + B[0]) / 2, y0 + 17, { size: 13.5 });
+        const t = ease(seg(u, 0.05, 0.32));
+        if (!q.ok) {
+          const long = c >= a + b, e1 = long ? 0.6 * (1 - t) + 0.02 : 0, aa = lerp(rad(70), long ? 0.02 : rad(5), t); k.line(A[0], A[1], A[0] + Math.cos(aa) * b * s, A[1] - Math.sin(aa) * b * s, P.sky, 5); k.line(B[0], B[1], B[0] - Math.cos(aa) * a * s, B[1] - Math.sin(aa) * a * s, P.coral, 5); k.text(`b = ${b}`, A[0] + 20, y0 - 60, { size: 13.5, c: P.skyD }); k.text(`a = ${a}`, B[0] - 20, y0 - 60, { size: 13.5, c: P.coralD });
+          G.say(k, seg(u, 0.36, 0.5), "the two rods never meet", 180, 236, { size: 16, c: P.coralD }); const big = Math.max(a, b, c), rest = a + b + c - big; G.say(k, seg(u, 0.55, 0.7), `${rest} is not more than ${big}`, 180, 264); G.say(k, seg(u, 0.75, 0.9), "two sides must add up to more than the third", 180, 292, { size: 13 }); return;
+        }
+        /* two ropes swing up from the ends until they meet */
+        const a1 = Math.atan2(ht, cx), a2 = Math.atan2(ht, c - cx), s1 = lerp(0.05, a1, t), s2 = lerp(0.05, a2, t); if (t >= 1) k.poly([A, B, C], { f: "#B8E0A8", close: true });
+        const fill = seg(u, 0.84, 0.98); if (fill > 0) { k.c.save(); k.c.beginPath(); k.c.moveTo(...A); k.c.lineTo(...B); k.c.lineTo(...C); k.c.closePath(); k.c.clip(); k.rect(0, y0 - ht * s * fill, 360, ht * s * fill, { f: P.gold }); for (let x = x0 + Math.floor(L) * s; x < x0 + R * s + s; x += s) k.line(x, 40, x, y0, "rgba(47,32,61,0.35)", 1); for (let y = y0; y > y0 - ht * s - s; y -= s) k.line(20, y, 340, y, "rgba(47,32,61,0.35)", 1); k.c.restore(); }
+        k.line(A[0], A[1], A[0] + Math.cos(s1) * b * s, A[1] - Math.sin(s1) * b * s, P.sky, 5); k.line(B[0], B[1], B[0] - Math.cos(s2) * a * s, B[1] - Math.sin(s2) * a * s, P.coral, 5); k.line(A[0], A[1], B[0], B[1], P.wood, 5);
+        if (t >= 1) { G.side(k, A, C, `b = ${b}`, -22, { c: P.skyD, size: 13.5 }); G.side(k, C, B, `a = ${a}`, -22, { c: P.coralD, size: 13.5 }); [A, B, C].forEach(p => { k.line(p[0], p[1], p[0], p[1] - 9, P.ink, 3); k.circ(p[0], p[1], 3, { f: P.ink }); }); }
+        const w = seg(u, 0.36, 0.6); if (w > 0 && w < 1) { let d = w * (a + b + c); const path = [[A, B, c], [B, C, a], [C, A, b]]; for (const [p, r, len] of path) { if (d <= len) { const Q = mid(p, r, d / len); k.person(Q[0], Q[1] + 3, { sc: 0.72, col: P.plum, step: Math.sin(d * 7) * 5 }); break; } d -= len; } }
+        G.say(k, seg(u, 0.6, 0.68), `s = (${a} + ${b} + ${c}) ÷ 2 = ${n(q.s)}`, 180, 234, { c: P.plum }); G.say(k, seg(u, 0.7, 0.8), `${n(q.s)} × ${n(q.s - a)} × ${n(q.s - b)} × ${n(q.s - c)} = ${n(q.R, 4)}`, 180, 258);
+        const eq = a === b && b === c, rt = Math.abs(q.A - Math.round(q.A)) < 1e-9; G.say(k, seg(u, 0.84, 0.94), `area = √${n(q.R, 4)} ${rt ? "=" : "≈"} ${n(q.A, 2)}`, 180, 284, { size: 17, c: P.coralD }); if (eq) G.say(k, seg(u, 0.92, 1), `all sides equal: √3/4 × ${a}² = ${n(a * a / 4) === "1" ? "" : n((a * a) / 4)}√3`, 180, 308, { size: 13.5, c: P.goldD });
+      },
+    },
+  });
+  const fix = v => ({ x: Math.max(v.x, v.y), y: v.x === v.y ? Math.max(1, v.y - 1) : Math.min(v.x, v.y) });
+
+  /* ---- Visual Lab ---- */
+  const { pick, randInt } = window.MS, abc = [{ id: "a", label: "Side a", min: 3, max: 15, step: 1 }, { id: "b", label: "Side b", min: 3, max: 15, step: 1 }, { id: "c", label: "Side c", min: 3, max: 15, step: 1 }];
+  window.MS.registerLabs({
+    5: window.MS.sceneLab({
+      missions: window.MS.labs[5].missions,
+      tabs: [{ label: "Survey the land", scene: "5-4", vals: { a: 6, b: 7, c: 8 }, controls: abc }, { label: "Cut a square", scene: "5-1", vals: { n: 72 }, controls: [{ id: "n", label: "Area of the square", min: 2, max: 120, step: 1 }] }, { label: "Root × root", scene: "5-3", vals: { x: 7, y: 3 }, controls: [{ id: "x", label: "x", min: 2, max: 12, step: 1 }, { id: "y", label: "y", min: 1, max: 11, step: 1 }] }],
+      check(v, tab, mark) { if (tab) return; const q = plotOf(v), z = [q.a, q.b, q.c].sort((p, r) => p - r); if (!q.ok) return; if (q.a === q.b && q.b === q.c) mark(1); if (z[0] ** 2 + z[1] ** 2 === z[2] ** 2) mark(2); if (z[0] !== z[1] && z[1] !== z[2] && q.A > 35) mark(3); },
+    }),
+  });
+
+  /* ---- Six stages ---- */
+  const T = window.MS.sceneTask, plot = window.INTERACTIVE_PLAY[5];
+  window.MS.registerPlay(5, [
+    () => Object.assign(plot(1), { motion: { scene: "5-1", vals: { n: 72 } } }),
+    () => {
+      const [p, q] = pick([[2, 8], [3, 12], [2, 18], [3, 27], [5, 20], [8, 18], [2, 32], [12, 27]]), N = Math.sqrt(p * q); return T({
+        subtopic: "Multiply/Div", scene: "5-1", start: { mul: [p, q === 12 ? 27 : 12] }, choices: [q, q + 1, q === 8 ? 10 : 8].sort((a, b) => a - b).map(z => ({ label: `√${z}`, ok: z === q, vals: { mul: [p, z] }, why: `√${p} × √${z} = √${p * z} = ${root(p * z)}, not a whole number like ${N}.` })),
+        prompt: `A rectangle is √${p} on one side. Choose the other side so that the area is exactly <strong>${N}</strong>.`, ml: `ഒരു വശം √${p}. പരപ്പളവ് കൃത്യം ${N} ആകാൻ മറ്റേ വശം ഏത്?`, hint: `√${p} × √? = √(${p} × ?) and ${N} = √${N * N}.`, hintMl: `√${p} × √? = √(${p} × ?). ${N} = √${N * N}.`,
+        why: `${N * N} ÷ ${p} = ${q}, so the side is <strong>√${q}</strong>.`, whyMl: `${N * N} ÷ ${p} = ${q}. വശം √${q}.`, ok: () => `√${p} × √${q} = √${p * q} = ${N}.`,
+      });
+    },
+    () => {
+      const den = pick([2, 3, 5, 6]), c = pick([1, 2, 3, 4].filter(z => z * den <= 12)), num = c * den; return T({
+        subtopic: "Rationalise", scene: "5-2", start: { num: num === 1 ? 2 : 1, den }, sol: { num }, goal: v => v.num === num, controls: [{ id: "num", label: "Area of the strip", min: 1, max: 12, step: 1 }],
+        prompt: `The strip is √${den} tall. Set its area so that its length is exactly <strong>${c === 1 ? "" : c}√${den}</strong>.`, ml: `സ്ട്രിപ്പിന്റെ ഉയരം √${den}. നീളം കൃത്യം ${c === 1 ? "" : c}√${den} ആകാൻ പരപ്പളവ് എത്ര വേണം?`, hint: `One full square has area √${den} × √${den} = ${den}.`, hintMl: `ഒരു മുഴുവൻ സമചതുരത്തിന്റെ പരപ്പളവ് ${den}.`,
+        why: `${c} square${c > 1 ? "s" : ""} of area ${den} make <strong>${num}</strong>: ${num}/√${den} = ${c === 1 ? "" : c}√${den}.`, whyMl: `${den} പരപ്പളവുള്ള ${c} സമചതുരം = ${num}. ${num}/√${den} = ${c === 1 ? "" : c}√${den}.`, ok: () => `${num}/√${den} = ${c === 1 ? "" : c}√${den}.`, bad: v => `${v.num}/√${den} = ${n(v.num / Math.sqrt(den), 2)}. You need ${c === 1 ? "" : c}√${den} = ${n(c * Math.sqrt(den), 2)}.`,
+      });
+    },
+    () => {
+      const x = randInt(5, 12), d = randInt(1, x - 1), y = x - d; return T({
+        subtopic: "Conjugates", scene: "5-3", start: { x, y: y === 1 ? 2 : 1 }, sol: { y }, goal: v => v.y === y, controls: [{ id: "y", label: "Area of the corner y", min: 1, max: x - 1, step: 1 }],
+        prompt: `Choose y so that <strong>(√${x} + √y)(√${x} − √y) = ${d}</strong>.`, ml: `(√${x} + √y)(√${x} − √y) = ${d} ആകാൻ y എത്ര?`, hint: `The big square has area ${x}. How much must the corner take away?`, hintMl: `വലിയ സമചതുരം ${x}. മൂല എത്ര എടുക്കണം?`,
+        why: `${x} − y = ${d}, so y = <strong>${y}</strong>. The middle parts √${x}√y cancel.`, whyMl: `${x} − y = ${d}, y = ${y}.`, ok: () => `${x} − ${y} = ${d}.`, bad: v => `${x} − ${v.y} = ${x - v.y}. You need ${d}.`,
+      });
+    },
+    () => {
+      const a = pick([4, 6, 8, 10, 12, 14]), q = (a * a) / 4; return T({
+        subtopic: "Equilateral", scene: "5-4", start: { eq: 1, a: 3 }, sol: { a }, goal: v => v.a === a, controls: [{ id: "a", label: "Every side", min: 3, max: 15, step: 1 }],
+        prompt: `Peg out an equilateral plot whose area is <strong>${q}√3</strong>. How long is each side?`, ml: `പരപ്പളവ് ${q}√3 ഉള്ള സമഭുജ സ്ഥലം അളക്കൂ. ഓരോ വശവും എത്ര?`, hint: `Area = √3/4 × side². So side² = 4 × ${q}.`, hintMl: `പരപ്പളവ് = √3/4 × വശം². വശം² = 4 × ${q}.`,
+        why: `side² = ${4 * q}, so the side is <strong>${a}</strong>.`, whyMl: `വശം² = ${4 * q}, വശം = ${a}.`, ok: () => `√3/4 × ${a}² = ${q}√3 ≈ ${n(q * Math.sqrt(3), 2)}.`, bad: v => `Side ${v.a} gives ${n((v.a * v.a) / 4)}√3. You need ${q}√3.`,
+      });
+    },
+    () => {
+      const [a, b, c, A] = pick([[6, 8, 10, 24], [5, 12, 13, 30], [9, 12, 15, 54], [13, 14, 15, 84], [5, 5, 6, 12], [5, 5, 8, 12], [10, 13, 13, 60]]); return T({
+        subtopic: "Heron Boss", scene: "5-4", start: { a, b, c: c === 15 ? 5 : Math.max(3, c - 3) }, sol: { c }, goal: v => Math.abs(plotOf(v).A - A) < 1e-6, controls: [{ id: "c", label: "Side c", min: 3, max: 15, step: 1 }],
+        prompt: `Two sides of a plot are ${a} and ${b}. Set the third side so that the area is exactly <strong>${A}</strong>.`, ml: `സ്ഥലത്തിന്റെ രണ്ട് വശങ്ങൾ ${a}, ${b}. പരപ്പളവ് കൃത്യം ${A} ആകാൻ മൂന്നാം വശം എത്ര?`, hint: "Try a side, then read s and the four factors. Whole-number areas are rare.", hintMl: "ഒരു വശം വച്ച് s-ഉം നാല് ഘടകങ്ങളും നോക്കൂ.",
+        why: `With c = ${c}: s = ${n((a + b + c) / 2)} and √(${[(a + b + c) / 2, (b + c - a) / 2, (a + c - b) / 2, (a + b - c) / 2].map(z => n(z)).join(" × ")}) = <strong>${A}</strong>.`, whyMl: `c = ${c}: പരപ്പളവ് ${A}.`, ok: v => `Area ${A} with c = ${v.c}.`, bad: v => { const q = plotOf(v); return q.ok ? `c = ${v.c} gives area ${n(q.A, 2)}. You need ${A}.` : `${a}, ${b} and ${v.c} do not even close into a triangle.`; },
+      });
+    },
+  ]);
+})();
+
+
+/* ===== scenes_ch6.js ===== */
+/* Chapter 6, Similar Triangles: an enlarging picture, rods and hinges, a point on a semicircle, the sun's shadows. */
+(() => {
+  "use strict";
+  const { P, clamp, lerp, ease, seg, rad } = window.MS.motion, G = window.MS.geo, { n, mid } = G;
+  /* triangle on a base: angles at the left and right corners in degrees. Returns A (left), B (right), C (top) */
+  const tri = (x, y, base, a, b) => { const h = base / (1 / Math.tan(rad(a)) + 1 / Math.tan(rad(b))); return [[x, y], [x + base, y], [x + h / Math.tan(rad(a)), y - h]]; };
+  /* triangle from three sides: base c, left b, right a */
+  const sss = (x, y, a, b, c, s) => { const cx = (b * b + c * c - a * a) / (2 * c), h = Math.sqrt(Math.max(0, b * b - cx * cx)); return [[x, y], [x + c * s, y], [x + cx * s, y - h * s]]; };
+  const SIM = [
+    { kind: "aaa" }, { kind: "sss", s: [3, 4, 5], b: [6, 8, 10] }, { kind: "sas", s: [4, 5], b: [8, 10], g: 50 }, { kind: "trap" },
+  ];
+  const sim = v => (v.kind ? v : SIM[v.i || 0]);
+  const like = q => { const r = q.s.map((z, i) => q.b[i] / z); return r.every(z => Math.abs(z - r[0]) < 1e-9); };
+
+  window.MS.registerScenes({
+    "6-1": {
+      h: 304, dur: 6.5,
+      cap: ["The picture grows. Every side grows by the same factor, but each corner keeps its angle.",
+        "ചിത്രം വലുതാകുന്നു. എല്ലാ വശവും ഒരേ മടങ്ങ് വളരുന്നു, പക്ഷേ കോണുകൾ മാറുന്നില്ല."],
+      ex: { k: 1.5, sd: [8, 10, 6], a: 6 }, c: [{ k: 2, a: 5, an: [40, 60, 80] }, { k: 3, a: 5 }],
+      clock: (u, v) => `× ${n(lerp(1, v.k, ease(seg(u, 0.12, 0.62))), 2)}`,
+      read(u, v) { const f = lerp(1, v.k, ease(seg(u, 0.12, 0.62))); return [["AB", `${n(v.a)} cm`], ["PQ now", `${n(v.a * f, 1)} cm`], ["Area", `${n(f * f, 2)} ×`]]; },
+      draw(k, u, v) {
+        k.bg("#F1EDFB", P.paper); const f = lerp(1, v.k, ease(seg(u, 0.12, 0.62))), an = v.an || [50, 60, 70], sd = v.sd, bs = 58, y = 226;
+        const S = sd ? sss(14, y, sd[0], sd[1], sd[2], bs / sd[2]) : tri(14, y, bs, an[0], an[1]), T = sd ? sss(104, y, sd[0], sd[1], sd[2], (bs / sd[2]) * f) : tri(104, y, bs * f, an[0], an[1]);
+        /* rays from the lamp through the corners */
+        const nm = ["A", "B", "C"], nm2 = ["P", "Q", "R"], put = (t, names, f2, big) => { k.poly(t, { f: f2, s: P.ink, w: 2.2, close: true }); const r = 13; G.angle(k, t[0], t[1], t[2], r, P.coralD, "", { f: P.coralL }); G.angle(k, t[1], t[0], t[2], r, P.skyD, "", { f: P.skyL }); G.angle(k, t[2], t[0], t[1], r, P.mintD, "", { f: P.mintL }); names.forEach((q, i) => k.text(q, t[i][0] + [-7, 7, 0][i], t[i][1] + [12, 12, -11][i], { size: 13 })); };
+        if (Number.isInteger(v.k) && u > 0.7) { put(T, nm2, P.goldL); const m = v.k, c = seg(u, 0.7, 0.9) * m * m; let i = 0; for (let r = 0; r < m; r++) for (let q = 0; q < 2 * (m - r) - 1; q++) { if (i++ > c) break; const pt = (a, b) => [T[0][0] + ((T[1][0] - T[0][0]) * a + (T[2][0] - T[0][0]) * b) / m, T[0][1] + ((T[1][1] - T[0][1]) * a + (T[2][1] - T[0][1]) * b) / m], z = Math.floor(q / 2); k.poly(q % 2 ? [pt(z + 1, r), pt(z + 1, r + 1), pt(z, r + 1)] : [pt(z, r), pt(z + 1, r), pt(z, r + 1)], { f: q % 2 ? "rgba(255,255,255,0.75)" : "rgba(255,201,60,0.75)", s: P.ink, w: 1.3, close: true }); } } else put(T, nm2, P.goldL);
+        put(S, nm, P.skyL);
+        if (sd) { [[0, 1, sd[2]], [0, 2, sd[1]], [1, 2, sd[0]]].forEach(([i, j, q]) => { const o = i === 0 && j === 1 ? 26 : i === 0 ? -13 : 13; G.side(k, S[i], S[j], n(q), o, { size: 12 }); G.side(k, T[i], T[j], n(q * f, 1), o, { size: 14, c: P.coralD }); }); }
+        else { k.text(`${n(v.a)}`, S[0][0] + bs / 2, y + 26, { size: 13.5 }); k.text(`${n(v.a * f, 1)}`, T[0][0] + (bs * f) / 2, y + 26, { size: 15, c: P.coralD }); }
+        if (v.an) { k.text("40° 60° 80° in both", 180, 20, { size: 14, c: P.plum }); } else if (!sd) k.text(`angles ${an[0]}°, ${an[1]}°, ${an[2]}° stay the same`, 180, 18, { size: 13.5, c: P.plum });
+        G.say(k, seg(u, 0.64, 0.74), sd ? `9 ÷ 6 = 1.5: every side × 1.5` : `PQ = ${n(v.k)} × ${n(v.a)} = ${n(v.a * v.k)}`, 180, 272, { c: P.coralD, size: 15 }); G.say(k, seg(u, 0.86, 1), sd ? "QR = 12 and PR = 15" : Number.isInteger(v.k) ? `${v.k * v.k} small triangles fill the big one` : `area grows ${n(v.k)} × ${n(v.k)} = ${n(v.k * v.k)} times`, 180, 294, { c: P.goldD });
+      },
+    },
+    "6-2": {
+      h: 312, dur: 7,
+      cap: ["Lay the small triangle on the big one and enlarge it. If it fits exactly, the two are similar.",
+        "ചെറിയ ത്രികോണം വലുതിന്മേൽ വച്ച് വലുതാക്കൂ. കൃത്യം ചേർന്നാൽ രണ്ടും സദൃശം."],
+      ex: { kind: "sss", s: [4, 6, 8], b: [6, 9, 12] }, c: [{ kind: "sss", s: [3, 5, 6], b: [9, 15, 18] }, { kind: "sas", s: [4, 5], b: [8, 10], g: 60, nm: ["A", "B", "C", "P", "Q", "R"] }],
+      clock: (u, v) => (sim(v).kind === "trap" ? "swing the rod" : u < 0.45 ? "compare" : u < 0.82 ? "enlarge" : "result"),
+      read(u, v) {
+        const q = sim(v); if (q.kind === "aaa") return [["Angles copied", u > 0.42 ? 2 : u > 0.2 ? 1 : 0], ["Third angle", u > 0.5 ? "same" : "?"], ["Similar?", u > 0.84 ? "yes" : "?"]];
+        if (q.kind === "trap") return [["Two sides", "same"], ["Side angle", "same"], ["Triangles", u > 0.8 ? "two different ones" : "?"]];
+        const r = q.s.map((z, i) => q.b[i] / z); return [["Ratios", u > 0.42 ? r.map(z => n(z)).join(", ") : "?"], ["Similar?", u > 0.84 ? (like(q) ? "yes" : "no") : "?"]];
+      },
+      draw(k, u, v) {
+        const q = sim(v); k.bg("#EEF7F0", P.paper); const y = 222;
+        if (q.kind === "aaa") {
+          const S = tri(18, y, 92, 48, 66), T = tri(150, y, 186, 48, 66); k.poly(T, { f: P.goldL, s: P.ink, w: 2.2, close: true }); k.poly(S, { f: P.skyL, s: P.ink, w: 2.2, close: true });
+          const c = [[S[0], T[0], P.coral, 0, 48], [S[1], T[1], P.sky, 180 - 66, 180], [S[2], T[2], P.mint, 0, 0]];
+          c.slice(0, 2).forEach(([a, b, col, a1, a2], i) => { const t = ease(seg(u, 0.06 + i * 0.2, 0.22 + i * 0.2)); k.wedge(a[0], a[1], 26, a1, a2, { f: col, s: P.ink, w: 1.4 }); if (t > 0) k.wedge(lerp(a[0], b[0], t), lerp(a[1], b[1], t) - Math.sin(Math.PI * t) * 46, 26, a1, a2, { f: col, s: P.ink, w: 1.4 }); });
+          if (u > 0.44) { G.angle(k, S[2], S[0], S[1], 22, P.mintD, "", { f: P.mint }); G.angle(k, T[2], T[0], T[1], 22, P.mintD, "", { f: P.mint }); G.say(k, seg(u, 0.44, 0.52), "third angle: 180° − the other two", 180, 254, { c: P.mintD }); }
+          const e = ease(seg(u, 0.56, 0.8)); if (e > 0) { const M = tri(lerp(18, 150, e), y, lerp(92, 186, e), 48, 66); k.poly(M, { f: "rgba(198,231,246,0.7)", s: P.skyD, w: 3, close: true }); } G.say(k, seg(u, 0.84, 0.94), "it fits: AAA makes them similar", 180, 284, { size: 16, c: P.coralD }); return;
+        }
+        if (q.kind === "trap") {
+          const A = [36, y], th = 34, AB = 190, B = [A[0] + AB * Math.cos(rad(th)), y - AB * Math.sin(rad(th))], r = 128, dx = Math.sqrt(r * r - (y - B[1]) ** 2), C1 = [B[0] - dx, y], C2 = [B[0] + dx, y];
+          k.text("same angle A, same AB, same rod BC", 180, 20, { size: 14, c: P.plum }); k.line(A[0], A[1], 350, y, P.ink, 2.4); G.angle(k, A, [300, y], B, 30, P.coralD, "", { f: P.coralL }); k.line(A[0], A[1], B[0], B[1], P.sky, 5);
+          const f1 = seg(u, 0.4, 0.5), f2 = seg(u, 0.72, 0.82); if (f1 > 0) k.alpha(0.6 * f1, () => k.poly([A, B, C1], { f: P.gold, close: true })); if (f2 > 0) k.alpha(0.45 * f2, () => k.poly([A, B, C2], { f: P.mint, close: true }));
+          const a0 = Math.atan2(y - B[1], -dx), a1 = Math.atan2(y - B[1], dx), t = u < 0.4 ? lerp(a0 + 0.5, a0, ease(seg(u, 0.05, 0.38))) : lerp(a0, a1, ease(seg(u, 0.52, 0.7))); k.c.beginPath(); k.c.arc(B[0], B[1], r, a1 - 0.2, a0 + 0.3); k.style({ s: P.mute, w: 1.6, dash: [5, 5] }); k.line(B[0], B[1], B[0] + Math.cos(t) * r, B[1] + Math.sin(t) * r, P.coral, 5); k.circ(B[0], B[1], 6, { f: P.gold, s: P.ink, w: 1.8 });
+          G.pt(k, A, "A", -12, 6); k.text("B", B[0], B[1] - 16, { size: 14 }); if (f1 > 0) G.pt(k, C1, "C", 0, 16, P.goldD); if (f2 > 0) G.pt(k, C2, "C′", 0, 16, P.mintD);
+          G.say(k, seg(u, 0.42, 0.5), "the rod touches the base here …", 180, 256); G.say(k, seg(u, 0.72, 0.8), "… and here: a different triangle!", 180, 278, { c: P.mintD }); G.say(k, seg(u, 0.86, 1), "the angle must be between the two sides", 180, 300, { c: P.coralD }); return;
+        }
+        const s3 = q.kind === "sss", ok = like(q), K = q.b[0] / q.s[0], third = (a, b) => Math.sqrt(a * a + b * b - 2 * a * b * Math.cos(rad(q.g))), S = s3 ? [q.s[0], q.s[1], q.s[2]] : [third(q.s[0], q.s[1]), q.s[0], q.s[1]], B = s3 ? [q.b[0], q.b[1], q.b[2]] : [third(q.b[0], q.b[1]), q.b[0], q.b[1]];
+        const z = Math.min(178 / B[2], 168 / Math.max(S[2] * 1.9, 0.1), 130 / Math.max(B[0], B[1])), yb = 176, X1 = 26, X2 = Math.max(158, X1 + S[2] * z + 34), z2 = Math.min(z, (342 - X2) / B[2]), T1 = sss(X1, yb, S[0], S[1], S[2], z2), T2 = sss(X2, yb, B[0], B[1], B[2], z2);
+        k.poly(T2, { f: P.goldL, s: P.ink, w: 2.2, close: true }); k.poly(T1, { f: P.skyL, s: P.ink, w: 2.2, close: true });
+        const lab = (T, v3, sc) => { [[0, 1, v3[2], 14], [0, 2, v3[1], -14], [1, 2, v3[0], 14]].forEach(([i, j, t, o]) => { if (t !== null) G.side(k, T[i], T[j], n(t), i === 0 && j === 1 ? 14 : o, { size: 13 }); }); };
+        lab(T1, s3 ? S : [null, q.s[0], q.s[1]]); lab(T2, s3 ? B : [null, q.b[0], q.b[1]]); if (!s3) { G.angle(k, T1[0], T1[1], T1[2], 18, P.coralD, `${q.g}°`, { f: P.coralL, gap: 14 }); G.angle(k, T2[0], T2[1], T2[2], 24, P.coralD, `${q.g}°`, { f: P.coralL, gap: 16 }); }
+        (s3 ? [0, 1, 2] : [0, 1]).forEach(i => G.say(k, seg(u, 0.06 + i * 0.12, 0.14 + i * 0.12), `${n(q.b[i])} ÷ ${n(q.s[i])} = ${n(q.b[i] / q.s[i])}`, s3 ? 66 + i * 114 : 100 + i * 160, 216, { c: Math.abs(q.b[i] / q.s[i] - K) < 1e-9 ? P.skyD : P.coralD }));
+        const e = ease(seg(u, 0.48, 0.78)), kk = lerp(1, ok ? K : K, e); if (e > 0) { const M = sss(lerp(X1, X2, e), yb, S[0] * kk, S[1] * kk, S[2] * kk, z2); k.poly(M, { f: "rgba(198,231,246,0.6)", s: P.skyD, w: 3, close: true }); }
+        G.say(k, seg(u, 0.44, 0.54), ok ? `one factor for all: × ${n(K)}` : "the ratios are not all equal", 180, 246); G.say(k, seg(u, 0.84, 0.94), ok ? `it fits exactly: similar by ${s3 ? "SSS" : "SAS"}` : "it does not fit: not similar", 180, 276, { size: 16, c: ok ? P.mintD : P.coralD });
+      },
+    },
+    "6-3": {
+      h: 326, dur: 7,
+      cap: ["The corner on the semicircle is always 90°. Its height h makes a square equal to the p by q rectangle.",
+        "അർധവൃത്തത്തിലെ കോൺ എപ്പോഴും 90°. ഉയരം h കൊണ്ടുള്ള സമചതുരവും p × q ചതുരവും തുല്യ പരപ്പളവ്."],
+      ex: { p: 3, q: 12 }, c: [{ p: 2, q: 8 }, { p: 4, q: 9 }],
+      clock: u => (u < 0.5 ? "move along the arc" : u < 0.7 ? "measure h" : "compare areas"),
+      read(u, v) { return [["p, q", `${v.p}, ${v.q}`], ["p × q", v.p * v.q], ["h", u > 0.7 ? `√${v.p * v.q} ${Number.isInteger(Math.sqrt(v.p * v.q)) ? "=" : "≈"} ${n(Math.sqrt(v.p * v.q))}` : "?"]]; },
+      draw(k, u, v) {
+        k.bg("#EAF4FB", P.paper); const { p, q } = v, D = p + q, R = 140, C = [180, 178], a1 = Math.acos((D / 2 - p) / (D / 2)), t = ease(seg(u, 0.05, 0.46)), a = lerp(Math.PI - 0.35, a1, t) === 0 ? a1 : lerp(2.8, a1, t) * 1, s = (2 * R) / D;
+        const th = Math.PI - 0, A = [C[0] - R, C[1]], B = [C[0] + R, C[1]], aa = lerp(2.75, a1, t), T = [C[0] - Math.cos(aa) * R, C[1] - Math.sin(aa) * R], F = [T[0], C[1]];
+        k.c.beginPath(); k.c.arc(C[0], C[1], R, Math.PI, 0); k.c.closePath(); k.style({ f: P.white, s: P.ink, w: 2 });
+        k.poly([A, T, B], { f: P.goldL, s: P.ink, w: 2.2, close: true }); G.square(k, T, A, B, 11, P.coralD); k.line(T[0], T[1], F[0], F[1], P.coral, 4); G.square(k, F, T, B, 8); k.circ(T[0], T[1], 6, { f: P.gold, s: P.ink, w: 1.8 });
+        k.text("90°", T[0], T[1] - 16, { size: 13, c: P.coralD }); k.line(A[0], C[1], F[0], C[1], P.sky, 5); k.line(F[0], C[1], B[0], C[1], P.mint, 5);
+        const pn = (F[0] - A[0]) / s, rd = t >= 1; k.text(rd ? `p = ${p}` : n(pn, 1), (A[0] + F[0]) / 2, C[1] + 16, { size: 13.5, c: P.skyD }); k.text(rd ? `q = ${q}` : n(D - pn, 1), (B[0] + F[0]) / 2, C[1] + 16, { size: 13.5, c: P.mintD }); if (rd) k.text("h", F[0] + 13, (T[1] + C[1]) / 2, { size: 15, c: P.coralD });
+        const e = seg(u, 0.54, 0.7); if (e > 0) { const h = Math.sqrt(p * q), z = Math.min(56 / h, 150 / Math.max(q, p), 62 / Math.min(p, q)), w = Math.max(p, q) * z, hh = Math.min(p, q) * z, y = 214; k.alpha(e, () => { k.rect(26, y + 28 - hh / 2, w, hh, { f: P.mintL, s: P.ink, w: 1.8 }); k.text(`${p} × ${q} = ${p * q}`, 26 + w / 2, hh > 16 ? y + 28 : y + 28 - hh / 2 - 10, { size: 13 }); }); const f = seg(u, 0.72, 0.86); if (f > 0) { const x = 250; k.text("=", 216, y + 28, { size: 20 }); k.alpha(f, () => { k.rect(x, y + 28 - (h * z) / 2, h * z, h * z, { f: P.coralL, s: P.ink, w: 1.8 }); k.text("h²", x + (h * z) / 2, y + 28, { size: 13.5, halo: false }); }); } }
+        G.say(k, seg(u, 0.86, 1), `h = √${p * q} ${Number.isInteger(Math.sqrt(p * q)) ? "=" : "≈"} ${n(Math.sqrt(p * q))}`, 180, 304, { size: 17, c: P.coralD });
+      },
+    },
+    "6-4": {
+      h: 320, dur: 7,
+      cap: ["The same sun makes both shadows, so the stick's triangle and the tree's triangle have the same shape.",
+        "ഒരേ സൂര്യനാണ് രണ്ട് നിഴലും ഉണ്ടാക്കുന്നത്. അതുകൊണ്ട് വടിയുടെയും മരത്തിന്റെയും ത്രികോണങ്ങൾ ഒരേ ആകൃതി."],
+      ex: { stick: 1.5, sShad: 2, tShad: 20, tw: 1 }, c: [{ ray: 2.5 }, { stick: 2, sShad: 1, tShad: 14, tw: 1 }],
+      clock: (u, v) => (v.ray ? `× ${n(lerp(1, v.ray, ease(seg(u, 0.2, 0.7))), 2)}` : u < 0.42 ? "the sun goes down" : u < 0.72 ? "enlarge" : "read the height"),
+      read(u, v) { if (v.ray) return [["Distances", `× ${n(v.ray)}`], ["Sides", u > 0.72 ? `1 : ${n(v.ray)}` : "?"], ["Angles", "same"]]; return [["Stick", `${n(v.stick)} m, shadow ${n(v.sShad)} m`], ["Shadow", `${n(v.tShad)} m`], ["Height", u > 0.8 ? `${n((v.stick * v.tShad) / v.sShad)} m` : "?"]]; },
+      draw(k, u, v) {
+        if (v.ray) {
+          k.bg("#F1EDFB", P.paper); const O = [26, 206], S = [[96, 178], [128, 214], [118, 142]], f = lerp(1, v.ray, ease(seg(u, 0.2, 0.7))), T = S.map(p => [O[0] + (p[0] - O[0]) * f, O[1] + (p[1] - O[1]) * f]); S.forEach((p, i) => { const L = [O[0] + (p[0] - O[0]) * 2.9, O[1] + (p[1] - O[1]) * 2.9]; G.grow(k, O, L, seg(u, 0, 0.18), P.goldD, 1.5, [6, 4]); }); k.poly(T, { f: P.goldL, s: P.ink, w: 2.2, close: true }); k.poly(S, { f: P.skyL, s: P.ink, w: 2.2, close: true }); k.circ(O[0], O[1], 7, { f: P.gold, s: P.ink, w: 1.8 }); k.text("O", O[0], O[1] + 18, { size: 14 });
+          T.forEach((p, i) => { if (f > 1.2) k.text(["A′", "B′", "C′"][i], p[0] + [0, 12, 0][i], p[1] + [14, 8, -12][i], { size: 13, c: P.coralD }); }); S.forEach((p, i) => k.text(["A", "B", "C"][i], p[0] + [-9, 0, -4][i], p[1] + [-6, 13, -11][i], { size: 12.5 })); G.say(k, seg(u, 0.72, 0.84), `every ray is ${n(v.ray)} times as long`, 180, 268); G.say(k, seg(u, 0.86, 1), `so every side is ${n(v.ray)} times: 1 : ${n(v.ray)}`, 180, 296, { size: 15.5, c: P.coralD }); return;
+        }
+        const H = (v.stick * v.tShad) / v.sShad, m = v.stick / v.sShad, s = Math.min(236 / v.tShad, 128 / H), y = 208, x1 = 92, el = lerp(rad(78), Math.atan(m), ease(seg(u, 0.05, 0.38))), L = Math.min(v.tShad, H / Math.tan(el)), top = y - H * s; k.bg("#BFE6FA", "#FFF7E6"); k.rect(0, y, 360, 112, { f: P.grass });
+        const sun = [x1 - Math.cos(el) * 78, clamp(top - Math.sin(el) * 62 + 6, 22, 190)]; k.circ(Math.max(24, sun[0]), sun[1], 15, { f: P.gold, s: P.goldD, w: 2 }); for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4 + k.s * 0.3; k.line(Math.max(24, sun[0]) + Math.cos(a) * 19, sun[1] + Math.sin(a) * 19, Math.max(24, sun[0]) + Math.cos(a) * 25, sun[1] + Math.sin(a) * 25, P.goldD, 2.2); }
+        k.rect(x1, y + 1, L * s, 7, { f: "rgba(47,32,61,0.45)" }); if (v.tw) { k.rect(x1 - 9, top, 18, H * s, { f: P.peachL, s: P.ink, w: 2 }); for (let i = 1; i * 16 < H * s - 6; i++) k.rect(x1 - 3, top + i * 16 - 6, 6, 8, { f: P.sky, s: P.ink, w: 1 }); k.poly([[x1 - 12, top], [x1 + 12, top], [x1, top - 14]], { f: P.coral, s: P.ink, w: 1.8, close: true }); } else k.tree(x1, y, Math.max(0.35, (H * s) / 33));
+        k.line(x1, top, x1 + L * s, y, P.goldD, 2.4, [7, 5]); k.text(`shadow ${n(L, 1)} m`, x1 + (L * s) / 2, y + 20, { size: 13 });
+        /* the stick, seen through a magnifying glass */
+        const e = seg(u, 0.38, 0.46), gx = 268, gy = 78, z = Math.min(66 / v.stick, 84 / v.sShad); k.circ(gx, gy, 66, { f: "rgba(255,255,255,0.93)", s: P.ink, w: 3 }); const bx = gx - (v.sShad * z) / 2, by = gy + (v.stick * z) / 2 - 2, l2 = Math.min(v.sShad, v.stick / Math.tan(el)); k.line(bx, by, bx, by - v.stick * z, P.wood, 6); k.rect(bx, by + 1, l2 * z, 5, { f: "rgba(47,32,61,0.45)" }); k.line(bx, by - v.stick * z, bx + l2 * z, by, P.goldD, 2.2, [6, 4]); k.text(`${n(v.stick)} m`, bx - 6, by - (v.stick * z) / 2, { size: 12.5, a: "right" }); k.text(`${n(l2, 1)} m`, bx + (l2 * z) / 2, by + 15, { size: 12.5 }); k.text("the stick, close up", gx, gy + 78, { size: 11.5, c: P.soft });
+        const g = ease(seg(u, 0.48, 0.7)); if (g > 0) { const sz = lerp(z, (v.tShad / v.sShad) * s, g), X = lerp(bx, x1, g), Y = lerp(by, y, g); k.poly([[X, Y], [X + v.sShad * sz, Y], [X, Y - v.stick * sz]], { f: "rgba(255,201,60,0.5)", s: P.coralD, w: 2.6, close: true }); }
+        G.say(k, seg(u, 0.66, 0.76), `the shadow is ${n(v.tShad)} ÷ ${n(v.sShad)} = ${n(v.tShad / v.sShad)} times as long`, 180, 252, { size: 13.5 }); G.say(k, seg(u, 0.8, 0.94), `height = ${n(v.stick)} × ${n(v.tShad / v.sShad)} = ${n(H)} m`, 180, 284, { size: 17, c: P.coralD });
+      },
+    },
+  });
+
+  /* ---- Visual Lab ---- */
+  const { pick, randInt } = window.MS, sq = x => Number.isInteger(Math.sqrt(x));
+  window.MS.registerLabs({
+    6: window.MS.sceneLab({
+      missions: window.MS.labs[6].missions,
+      tabs: [{ label: "Scaling", scene: "6-1", vals: { k: 1.5, a: 4 }, controls: [{ id: "k", label: "Scale factor k", min: 1, max: 4, step: 0.5 }, { id: "a", label: "Side AB", min: 2, max: 8, step: 1, unit: "cm" }] },
+        { label: "Altitude h² = pq", scene: "6-3", vals: { p: 3, q: 7 }, controls: [{ id: "p", label: "p", min: 1, max: 12, step: 1 }, { id: "q", label: "q", min: 1, max: 12, step: 1 }] },
+        { label: "Shadows", scene: "6-4", vals: { stick: 2, sShad: 1.5, tShad: 12 }, controls: [{ id: "stick", label: "Stick", min: 1, max: 3, step: 0.5, unit: "m" }, { id: "sShad", label: "Its shadow", min: 1, max: 5, step: 0.5, unit: "m" }, { id: "tShad", label: "Tree's shadow", min: 3, max: 24, step: 1, unit: "m" }] }],
+      check(v, tab, mark) { if (tab === 0 && v.k === 2) mark(1); if (tab === 1) { const s = [v.p, v.q].sort((a, b) => a - b).join(); if (s === "4,9") mark(2); else if (sq(v.p * v.q)) mark(3); } },
+    }),
+  });
+
+  /* ---- Six stages ---- */
+  const T = window.MS.sceneTask, plot = window.INTERACTIVE_PLAY[6];
+  window.MS.registerPlay(6, [
+    () => {
+      const a = randInt(2, 8), k = pick([1.5, 2, 2.5, 3, 3.5, 4]); return T({
+        subtopic: "AAA Scaling", scene: "6-1", start: { a, k: 1 }, sol: { k }, goal: v => v.k === k, controls: [{ id: "k", label: "Scale factor", min: 1, max: 4, step: 0.5 }],
+        prompt: `AB = ${a} cm. Enlarge the triangle so that <strong>PQ = ${n(a * k)} cm</strong>.`, ml: `AB = ${a} cm. PQ = ${n(a * k)} cm ആകുന്ന വിധം ത്രികോണം വലുതാക്കൂ.`, hint: `k = PQ ÷ AB = ${n(a * k)} ÷ ${a}.`, hintMl: `k = PQ ÷ AB = ${n(a * k)} ÷ ${a}.`,
+        why: `${n(a * k)} ÷ ${a} = <strong>${n(k)}</strong>. All three sides grow ${n(k)} times and the angles stay.`, whyMl: `${n(a * k)} ÷ ${a} = ${n(k)}. കോണുകൾ മാറുന്നില്ല.`, ok: () => `${a} × ${n(k)} = ${n(a * k)}.`, bad: v => `${a} × ${n(v.k)} = ${n(a * v.k)}. You need ${n(a * k)}.`,
+      });
+    },
+    () => {
+      const s = pick([[3, 4, 5], [4, 5, 6], [2, 3, 4], [4, 6, 8], [5, 6, 8]]), m = pick([1.5, 2, 3]), good = s.map(x => x * m), plus = s.map(x => x + 3), odd = [s[0] * m, s[1] * m, s[2] * m - 1]; return T({
+        subtopic: "SSS Check", scene: "6-2", start: { kind: "sss", s, b: s }, choices: [good, plus, odd].map(b => ({ label: b.map(x => n(x)).join(", "), ok: b === good, vals: { b }, why: b === plus ? "Adding 3 to every side changes the shape. The ratios differ." : "One ratio is different, so the last side does not fit." })).sort((p, q) => p.label.localeCompare(q.label)),
+        prompt: `Which triangle is similar to the one with sides <strong>${s.join(", ")}</strong>?`, ml: `${s.join(", ")} വശങ്ങളുള്ള ത്രികോണത്തോട് സദൃശമായത് ഏത്?`, hint: "Divide each side by the matching side. All three answers must be equal.", hintMl: "ഓരോ വശവും അതിന്റെ ജോടി കൊണ്ട് ഹരിക്കൂ. മൂന്നും തുല്യമാകണം.",
+        why: `${good.map(x => n(x)).join(", ")} is ${n(m)} times ${s.join(", ")}.`, whyMl: `മൂന്ന് വശവും ${n(m)} മടങ്ങ്.`, ok: () => `Every ratio is ${n(m)}: similar by SSS.`,
+      });
+    },
+    () => {
+      const a = pick([4, 6, 8]), b = pick([5, 10, 6].filter(x => x !== a)), m = pick([1.5, 2]), g = pick([40, 50, 60, 70]); return T({
+        subtopic: "SAS Rule", scene: "6-2", start: { kind: "sas", s: [a, b], b: [a * m, b], g, r: b }, sol: { r: b * m, b: [a * m, b * m] }, goal: v => Math.abs(v.r - b * m) < 1e-9, controls: [{ id: "r", label: "Side PR", min: 4, max: 20, step: 1 }],
+        prompt: `∠A = ∠P = ${g}°, AB = ${a}, AC = ${b} and PQ = ${n(a * m)}. Set PR so that the triangles are similar.`, ml: `∠A = ∠P = ${g}°, AB = ${a}, AC = ${b}, PQ = ${n(a * m)}. സദൃശമാകാൻ PR എത്ര?`, hint: `PQ ÷ AB = ${n(m)}. PR ÷ AC must be the same.`, hintMl: `PQ ÷ AB = ${n(m)}. PR ÷ AC-യും അതു തന്നെ.`,
+        why: `PR = ${b} × ${n(m)} = <strong>${n(b * m)}</strong>, with the equal angle between the two sides.`, whyMl: `PR = ${b} × ${n(m)} = ${n(b * m)}.`, ok: () => `Both ratios are ${n(m)}: similar by SAS.`, bad: v => `PR ÷ AC = ${n(v.r / b)}, but PQ ÷ AB = ${n(m)}.`,
+      });
+    },
+    () => Object.assign(plot(4), { motion: { scene: "6-3", vals: { p: 4, q: 9 } } }),
+    () => {
+      const [st, ss] = pick([[2, 1], [1.5, 2], [2, 1.5], [1, 2], [3, 2], [2, 2.5]]), t = pick([6, 8, 10, 12, 14, 16, 18, 20].filter(x => Number.isInteger((st * x * 2) / ss))), H = (st * t) / ss; return T({
+        subtopic: "Shadows", scene: "6-4", start: { stick: st, sShad: ss, tShad: 3 }, sol: { tShad: t }, goal: v => v.tShad === t, controls: [{ id: "tShad", label: "Shadow of the tree", min: 3, max: 24, step: 1, unit: "m" }],
+        prompt: `A ${n(st)} m stick has a ${n(ss)} m shadow. How long is the shadow of a <strong>${n(H)} m</strong> tree at that moment?`, ml: `${n(st)} m വടിയുടെ നിഴൽ ${n(ss)} m. അതേ സമയം ${n(H)} m മരത്തിന്റെ നിഴൽ എത്ര?`, hint: `The tree is ${n(H)} ÷ ${n(st)} = ${n(H / st)} times as tall as the stick.`, hintMl: `മരത്തിന് വടിയുടെ ${n(H / st)} മടങ്ങ് ഉയരം.`,
+        why: `Shadow = ${n(ss)} × ${n(H / st)} = <strong>${t} m</strong>.`, whyMl: `നിഴൽ = ${n(ss)} × ${n(H / st)} = ${t} m.`, ok: () => `${n(H)} m tree, ${t} m shadow.`, bad: v => `A ${v.tShad} m shadow means a ${n((st * v.tShad) / ss)} m tree. You need ${n(H)} m.`,
+      });
+    },
+    () => {
+      const k = pick([1.5, 2, 2.5, 3, 4]); return T({
+        subtopic: "Area Scaling", scene: "6-1", start: { a: 4, k: 1 }, sol: { k }, goal: v => v.k === k, controls: [{ id: "k", label: "Scale factor", min: 1, max: 4, step: 0.5 }],
+        prompt: `Enlarge the triangle so that its <strong>area becomes ${n(k * k)} times</strong> as big.`, ml: `പരപ്പളവ് ${n(k * k)} മടങ്ങാകുന്ന വിധം ത്രികോണം വലുതാക്കൂ.`, hint: "Area grows by k × k, not by k.", hintMl: "പരപ്പളവ് k × k മടങ്ങ് വളരുന്നു.",
+        why: `${n(k)} × ${n(k)} = ${n(k * k)}, so k = <strong>${n(k)}</strong>.`, whyMl: `${n(k)} × ${n(k)} = ${n(k * k)}.`, ok: () => `Sides × ${n(k)}, area × ${n(k * k)}.`, bad: v => `k = ${n(v.k)} makes the area ${n(v.k * v.k)} times. You need ${n(k * k)}.`,
+      });
+    },
+  ]);
+  /* the SAS stage moves only PR */
+  const s62 = window.MS.scenes["6-2"], fixR = v => (v.r !== undefined ? Object.assign({}, v, { b: [v.b[0], v.r] }) : v), d0 = s62.draw, r0 = s62.read; s62.draw = (k, u, v) => d0(k, u, fixR(v)); s62.read = (u, v) => r0(u, fixR(v));
+})();
+
+
+/* ===== scenes_ch7.js ===== */
+/* Chapter 7, Negative Numbers: a frog on the number line, a car film played backwards, a swinging pendulum, a ball thrown up. */
+(() => {
+  "use strict";
+  const { P, clamp, lerp, ease, seg } = window.MS.motion, G = window.MS.geo, { n } = G;
+  const sg = v => (v < 0 ? `(${n(v)})` : n(v)), pl = v => (v > 0 ? `+${n(v)}` : n(v));
+  function frog(k, x, y, o = {}) { const f = o.left ? -1 : 1, up = o.up || 0; k.at(x, y, 0, () => { const c = k.c; c.scale(f, 1); k.oval(-9, -5 + up * 3, 8, 4, { f: "#4FA35F", s: P.ink, w: 1.5 }, up * 0.6); k.oval(0, -10, 13, 8.5, { f: "#6DBB78", s: P.ink, w: 1.8 }, -0.25 - up * 0.3); k.circ(8, -18, 4.6, { f: "#6DBB78", s: P.ink, w: 1.5 }); k.circ(9, -18, 2, { f: P.ink }); k.line(7, -5, 10, 0, "#4FA35F", 3.4); }); }
+  /* steps on the number line: list of signed moves from a start */
+  const route = v => { const ds = v.ds || (v.d !== undefined ? [v.d] : [-v.y]), st = v.p !== undefined ? v.p : v.x, pos = [st]; ds.forEach(d => pos.push(pos[pos.length - 1] + d)); return { ds, pos }; };
+  const span = pos => { const lo = Math.min(0, ...pos), hi = Math.max(0, ...pos), pad = 1, a = lo - pad, b = hi + pad, w = b - a; return w < 10 ? [a - Math.ceil((10 - w) / 2), b + Math.floor((10 - w) / 2)] : [a, b]; };
+  const throwAt = v => { const T0 = (2 * v.u) / 9.8, t = v.t; return { T0, t, tr: Math.min(t, T0), H: (v.u * v.u) / 19.6, V: q => v.u - 9.8 * q, Y: q => Math.max(0, v.u * q - 4.9 * q * q) }; };
+
+  window.MS.registerScenes({
+    "7-1": {
+      h: 262, dur: v => 2.4 + (v.cmp ? 2.6 : route(v).ds.length * 2),
+      cap: ["The frog hops one unit at a time. Right is plus, left is minus. Farther right is always greater.",
+        "തവള ഓരോ യൂണിറ്റായി ചാടുന്നു. വലത്തോട്ട് അധികം, ഇടത്തോട്ട് ന്യൂനം. കൂടുതൽ വലത്തുള്ളതാണ് വലിയ സംഖ്യ."],
+      ex: { p: 4, ds: [-9, 3] }, c: [{ cmp: [-2, -5] }, { p: 3, d: -7 }],
+      clock: (u, v) => (v.cmp ? "who is farther right?" : "hop by hop"),
+      read(u, v) { if (v.cmp) return [["Numbers", v.cmp.map(z => n(z)).join(" and ")], ["Greater", u > 0.7 ? n(Math.max(...v.cmp)) : "?"]]; const q = route(v), w = hopAt(q, u); return [["Start", n(q.pos[0])], ["Now at", n(Math.round(w.x))], ["Moves", q.ds.map(pl).join(", ")]]; },
+      draw(k, u, v) {
+        k.bg("#E4F5FB", "#EAF6E4"); const Y = 164; k.rect(0, Y - 2, 360, 100, { f: "#DDEFD6" });
+        if (v.cmp) { const X = G.nline(k, { y: Y, a: -7, b: 3 }); v.cmp.forEach((z, i) => { const t = ease(seg(u, 0.08 + i * 0.22, 0.3 + i * 0.22)), h = Math.sin(Math.PI * t) * 40; frog(k, lerp(X(0), X(z), t), Y - 6 - h, { left: t < 1, up: t > 0 && t < 1 ? 1 : 0 }); if (t >= 1) k.tag(n(z), X(z), Y - 44, { size: 14, c: P.skyD }); }); const e = seg(u, 0.62, 0.78), hi = Math.max(...v.cmp), lo = Math.min(...v.cmp); if (e > 0) k.arrow(X(lo), Y - 74, lerp(X(lo), X(hi), e), Y - 74, P.coral, 4); G.say(k, seg(u, 0.78, 0.9), `${n(hi)} is farther right: ${n(hi)} > ${n(lo)}`, 180, 224, { size: 16, c: P.coralD }); return; }
+        const q = route(v), [a, b] = span(q.pos), X = G.nline(k, { y: Y, a, b, lab: b - a > 16 ? 2 : 1 }), w = hopAt(q, u), z = (X(1) - X(0));
+        q.ds.forEach((d, i) => { const from = q.pos[i], done = i < w.i ? Math.abs(d) : i === w.i ? w.k : 0, s = Math.sign(d); for (let j = 0; j < Math.floor(done + 1e-6); j++) { const x1 = X(from + s * j), x2 = X(from + s * (j + 1)); k.c.beginPath(); k.c.ellipse((x1 + x2) / 2, Y - 8, z / 2, 16 + i * 8, 0, Math.PI, 0); k.style({ s: d > 0 ? P.mint : P.coral, w: 2.2 }); } if (done > 0.5 && d) k.text(pl(d), X(from + (d * Math.min(1, done / Math.abs(d))) / 2), Y - 48 - i * 20, { size: 15, c: d > 0 ? P.mintD : P.coralD }); });
+        k.circ(X(q.pos[0]), Y, 5, { f: P.gold, s: P.ink, w: 1.6 }); const f = w.k - Math.floor(w.k); frog(k, X(w.x), Y - 6 - (w.on ? Math.sin(Math.PI * f) * 22 : 0), { left: (q.ds[Math.min(w.i, q.ds.length - 1)] || 1) < 0, up: w.on && f > 0.05 ? 1 : 0 });
+        k.text(`start ${n(q.pos[0])}`, 180, 24, { size: 14, c: P.goldD }); G.say(k, seg(u, 0.88, 1), `${n(q.pos[0])} ${q.ds.map(d => `${d < 0 ? "−" : "+"} ${Math.abs(d)}`).join(" ")} = ${n(q.pos[q.pos.length - 1])}`, 180, 226, { size: 18, c: P.plum });
+      },
+    },
+    "7-2": {
+      h: 300, dur: v => 3 + (v.ds || [1]).length * 2.4,
+      cap: ["Plus: face right. Minus: turn round. A negative number means walk backwards. Two turns cancel.",
+        "കൂട്ടാൻ വലത്തോട്ട് തിരിയൂ, കുറയ്ക്കാൻ തിരിഞ്ഞു നിൽക്കൂ. ന്യൂനസംഖ്യയെങ്കിൽ പിന്നോട്ട് നടക്കൂ."],
+      ex: { x: -8, op: [[-1, -13], [1, -4]] }, c: [{ x: 5, y: -7 }, { x: -6, y: 9 }],
+      clock: () => "turn, then walk",
+      read(u, v) { const q = walkOf(v), w = walkAt(q, u); return [["Start", n(v.x)], ["Facing", w.face > 0 ? "right" : "left"], ["Now at", n(Math.round(w.x))]]; },
+      draw(k, u, v) {
+        k.bg("#FFF7E6", "#EAF6E4"); const q = walkOf(v), Y = 168, [a, b] = span(q.pos), X = G.nline(k, { y: Y, a, b, lab: b - a > 24 ? 5 : b - a > 14 ? 2 : 1 }), w = walkAt(q, u);
+        k.text(`${n(v.x)} ${q.op.map(o => `${o[0] < 0 ? "−" : "+"} ${sg(o[1])}`).join(" ")}`, 180, 24, { size: 19, c: P.plum }); k.circ(X(v.x), Y, 5, { f: P.gold, s: P.ink, w: 1.6 });
+        q.op.forEach((o, i) => { const on = w.i > i ? 1 : w.i === i ? w.w : 0; if (on > 0) { const y = Y + 36 + i * 18; k.arrow(X(q.pos[i]), y, X(lerp(q.pos[i], q.pos[i + 1], on)), y, o[0] * o[1] > 0 ? P.mint : P.coral, 5); } });
+        const px = X(w.x), c = k.c; k.at(px, Y - 2, 0, () => { const f = Math.cos(w.turn * Math.PI) || 0.05; c.scale(Math.abs(f) < 0.15 ? 0.15 * Math.sign(f || 1) : f, 1); const st = w.w > 0 && w.w < 1 ? Math.sin(w.w * 40) * 5 : 0; k.person(0, 0, { sc: 1.15, step: st, col: P.sky, arm: [13, -13] }); k.circ(6, -39, 1.8, { f: P.ink }); k.poly([[10, -38], [16, -36], [10, -34]], { f: P.coral, close: true }); });
+        const o = q.op[Math.min(w.i, q.op.length - 1)]; if (u > 0.04 && u < 0.9) { k.text(o[0] < 0 ? "minus: turn round to face left" : "plus: face right", 180, 56, { size: 14, c: P.skyD }); if (w.t > 0.8) k.text(o[1] < 0 ? `negative: walk ${Math.abs(o[1])} backwards` : `positive: walk ${o[1]} forwards`, 180, 78, { size: 14, c: o[1] < 0 ? P.coralD : P.mintD }); }
+        const e = q.pos[q.pos.length - 1]; G.say(k, seg(u, 0.88, 0.96), `${n(v.x)} ${q.op.map(o2 => `${o2[0] * o2[1] < 0 ? "−" : "+"} ${Math.abs(o2[1])}`).join(" ")} = ${n(e)}`, 180, 256, { size: 18, c: P.coralD }); if (q.op.length === 1) G.say(k, seg(u, 0.94, 1), q.op[0][0] < 0 && q.op[0][1] < 0 ? "taking away a negative moves right" : "", 180, 284, { size: 13.5, c: P.soft });
+      },
+    },
+    "7-3": {
+      h: 326, dur: 6,
+      cap: ["The car passes the station at time 0. Play the film forward for later, or backward for earlier.",
+        "0 സമയത്ത് കാർ സ്റ്റേഷൻ കടക്കുന്നു. പിന്നീടുള്ളത് കാണാൻ മുന്നോട്ടും, മുമ്പുള്ളത് കാണാൻ പിന്നോട്ടും ഓടിക്കൂ."],
+      ex: { v: -20, t: -4 }, c: [{ v: -8, t: -5 }, { v: -6, t: 4 }],
+      clock: (u, v) => `t = ${n(v.t * u, 1)} s`,
+      read(u, v) { const t = v.t * u; return [["Velocity", `${n(v.v)} m/s`], ["Time", `${n(t, 1)} s`], ["Position", `${n(v.v * t, 1)} m`]]; },
+      draw(k, u, v) {
+        const t = v.t * u, s = v.v * t, big = Math.max(10, Math.abs(v.v * v.t)) * 1.25, L = Math.ceil(big / 10) * 10, X = q => 180 + (q / L) * 156, y = 92; k.bg("#DDF0FA", "#FFFEFA"); [30, 96, 268, 330].forEach((x, i) => k.tree(x, y - 1, 0.7 + (i % 2) * 0.2)); k.rect(0, y - 3, 360, 5, { f: P.grass });
+        k.rect(170, y - 44, 20, 42, { f: P.peachL, s: P.ink, w: 1.8 }); k.poly([[164, y - 44], [196, y - 44], [180, y - 56]], { f: P.coral, s: P.ink, w: 1.8, close: true }); k.text("station", 180, y - 66, { size: 12 }); k.road(y, 17);
+        for (let i = -2; i <= 2; i++) k.text(n((L * i) / 2), X((L * i) / 2) + (i === 2 ? -6 : i === -2 ? 6 : 0), y + 28, { size: 11.5, c: i ? P.soft : P.coralD }); const c = X(s); k.at(c + (v.v < 0 ? -18 : 18), y + 3, 0, () => k.car(0, 0, { flip: v.v < 0, turn: (Math.abs(s) / L) * 156 / 5 * (v.t < 0 ? -1 : 1), sc: 0.62 }));
+        if (v.v) k.arrow(c, y - 30, c + Math.sign(v.v) * 34, y - 30, P.sky, 4); k.tag(v.t < 0 ? "◀◀ film backward" : "film forward ▶▶", v.t < 0 ? 10 : 350, 18, { a: v.t < 0 ? "left" : "right", size: 12.5, c: v.t < 0 ? P.coralD : P.mintD });
+        const T = Math.max(3, Math.abs(v.t)) + 1, g = k.graph({ x: 60, y: 148, w: 240, h: 112, xr: [-T, T], yr: [-L, L], xl: "time t (s)", yl: "position (m)", xs: T > 5 ? 2 : 1, ys: L / 2 }); g.line(q => v.v * q, -T, T, "#CFD9E6", 2, [5, 4]); if (t < 0) g.line(q => v.v * q, t, 0, P.coral, 3.6); else g.line(q => v.v * q, 0, t, P.mint, 3.6); g.guide(t, s); g.dot(t, s, P.gold);
+        G.say(k, seg(u, 0.86, 1), `${sg(v.v)} × ${sg(v.t)} = ${pl(v.v * v.t)} m: ${v.v * v.t > 0 ? "right" : v.v * v.t < 0 ? "left" : "at the station"}`, 180, 308, { size: 16, c: P.plum });
+      },
+    },
+    "7-4": {
+      h: 296, dur: v => (v.f ? 1.4 + v.f.length * 1.1 : v.ns ? 6.5 : 1.4 + v.exp * 0.75),
+      cap: ["Each negative factor throws the swing to the other side of zero. An even number of throws brings it back to plus.",
+        "ഓരോ ന്യൂനസംഖ്യയും ഗുണിക്കുമ്പോൾ ഊഞ്ഞാൽ പൂജ്യത്തിന്റെ മറുവശത്തേക്ക് പോകുന്നു. ഇരട്ട തവണയായാൽ അധികത്തിൽ തിരിച്ചെത്തും."],
+      ex: { ns: [99, 100] }, c: [{ ns: [2024] }, { f: [-2, -2, -2, -3, -3] }],
+      clock: (u, v) => (v.ns ? `swing ${swingNo(u, v)}` : `${facAt(u, v).c} factors`),
+      read(u, v) { if (v.ns) { const c = swingNo(u, v); return [["Swings", c], ["Side", c % 2 ? "left: −1" : "right: +1"]]; } const q = facAt(u, v); return [["Factors used", q.c], ["Minus signs", q.c], ["Product", n(q.p)]]; },
+      draw(k, u, v) {
+        k.bg("#F1EDFB", P.paper); const O = [180, 26], L = 126, Amp = 0.75;
+        k.rect(0, 20, 360, 8, { f: P.wood }); k.line(180, 30, 180, 186, P.line, 1.6, [5, 5]); k.text("−", 60, 60, { size: 30, c: P.coralD }); k.text("+", 300, 60, { size: 30, c: P.mintD });
+        const bob = (a, txt, r, col) => { const B = [O[0] + Math.sin(a) * L, O[1] + Math.cos(a) * L]; k.line(O[0], O[1], B[0], B[1], P.ink, 2.4); k.circ(B[0], B[1], r, { f: col, s: P.ink, w: 2 }); k.text(txt, B[0], B[1] + 0.5, { size: Math.min(15, (r * 3.4) / Math.max(2, txt.length)), halo: false }); };
+        if (v.ns) { const c = swingNo(u, v), last = v.ns[v.ns.length - 1], tot = v.ns[0], ph = phase(u, v), a = Math.cos(ph * Math.PI) * Amp; bob(a, c % 2 ? "−1" : "+1", 22, c % 2 ? P.coralL : P.mintL); k.text(`(−1)`, 172, 208, { size: 20, c: P.plum }); k.text(`${c}`, 200 + String(c).length * 4, 199, { size: 13, c: P.plum }); v.ns.forEach((q, i) => { if (u > (v.ns.length === 1 ? 0.8 : i ? 0.84 : 0.7)) k.text(`${q} is ${q % 2 ? "odd" : "even"}: ${q % 2 ? "−1" : "+1"}`, v.ns.length === 1 ? 180 : 95 + i * 170, 240, { size: 15, c: q % 2 ? P.coralD : P.mintD }); }); if (v.ns.length === 2) G.say(k, seg(u, 0.92, 1), "−1 + 1 = 0", 180, 272, { size: 18, c: P.plum }); else G.say(k, seg(u, 0.88, 1), "even power: back on the plus side", 180, 272, { size: 15 }); return; }
+        const q = facAt(u, v), F = q.F, a0 = (q.c - 1) % 2 ? -1 : 1, a1 = q.c % 2 ? -1 : 1, a = q.c === 0 && q.e === 0 ? Amp : lerp(a1, -a1, ease(q.e)) * Amp; bob(a, n(q.p), 20 + Math.min(16, Math.log10(Math.abs(q.p) + 1) * 6), q.c % 2 ? P.coralL : P.mintL);
+        const w = Math.min(40, 330 / F.length), x0 = 180 - (w * F.length) / 2; F.forEach((f, i) => { const on = i < q.c || (i === q.c && q.e > 0.5); k.rect(x0 + i * w + 2, 206, w - 4, 28, { f: on ? (i % 2 ? P.mintL : P.coralL) : P.white, s: P.ink, w: 1.6, r: 6 }); k.text(n(f), x0 + (i + 0.5) * w, 220.5, { size: Math.min(14, w / 2.4), halo: false }); if (i) k.text("×", x0 + i * w, 220.5, { size: 11, c: P.soft, halo: false }); });
+        G.say(k, seg(u, 0.88, 1), `${F.length} minus signs: ${F.length % 2 ? "odd, so −" : "even, so +"}`, 180, 252, { size: 14 }); G.say(k, seg(u, 0.92, 1), `product = ${n(F.reduce((x, y) => x * y, 1))}`, 180, 278, { size: 18, c: P.plum });
+      },
+    },
+    "7-5": {
+      h: 330, dur: 6.5,
+      cap: ["One equation from throw to fall: the velocity arrow shrinks, turns at the top and becomes negative.",
+        "എറിയുന്നതു മുതൽ വീഴുന്നതു വരെ ഒരൊറ്റ സമവാക്യം: പ്രവേഗം കുറഞ്ഞ് മുകളിൽ പൂജ്യമായി പിന്നെ ന്യൂനമാകുന്നു."],
+      ex: { div: [[-36, -4], [24, -6]] }, c: [{ div: [[-48, -8]] }, { u: 19.6, t: 3 }],
+      clock: (u, v) => (v.div ? "count the jumps" : `t = ${n(u * v.t, 1)} s`),
+      read(u, v) { if (v.div) return v.div.map((d, i) => [`${n(d[0])} ÷ ${sg(d[1])}`, u > (i + 0.85) / v.div.length - 0.08 ? pl(d[0] / d[1]) : "?"]); const q = throwAt(v), t = u * v.t, land = t > q.T0; return [["Velocity", land ? "on the ground" : `${n(q.V(t), 1)} m/s`], ["Going", land ? "stopped" : q.V(t) > 0.05 ? "up" : q.V(t) < -0.05 ? "down" : "at the top"], ["Height", `${n(q.Y(t), 1)} m`]]; },
+      draw(k, u, v) {
+        if (v.div) return divide(k, u, v);
+        const q = throwAt(v), t = Math.min(u * v.t, q.T0), hM = Math.max(5, q.H * 1.12), y0 = 268, S = 226, Yp = h => y0 - (h / hM) * S, V = q.V(t), h = q.Y(t), x = 92; k.bg("#CDEBFA", "#FFFEFA"); k.rect(0, y0, 178, 62, { f: P.grass });
+        const st = hM > 100 ? 20 : hM > 40 ? 10 : hM > 16 ? 5 : 2; k.line(30, y0, 30, Yp(hM), P.steelD, 3); for (let i = 0; i <= hM; i += st) { k.line(26, Yp(i), 36, Yp(i), P.steelD, 2); k.text(n(i), 22, Yp(i), { size: 11, c: P.soft, a: "right" }); } k.text("m", 32, Yp(hM) - 9, { size: 11, c: P.soft });
+        for (let i = 0; i <= 24; i++) { const z = (i / 24) * t; k.circ(x + (z > v.u / 9.8 ? 5 : -5), Yp(q.Y(z)), 1.6, { f: "rgba(47,32,61,0.25)" }); } k.line(30, Yp(q.H), 150, Yp(q.H), P.coral, 1.4, [5, 4]); k.person(126, y0, { sc: 1, arm: t < 0.3 ? [-16, -30] : [8, -4] });
+        k.circ(x, Yp(h) - 7, 8, { f: P.coral, s: P.ink, w: 2 }); const land = u * v.t > q.T0; if (!land && Math.abs(V) > 0.4) k.arrow(x - 20, Yp(h) - 7, x - 20, Yp(h) - 7 - (V / v.u) * 52, V > 0 ? P.mint : P.sky, 4.2); k.text(land ? "landed" : V > 0.4 ? "going up" : V < -0.4 ? "coming down" : "top: v = 0", 92, 296, { size: 14, c: P.plum });
+        const T = Math.max(1, v.t), g = k.graph({ x: 218, y: 40, w: 118, h: 200, xr: [0, T], yr: [-Math.ceil(v.u / 10) * 10, Math.ceil(v.u / 10) * 10], xl: "t (s)", yl: "v (m/s)", xn: 3 }); g.line(z => v.u - 9.8 * z, 0, Math.min(t, q.T0), P.mint, 3.4); if (t > v.u / 9.8) g.line(z => v.u - 9.8 * z, v.u / 9.8, t, P.sky, 3.4); if (T > v.u / 9.8 && t >= v.u / 9.8) k.circ(g.X(v.u / 9.8), g.Y(0), 4, { f: P.gold, s: P.ink, w: 1.4 }); g.dot(t, V, P.gold);
+        G.say(k, seg(u, 0.84, 1), land ? `down again after ${n(q.T0, 1)} s` : `v = ${n(v.u)} − 9.8 × ${n(v.t)} = ${n(q.V(v.t), 1)}`, 262, 300, { size: 13.5, c: P.coralD });
+      },
+    },
+  });
+  /* frog position after a share u of the time */
+  function hopAt(q, u) { const T = clamp((u - 0.08) / 0.78) * q.ds.length, i = Math.min(q.ds.length, Math.floor(T)); if (i >= q.ds.length) return { i, k: 0, x: q.pos[q.pos.length - 1], on: false }; const d = q.ds[i], kk = clamp((T - i) / 0.9) * Math.abs(d); return { i, k: kk, x: q.pos[i] + Math.sign(d) * kk, on: kk > 0 && kk < Math.abs(d) }; }
+  function walkOf(v) { const op = v.op || [[-1, v.y]], pos = [v.x]; op.forEach(o => pos.push(pos[pos.length - 1] + o[0] * o[1])); return { op, pos }; }
+  function walkAt(q, u) { const N = q.op.length, T = clamp((u - 0.04) / 0.84) * N, i = Math.min(N, Math.floor(T)); if (i >= N) { const f = q.op[N - 1][0]; return { i: N, t: 1, w: 1, turn: f < 0 ? 1 : 0, face: f, x: q.pos[N] }; } const f = T - i, prev = i ? q.op[i - 1][0] : 1, now = q.op[i][0], t = clamp(f / 0.28), w = ease(clamp((f - 0.34) / 0.6)); return { i, t, w, turn: lerp(prev < 0 ? 1 : 0, now < 0 ? 1 : 0, ease(t)), face: t > 0.5 ? now : prev, x: lerp(q.pos[i], q.pos[i + 1], w) }; }
+  /* many swings: a few slow ones, then a quick run up to the asked number */
+  const phase = (u, v) => { const a = v.ns[0], b = v.ns[v.ns.length - 1]; if (u < 0.3) return (u / 0.3) * 4; if (u < 0.66) { const t = (u - 0.3) / 0.36; return lerp(4, a, t * t * t * 0.4 + t * 0.6); } if (b === a) return a; return lerp(a, b, ease(seg(u, 0.72, 0.84))); };
+  const swingNo = (u, v) => Math.round(phase(u, v));
+  const facAt = (u, v) => { const F = v.f || Array(v.exp).fill(v.base), T = clamp((u - 0.06) / 0.8) * F.length, c = Math.min(F.length, Math.floor(T)), e = c >= F.length ? 0 : clamp((T - c) / 0.75), done = e >= 0.5 ? c + 1 : c; return { F, c: done, e: e >= 0.5 ? e - 1 + 0 : e, p: F.slice(0, done).reduce((a, b) => a * b, 1), raw: e, base: c }; };
+  /* division: how many jumps of size d reach the number? backward jumps count as minus */
+  function divide(k, u, v) {
+    k.bg("#FFF7E6", P.paper); const N = v.div.length; v.div.forEach(([a, d], i) => {
+      const y = N === 1 ? 150 : 86 + i * 148, m = a / d, lo = Math.min(0, a, d), hi = Math.max(0, a, d), st = Math.abs(d), X = G.nline(k, { x: 34, w: 292, y, a: lo - st * 0.5, b: hi + st * 0.5, st: st / 2, lab: 99, t: false }), t = clamp(u * N * 1.06 - i), J = clamp((t - 0.12) / 0.6) * Math.abs(m); for (let z = Math.ceil(lo / st) * st; z <= hi; z += st) k.text(n(z), X(z), y + 19, { size: 12, c: z ? P.soft : P.coralD });
+      k.text(`${n(a)} ÷ ${sg(d)}`, 180, y - (N === 1 ? 68 : 62), { size: 17, c: P.plum }); const dir = Math.sign(a), wd = Math.abs(X(d) - X(0)); k.arrow(X(0), y + 34, X(d), y + 34, P.sky, 4); k.text(`one jump of ${n(d)}`, X(d / 2) + (d < 0 ? -0 : 0), y + 48, { size: 12, c: P.skyD });
+      for (let j = 0; j < Math.min(Math.abs(m), Math.ceil(J)); j++) { const f = clamp(J - j), x1 = X(dir * st * j), x2 = X(dir * st * (j + 1)); k.c.beginPath(); if (dir > 0) k.c.ellipse((x1 + x2) / 2, y - 6, wd / 2, 24, 0, Math.PI, Math.PI + Math.PI * f); else k.c.ellipse((x1 + x2) / 2, y - 6, wd / 2, 24, 0, 0, -Math.PI * f, true); k.style({ s: m > 0 ? P.mint : P.coral, w: 3 }); if (f >= 1) k.text(`${j + 1}`, (x1 + x2) / 2, y - 18, { size: 12, c: m > 0 ? P.mintD : P.coralD }); } k.circ(X(a), y, 5, { f: P.gold, s: P.ink, w: 1.6 });
+      if (t > 0.78) k.text(m > 0 ? `${Math.abs(m)} jumps the same way: ${pl(m)}` : `${Math.abs(m)} jumps the opposite way: ${n(m)}`, 180, y + (N === 1 ? 84 : 63), { size: 14.5, c: m > 0 ? P.mintD : P.coralD });
+    });
+    const s = v.div.map(d => d[0] / d[1]); if (N > 1) G.say(k, seg(u, 0.94, 1), `${n(s[0])} + ${sg(s[1])} = ${n(s[0] + s[1])}`, 180, 318, { size: 17, c: P.plum }); else G.say(k, seg(u, 0.88, 1), "same signs: positive answer", 180, 264, { size: 15 });
+  }
+
+  /* ---- Visual Lab ---- */
+  const { pick, randInt } = window.MS;
+  window.MS.registerLabs({
+    7: window.MS.sceneLab({
+      missions: window.MS.labs[7].missions,
+      tabs: [{ label: "Car film (s = vt)", scene: "7-3", vals: { v: -4, t: 2 }, controls: [{ id: "v", label: "Velocity", min: -10, max: 10, step: 1, unit: "m/s" }, { id: "t", label: "Time (minus = earlier)", min: -6, max: 6, step: 1, unit: "s" }] },
+        { label: "Upward Throw", scene: "7-5", vals: { u: 20, t: 3 }, controls: [{ id: "u", label: "Thrown up at", min: 10, max: 50, step: 5, unit: "m/s" }, { id: "t", label: "Watch for", min: 0.5, max: 10, step: 0.5, unit: "s" }] },
+        { label: "Minus-sign swing", scene: "7-4", vals: { base: -2, exp: 3 }, controls: [{ id: "base", label: "Base", min: -5, max: -1, step: 1 }, { id: "exp", label: "How many times", min: 1, max: 8, step: 1 }] }],
+      check(v, tab, mark, u) { if (tab === 0) { if (v.v < 0 && v.t < 0) mark(1); if (v.t === 3 && v.v === -4) mark(2); } if (tab === 1 && u * v.t > v.u / 9.8) mark(3); },
+    }),
+  });
+
+  /* ---- Six stages ---- */
+  const T = window.MS.sceneTask, plot = window.INTERACTIVE_PLAY[7];
+  window.MS.registerPlay(7, [
+    () => {
+      const p = randInt(-6, 6), e = pick([-8, -7, -6, -5, -4, 4, 5, 6, 7].filter(z => z !== p && Math.abs(z - p) <= 10 && Math.abs(z - p) > 2)), d = e - p; return T({
+        subtopic: "Number Line", scene: "7-1", start: { p, d: d > 0 ? -1 : 1 }, sol: { d }, goal: v => v.d === d, controls: [{ id: "d", label: "Hops (minus = left)", min: -12, max: 12, step: 1 }],
+        prompt: `The frog sits on <strong>${n(p)}</strong>. Which single move brings it to <strong>${n(e)}</strong>?`, ml: `തവള ${n(p)}-ൽ ഇരിക്കുന്നു. ${n(e)}-ൽ എത്താൻ എത്ര ചാടണം?`, hint: `${n(e)} is to the ${d > 0 ? "right" : "left"} of ${n(p)}. Count the units.`, hintMl: `${n(p)}-ന്റെ ${d > 0 ? "വലത്ത്" : "ഇടത്ത്"} ആണ് ${n(e)}. യൂണിറ്റുകൾ എണ്ണൂ.`,
+        why: `${n(e)} − ${sg(p)} = <strong>${pl(d)}</strong>.`, whyMl: `${n(e)} − ${sg(p)} = ${pl(d)}.`, ok: () => `${n(p)} + ${sg(d)} = ${n(e)}.`, bad: v => `${n(p)} + ${sg(v.d)} = ${n(p + v.d)}. You need ${n(e)}.`,
+      });
+    },
+    () => Object.assign(plot(2), { motion: { scene: "7-2", vals: { x: 4, y: -6 } } }),
+    () => {
+      const v0 = -randInt(2, 8), t = pick([-5, -4, -3, -2, 2, 3, 4, 5]), s = v0 * t; return T({
+        subtopic: "s = vt Motion", scene: "7-3", start: { v: v0, t: t > 0 ? -1 : 1 }, sol: { t }, goal: v => v.t === t, controls: [{ id: "t", label: "Time (minus = earlier)", min: -6, max: 6, step: 1, unit: "s" }],
+        prompt: `The car moves left at ${n(v0)} m/s and passes the station at t = 0. When is it at <strong>${pl(s)} m</strong>?`, ml: `കാർ ${n(v0)} m/s-ൽ ഇടത്തോട്ട് പോകുന്നു. ${pl(s)} m-ൽ എപ്പോഴാണ്?`, hint: s > 0 ? "It goes left, so it was on the right side before it reached the station." : "It goes left, so it is on the left side after the station.", hintMl: s > 0 ? "ഇടത്തോട്ടാണ് യാത്ര. വലതുവശത്തായിരുന്നത് സ്റ്റേഷനു മുമ്പാണ്." : "ഇടത്തോട്ടാണ് യാത്ര. ഇടതുവശത്ത് എത്തുന്നത് സ്റ്റേഷനു ശേഷമാണ്.",
+        why: `t = s ÷ v = ${n(s)} ÷ ${sg(v0)} = <strong>${n(t)} s</strong>.`, whyMl: `t = ${n(s)} ÷ ${sg(v0)} = ${n(t)} s.`, ok: () => `${sg(v0)} × ${sg(t)} = ${pl(s)} m.`, bad: v => `At t = ${n(v.t)} s it is at ${n(v0 * v.t)} m. You need ${n(s)} m.`,
+      });
+    },
+    () => {
+      const base = pick([-2, -3]), exp = base === -2 ? randInt(3, 8) : randInt(2, 5), A = base ** exp; return T({
+        subtopic: "Powers of −1", scene: "7-4", start: { base, exp: 1 }, sol: { exp }, goal: v => v.exp === exp, controls: [{ id: "exp", label: `How many factors of ${n(base)}`, min: 1, max: 8, step: 1 }],
+        prompt: `How many times must <strong>(${n(base)})</strong> be multiplied by itself to give <strong>${n(A)}</strong>?`, ml: `(${n(base)}) എത്ര തവണ ഗുണിച്ചാൽ ${n(A)} കിട്ടും?`, hint: `The answer is ${A > 0 ? "positive, so the number of factors is even" : "negative, so the number of factors is odd"}.`, hintMl: A > 0 ? "ഉത്തരം അധികം, അതിനാൽ എണ്ണം ഇരട്ട." : "ഉത്തരം ന്യൂനം, അതിനാൽ എണ്ണം ഒറ്റ.",
+        why: `${-base} multiplied ${exp} times is ${Math.abs(A)}, and ${exp} minus signs give ${A > 0 ? "+" : "−"}. So the power is <strong>${exp}</strong>.`, whyMl: `${exp} തവണ: ${n(A)}.`, ok: () => `(${n(base)}) to the power ${exp} = ${n(A)}.`, bad: v => `${v.exp} factors give ${n(base ** v.exp)}. You need ${n(A)}.`,
+      });
+    },
+    () => {
+      const d = pick([-3, -4, -5, -6]), m = pick([-6, -5, -4, 3, 4, 5, 6]), a = d * m; return T({
+        subtopic: "Neg Division", scene: "7-5", start: { div: [[a, d]] }, choices: [m, -m, m > 0 ? m + 1 : m - 1].map(z => ({ label: pl(z), ok: z === m, vals: { div: [[a, d]] }, why: z === -m ? `The size is right, but look which way the jumps go.` : `${n(z)} × ${sg(d)} = ${n(z * d)}, not ${n(a)}.` })).sort((p, q) => p.label.localeCompare(q.label)),
+        prompt: `<strong>${n(a)} ÷ ${sg(d)}</strong> = ? Choose, then watch the jumps.`, ml: `${n(a)} ÷ ${sg(d)} = ? തിരഞ്ഞെടുത്ത് ചാട്ടങ്ങൾ എണ്ണൂ.`, hint: "Same signs give plus. Different signs give minus.", hintMl: "ചിഹ്നം ഒരുപോലെയെങ്കിൽ അധികം, വ്യത്യസ്തമെങ്കിൽ ന്യൂനം.",
+        why: `${n(m)} × ${sg(d)} = ${n(a)}, so the answer is <strong>${pl(m)}</strong>.`, whyMl: `${n(m)} × ${sg(d)} = ${n(a)}. ഉത്തരം ${pl(m)}.`, ok: () => `${Math.abs(m)} jumps ${m > 0 ? "the same way" : "the opposite way"}: ${pl(m)}.`,
+      });
+    },
+    () => {
+      const t = pick([1, 2, 3, 4]), u0 = 9.8 * t; return T({
+        subtopic: "Unify Boss", scene: "7-5", start: { u: u0, t: 0.5 }, sol: { t: t + 1 }, goal: v => Math.abs(u0 - 9.8 * v.t + 9.8) < 1e-6, controls: [{ id: "t", label: "Watch for", min: 0.5, max: 8, step: 0.5, unit: "s" }],
+        prompt: `A ball is thrown up at <strong>${n(u0)} m/s</strong> (v = u − 9.8t). Stop the film when its velocity is <strong>−9.8 m/s</strong>.`, ml: `പന്ത് ${n(u0)} m/s-ൽ മുകളിലേക്ക് എറിയുന്നു. പ്രവേഗം −9.8 m/s ആകുമ്പോൾ നിർത്തൂ.`, hint: `At the top v = 0, after ${n(u0)} ÷ 9.8 = ${t} s. Then it falls for 1 s more.`, hintMl: `${t} സെക്കൻഡിൽ മുകളിൽ v = 0. പിന്നെ 1 സെക്കൻഡ് കൂടി.`,
+        why: `${n(u0)} − 9.8t = −9.8 gives t = <strong>${t + 1} s</strong>. Minus means it is coming down.`, whyMl: `${n(u0)} − 9.8t = −9.8, t = ${t + 1} s. ന്യൂനം എന്നാൽ താഴേക്ക്.`, ok: () => `At ${t + 1} s it falls at 9.8 m/s.`, bad: v => (v.t > (2 * u0) / 9.8 ? "It has already landed by then." : `At ${n(v.t)} s v = ${n(u0 - 9.8 * v.t, 1)} m/s.`),
+      });
+    },
+  ]);
+})();
+
+
+/* ===== scenes_ch8.js ===== */
+/* Chapter 8, Circle Measures: a rolling wheel, polygons closing on a circle, Madhavan's sum, a circle opened out. */
+(() => {
+  "use strict";
+  const { P, clamp, lerp, ease, seg, rad, TAU } = window.MS.motion, G = window.MS.geo, { n } = G, PI = Math.PI;
+  const mad = m => { let s = 0; for (let i = 0; i < m; i++) s += (i % 2 ? -1 : 1) / (2 * i + 1); return 4 * s; };
+  function wheel(k, x, y, r, a, o = {}) { k.circ(x, y, r, { f: o.f || "#F7F2FF", s: P.ink, w: Math.min(5, 2 + r / 14) }); for (let i = 0; i < 8; i++) { const b = a + (i * TAU) / 8; k.line(x, y, x + Math.cos(b) * r * 0.95, y + Math.sin(b) * r * 0.95, P.steel, 1.4); } k.circ(x, y, Math.max(2.5, r * 0.12), { f: P.gold, s: P.ink, w: 1.4 }); k.circ(x + Math.cos(a + PI / 2) * r, y + Math.sin(a + PI / 2) * r, Math.max(3.4, r * 0.09), { f: P.coral, s: P.ink, w: 1.4 }); }
+  const VAL = { "3.14": 3.14, "22/7": 22 / 7, "355/113": 355 / 113, "3": 3, "√10": Math.sqrt(10) };
+
+  window.MS.registerScenes({
+    "8-1": {
+      h: 300, dur: v => (v.tn ? 4 + Math.min(5, v.tn * 0.8) : 6.5),
+      cap: ["Roll the wheel once. The painted track is 3 diameters and a little more, for every wheel.",
+        "ചക്രം ഒരു തവണ ഉരുട്ടൂ. അടയാളപ്പെട്ട നീളം വ്യാസത്തിന്റെ 3 മടങ്ങും അല്പവും കൂടി. ഏത് ചക്രത്തിനും ഇങ്ങനെ തന്നെ."],
+      ex: { r: 7 }, c: [{ r: 7 }, { plus: 1, r: 4 }],
+      clock: (u, v) => (v.plus ? "open both ropes" : `${n(seg(u, 0.06, 0.62) * (v.tn || 1), 2)} turns`),
+      read(u, v) { if (v.plus) return [["Diameters", `${n(2 * v.r)} and ${n(2 * v.r + 1)} cm`], ["Extra rope", u > 0.75 ? "π cm ≈ 3.14 cm" : "?"]]; const t = seg(u, 0.06, 0.62) * (v.tn || 1); return [["Diameter", `${n(2 * v.r)} cm`], ["Rolled", `${n(2 * PI * v.r * t, 1)} cm`], [v.tn ? "Turns" : "Exact", v.tn ? v.tn : u > 0.66 ? `${n(2 * v.r)}π cm` : "?"]]; },
+      draw(k, u, v) {
+        if (v.plus) return ropes(k, u, v);
+        const tn = v.tn || 1, D = 2 * PI * v.r * tn, y = 128; k.bg("#DDF0FA", "#FFFEFA");
+        const R = Math.min(48, 40), s = Math.min(336 / (D + 2 * v.r), 46 / v.r), r = v.r * s, x0 = 180 - (D * s) / 2, t = ease(seg(u, 0.06, 0.62)), x = x0 + D * s * t; k.rect(0, y, 360, 12, { f: P.road }); k.line(x0, y + 1, x, y + 1, P.coral, 6); wheel(k, x, y - r, r, (D * s * t) / r); if (t > 0) k.circ(x0, y - r, r, { s: P.mute, w: 1.2, dash: [4, 4] });
+        k.line(x0, y + 18, x0, y + 34, P.ink, 1.8); if (t >= 1) { k.line(x0 + D * s, y + 18, x0 + D * s, y + 34, P.ink, 1.8); k.arrow(x0 + 20, y + 26, x0 + 2, y + 26, P.ink, 1.6); k.arrow(x0 + D * s - 20, y + 26, x0 + D * s - 2, y + 26, P.ink, 1.6); }
+        k.text(tn > 1 ? `${n(t * tn, 1)} turns` : `one full turn`, 180, y + 26, { size: 13 }); k.text(`diameter ${n(2 * v.r)} cm`, 180, 20, { size: 14, c: P.plum });
+        if (tn === 1) { const c = seg(u, 0.66, 0.84) * PI, d = 2 * r; for (let i = 0; i < 4; i++) { const f = clamp(c - i, 0, i === 3 ? PI - 3 : 1); if (f > 0) { k.rect(x0 + i * d, y + 46, d * f, 15, { f: [P.skyL, P.goldL, P.mintL, P.coral][i], s: P.ink, w: 1.4 }); if (d > 26 && i < 3 && f >= 1) k.text(`d`, x0 + (i + 0.5) * d, y + 54, { size: 12, halo: false }); } } G.say(k, seg(u, 0.82, 0.9), "3 diameters and 0.14 of one more", 180, 212, { size: 14 }); G.say(k, seg(u, 0.88, 0.96), `C = π × ${n(2 * v.r)} = ${n(2 * v.r)}π ≈ ${n(D, 2)} cm`, 180, 242, { size: 17, c: P.coralD }); if (2 * v.r === 14) G.say(k, seg(u, 0.93, 1), "with 22/7: 44 cm", 180, 270, { size: 13.5, c: P.goldD }); }
+        else { G.say(k, seg(u, 0.66, 0.76), `one turn: 2 × π × ${n(v.r)} = ${n(2 * v.r)}π cm`, 180, 208); G.say(k, seg(u, 0.8, 0.94), `${tn} turns: ${n(2 * v.r * tn)}π ≈ ${n(D, 0)} cm${D >= 200 ? ` = ${n(D / 100, 2)} m` : ""}`, 180, 240, { size: 17, c: P.coralD }); }
+      },
+    },
+    "8-2": {
+      h: 306, dur: v => (v.cmp ? 6 : 4 + Math.min(4, v.k / 40)),
+      cap: ["Madhavan of Sangamagramam added and took away odd fractions. The sum swings round π and closes in.",
+        "സംഗമഗ്രാമ മാധവൻ ഒറ്റസംഖ്യകളുടെ വ്യുൽക്രമങ്ങൾ കൂട്ടിയും കുറച്ചും പോയി. തുക π-യുടെ ഇരുവശത്തും ആടി അടുത്തുവരുന്നു."],
+      ex: { cmp: ["22/7", "3.14"] }, c: [{ k: 40 }, { cmp: ["355/113", "22/7"], z: 1 }],
+      clock: (u, v) => (v.cmp ? "magnify" : `${Math.max(1, Math.round(v.k * seg(u, 0.05, 0.9)))} terms`),
+      read(u, v) { if (v.cmp) return v.cmp.map(q => [q, n(VAL[q], 5)]).concat([["π", "3.14159…"]]); const m = Math.max(1, Math.round(v.k * seg(u, 0.05, 0.9))); return [["Terms", m], ["4 × sum", n(mad(m), 4)], ["Off by", n(Math.abs(mad(m) - PI), 4)]]; },
+      draw(k, u, v) {
+        k.bg("#FFF7E6", P.paper);
+        if (v.cmp) {
+          const q = v.cmp.map(z => VAL[z]), e = Math.max(...q.map(z => Math.abs(z - PI))), z0 = 1, z1 = Math.max(e * 1.6, 4e-7), z = Math.exp(lerp(Math.log(z0), Math.log(z1), ease(seg(u, 0.06, 0.66)))), X = val => 180 + ((val - PI) / z) * 150, y = 132; k.text("Which one is closer to π?", 180, 22, { size: 15.5, c: P.plum }); k.rect(16, y - 46, 328, 92, { f: P.white, s: P.ink, w: 2, r: 12 }); k.line(24, y, 336, y, P.ink, 2.4);
+          const st = Math.pow(10, Math.floor(Math.log10(z * 0.9))); for (let i = Math.ceil((PI - z) / st); i * st < PI + z; i++) { const p = X(i * st); if (p > 24 && p < 336) k.line(p, y - 6, p, y + 6, P.mute, 1.4); } k.line(180, y - 34, 180, y + 34, P.mint, 3); k.text("π", 180, y - 58, { size: 18, c: P.mintD });
+          v.cmp.forEach((nm, i) => { const p = X(q[i]), off = Math.abs(p - 180) < 12; if (p > 20 && p < 340) { k.circ(p, y, 6.5, { f: [P.coral, P.sky, P.gold][i % 3], s: P.ink, w: 1.8 }); k.text(nm, clamp(p, 44, 316), y + (i % 2 ? 30 : -26), { size: 13.5, c: [P.coralD, P.skyD, P.goldD][i % 3] }); } });
+          k.text(`magnified ${n(1 / z, 0)} times`, 180, y + 62, { size: 12.5, c: P.soft }); v.cmp.forEach((nm, i) => G.say(k, seg(u, 0.68 + i * 0.09, 0.76 + i * 0.09), `${nm} = ${n(q[i], 7)}   off by ${n(Math.abs(q[i] - PI), 7)}`, 180, 216 + i * 24, { size: 13.5, c: [P.coralD, P.skyD, P.goldD][i % 3] })); const best = v.cmp[q.map(z => Math.abs(z - PI)).reduce((m, d, i, a) => (d < a[m] ? i : m), 0)]; G.say(k, seg(u, 0.9, 1), `${best} is closer`, 180, 288, { size: 16.5, c: P.plum }); return;
+        }
+        const m = Math.max(1, v.k * seg(u, 0.05, 0.9)), M = Math.max(4, m * 1.05), g = k.graph({ x: 44, y: 62, w: 296, h: 150, xr: [0, M], yr: [2.6, 4.05], xl: "terms used", yl: "4 × sum", ys: 0.4, xs: M > 100 ? 40 : M > 40 ? 20 : M > 16 ? 5 : M > 8 ? 2 : 1 }); k.line(g.X(0), g.Y(PI), g.X(M), g.Y(PI), P.mint, 2.4, [6, 4]); k.text("π", 348, g.Y(PI) - 2, { size: 15, c: P.mintD });
+        const pts = []; for (let i = 1; i <= Math.floor(m + 1e-6); i++) pts.push([i, mad(i)]); g.path(pts, P.coral, m > 60 ? 1.4 : 2.2); const c = Math.floor(m + 1e-6); g.dot(c, mad(c), P.gold);
+        k.text(`π/4 = 1 − 1/3 + 1/5 − 1/7 + …`, 180, 22, { size: 16, c: P.plum }); k.text(`now ${c % 2 ? "adding" : "taking away"} 1/${2 * c - 1}`, 180, 256, { size: 14, c: c % 2 ? P.mintD : P.coralD }); k.text(`4 × sum = ${n(mad(c), 5)}`, 180, 284, { size: 17, c: P.coralD });
+      },
+    },
+    "8-3": {
+      h: 318, dur: 7,
+      cap: ["Think of the ring as many thin ropes. Cut and straighten them: they stack into a shape you can measure.",
+        "വളയം പല നേർത്ത കയറുകളാണെന്ന് കരുതൂ. മുറിച്ച് നിവർത്തിയാൽ അളക്കാവുന്ന രൂപമായി."],
+      ex: { R: 10, r: 8, un: "m" }, c: [{ R: 5, r: 0 }, { three: 1 }],
+      clock: (u, v) => (v.three ? "three times as wide" : u < 0.16 ? "cut" : u < 0.7 ? "straighten" : "measure"),
+      read(u, v) { if (v.three) return [["Radius", "3 times"], ["Area", u > 0.75 ? "9 times" : "?"]]; const r = Math.min(v.r, v.R - 1), un = v.un || "cm"; return [["Outer", `${v.R * v.R}π`], ["Cut out", `${r * r}π`], ["Left", u > 0.85 ? `${v.R * v.R - r * r}π ≈ ${n((v.R * v.R - r * r) * PI, 1)} ${un}²` : "?"]]; },
+      draw(k, u, v) {
+        k.bg("#EAF4FB", P.paper);
+        if (v.three) { const z = 34, x0 = 180, y0 = 134; const t = ease(seg(u, 0.12, 0.45)), R = lerp(z, 3 * z, t); k.rect(x0 - R, y0 - R, 2 * R, 2 * R, { f: "#FFFFFF", s: P.ink, w: 1.8 }); k.circ(x0, y0, R, { f: P.goldL, s: P.ink, w: 2 }); if (t >= 1) { const c = seg(u, 0.5, 0.78) * 9; for (let i = 0; i < 9; i++) { const X = x0 - 3 * z + (i % 3) * 2 * z, Y = y0 - 3 * z + Math.floor(i / 3) * 2 * z; k.rect(X, Y, 2 * z, 2 * z, { s: P.mute, w: 1.2, dash: [4, 3] }); if (c > i) { k.circ(X + z, Y + z, z, { f: "rgba(30,130,184,0.35)", s: P.skyD, w: 1.6 }); k.text(`${i + 1}`, X + z, Y + z, { size: 15, c: P.skyD }); } } } k.text(t < 0.05 ? "radius r" : `radius ${n(lerp(1, 3, t), 1)}r`, 180, 20, { size: 14.5, c: P.plum }); G.say(k, seg(u, 0.78, 0.88), "the big square holds 9 small squares", 180, 262); G.say(k, seg(u, 0.88, 1), "so the big circle has 9 times the area", 180, 292, { size: 15.5, c: P.coralD }); return; }
+        const R0 = v.R, r0 = Math.min(v.r, R0 - 1), un = v.un || "cm", s = 296 / (2 * PI * R0), cx = 180, cy = 78, m = Math.min(26, Math.max(6, Math.round(((R0 - r0) / R0) * 26))), Z = 1.34, yb = 236, hh = (R0 - r0) * s;
+        k.circ(cx, cy, R0 * s * Z + 1, { f: "#FFFFFF", s: P.line, w: 1.2 }); if (r0) k.circ(cx, cy, r0 * s * Z, { s: P.mute, w: 1.4, dash: [4, 4] });
+        /* the outside rope goes to the bottom first */
+        for (let i = 0; i < m; i++) { const rr = lerp(R0, r0, (i + 0.5) / m), t = ease(clamp(seg(u, 0.14, 0.7) * 2.1 - (i / m) * 1.1)), col = i % 2 ? P.sky : P.gold, L = 2 * PI * rr * s, w = Math.max(1.6, ((R0 - r0) * s * lerp(Z, 1, t)) / m + 0.3), y = yb - ((i + 0.5) / m) * hh * 1.0; if (t <= 0) k.circ(cx, cy, rr * s * Z, { s: col, w: w }); else { const curl = 1 - t, scl = lerp(Z, 1, t), half = PI * curl; k.c.beginPath(); const N = 40; for (let j = 0; j <= N; j++) { const q = (j / N) * 2 - 1; let X, Y; if (half < 0.02) { X = cx + (q * L) / 2; Y = 0; } else { const Rr = (L * scl) / (2 * half) ; X = cx + Math.sin(q * half) * Rr * (scl === 0 ? 1 : 1); Y = -(Rr - Math.cos(q * half) * Rr); } const Y0 = lerp(cy + rr * s * Z, y, t); j ? k.c.lineTo(X, Y0 + Y) : k.c.moveTo(X, Y0 + Y); } k.style({ s: col, w }); } }
+        if (u < 0.2) { k.text(`R = ${R0}`, cx + R0 * s * Z + 10, cy - 20, { size: 13.5, a: "left" }); if (r0) k.text(`r = ${r0}`, cx + R0 * s * Z + 10, cy + 2, { size: 13.5, a: "left", c: P.soft }); }
+        const e = seg(u, 0.72, 0.8); if (e > 0) { k.alpha(e, () => { k.poly([[cx - PI * R0 * s, yb], [cx + PI * R0 * s, yb], [cx + PI * r0 * s, yb - hh], [cx - PI * r0 * s, yb - hh]], { s: P.ink, w: 2.2, close: true }); k.text(`long side ${2 * R0}π`, cx, yb + 15, { size: 13.5, c: P.skyD }); if (r0) k.text(`short side ${2 * r0}π`, cx, yb - hh - 11, { size: 13.5, c: P.skyD }); k.text(`${R0 - r0}`, cx + (PI * R0 * s + PI * r0 * s) / 2 + 12, yb - hh / 2 - 6, { size: 14, c: P.coralD }); }); }
+        G.say(k, seg(u, 0.8, 0.88), r0 ? `area = ½ × (${2 * R0}π + ${2 * r0}π) × ${R0 - r0}` : `area = ½ × ${2 * R0}π × ${R0}`, 180, 276); G.say(k, seg(u, 0.88, 1), `= ${R0 * R0 - r0 * r0}π ≈ ${n((R0 * R0 - r0 * r0) * PI, 1)} ${un}²`, 180, 302, { size: 17, c: P.coralD });
+      },
+    },
+    "8-poly": {
+      h: 306, dur: 5,
+      cap: ["Give the polygon more and more sides. Its perimeter creeps up to the circle, and the ratio to π.",
+        "ബഹുഭുജത്തിന്റെ വശങ്ങൾ കൂട്ടിക്കൂട്ടി വരൂ. ചുറ്റളവ് വൃത്തത്തോടും അനുപാതം π-യോടും അടുക്കുന്നു."],
+      clock: (u, v) => `${Math.max(3, Math.round(lerp(3, v.m, ease(seg(u, 0, 0.86)))))} sides`,
+      read(u, v) { const m = Math.max(3, Math.round(lerp(3, v.m, ease(seg(u, 0, 0.86))))); return [["Sides", m], ["Perimeter ÷ diameter", n(m * Math.sin(PI / m), 4)], ["π", "3.1416"]]; },
+      draw(k, u, v) { k.bg("#F1EDFB", P.paper); const m = Math.max(3, Math.round(lerp(3, v.m, ease(seg(u, 0, 0.86))))), R = 106, C = [180, 122], p = Array.from({ length: m }, (_, i) => [C[0] + Math.sin((i * TAU) / m) * R, C[1] - Math.cos((i * TAU) / m) * R]); k.circ(C[0], C[1], R, { f: P.white, s: P.sky, w: 2.4 }); k.poly(p, { f: P.goldL, s: P.coral, w: 3, close: true }); if (m <= 40) p.forEach(q => k.circ(q[0], q[1], 2.6, { f: P.ink })); k.line(C[0] - R, C[1], C[0] + R, C[1], P.mute, 1.6, [5, 4]); k.text("d", C[0], C[1] + 13, { size: 14 }); const q = m * Math.sin(PI / m), X = z => 40 + ((z - 2.55) / 0.65) * 280; k.line(40, 262, 334, 262, P.ink, 2); k.line(X(PI), 250, X(PI), 274, P.mint, 3); k.text("π", X(PI), 286, { size: 14, c: P.mintD }); k.circ(X(q), 262, 6, { f: P.gold, s: P.ink, w: 1.6 }); k.text(n(q, 4), clamp(X(q), 50, 300) - 34, 246, { size: 13.5, c: P.coralD }); },
+    },
+    "8-wedge": {
+      h: 306, dur: 6,
+      cap: ["Cut the circle into slices and lay them head to tail. With many slices it becomes a rectangle.",
+        "വൃത്തം കഷണങ്ങളാക്കി തലയും വാലുമായി നിരത്തൂ. കഷണങ്ങൾ കൂടുമ്പോൾ അത് ചതുരമാകും."],
+      clock: (u, v) => `${v.m} slices`,
+      read: (u, v) => [["Slices", v.m], ["Length", u > 0.8 ? "half of C = πr" : "?"], ["Area", u > 0.9 ? "πr × r = πr²" : "?"]],
+      draw(k, u, v) { k.bg("#EAF4FB", P.paper); const m = v.m, R = 74, C = [180, 86], a = TAU / m, w = R * Math.sin(a / 2) * 1, tot = w * m, yT = 186, H = R * Math.cos(a / 2); for (let i = 0; i < m; i++) { const t = ease(clamp(seg(u, 0.12, 0.76) * 1.7 - (i / m) * 0.7)), up = i % 2 === 0, x = 180 - tot / 2 + w * (i + 0.5), rot0 = (i + 0.5) * a, apex = up ? [x, yT] : [x, yT + H], r1 = up ? PI : 0; let d = r1 - rot0; while (d > PI) d -= TAU; while (d < -PI) d += TAU; k.at(lerp(C[0], apex[0], t), lerp(C[1], apex[1], t), rot0 + d * t, () => { k.c.beginPath(); k.c.moveTo(0, 0); k.c.arc(0, 0, R, -PI / 2 - a / 2, -PI / 2 + a / 2); k.c.closePath(); k.style({ f: up ? P.goldL : P.skyL, s: P.ink, w: m > 24 ? 0.9 : 1.6 }); }); } const e = seg(u, 0.8, 0.9); if (e > 0) k.alpha(e, () => { k.text(`πr, half of the edge`, 180, yT + H + 18, { size: 14, c: P.coralD }); k.text("r", 180 - tot / 2 - 12, yT + H / 2, { size: 15, c: P.coralD }); }); G.say(k, seg(u, 0.9, 1), "area = πr × r = πr²", 180, 296, { size: 16, c: P.plum }); },
+    },
+  });
+
+  /* two ropes round two circles, one 1 cm wider: the longer rope is always longer by π */
+  function ropes(k, u, v) {
+    k.bg("#F1EDFB", P.paper); const d = 2 * v.r, s = 292 / (PI * (d + 1)), t = ease(seg(u, 0.14, 0.66)); k.text(`diameters ${n(d)} cm and ${n(d + 1)} cm`, 180, 20, { size: 14.5, c: P.plum });
+    const rope = (D, y, col) => { const L = PI * D * s, h = PI * (1 - t), cx = lerp(180, 34 + L / 2, t); k.c.beginPath(); for (let j = 0; j <= 60; j++) { const q = j / 30 - 1; let X, Y; if (h < 0.02) { X = cx + (q * L) / 2; Y = y; } else { const R = L / (2 * h); X = cx + Math.sin(q * h) * R; Y = y - (1 - Math.cos(q * h)) * R; } j ? k.c.lineTo(X, Y) : k.c.moveTo(X, Y); } k.style({ s: col, w: 5 }); };
+    rope(d, lerp(120, 158, t), P.sky); rope(d + 1, lerp(124 + 4, 188, t), P.coral); if (t >= 1) { k.text(`${n(d)}π`, 34 + (PI * d * s) / 2, 142, { size: 14, c: P.skyD }); k.text(`${n(d + 1)}π`, 34 + (PI * d * s) / 2, 206, { size: 14, c: P.coralD }); k.line(34 + PI * d * s, 150, 34 + PI * d * s, 198, P.ink, 1.6, [4, 3]); k.rect(34 + PI * d * s, 182, PI * s * seg(u, 0.7, 0.8), 12, { f: P.gold, s: P.ink, w: 1.4 }); }
+    G.say(k, seg(u, 0.78, 0.88), `${n(d + 1)}π − ${n(d)}π = π`, 180, 240, { size: 16, c: P.goldD }); G.say(k, seg(u, 0.88, 1), "π cm more, for any circle at all", 180, 270, { size: 15.5, c: P.coralD });
+  }
+
+  /* ---- Visual Lab ---- */
+  const { pick, randInt } = window.MS;
+  window.MS.registerLabs({
+    8: window.MS.sceneLab({
+      missions: window.MS.labs[8].missions,
+      tabs: [{ label: "Polygon → π", scene: "8-poly", vals: { m: 6 }, controls: [{ id: "m", label: "Sides", min: 3, max: 60, step: 1 }] }, { label: "Wedge-to-Rectangle Area", scene: "8-wedge", vals: { m: 8 }, controls: [{ id: "m", label: "Slices", min: 4, max: 48, step: 2 }] }, { label: "Rolling wheel", scene: "8-1", vals: { r: 5 }, controls: [{ id: "r", label: "Radius", min: 1, max: 15, step: 0.5, unit: "cm" }] }],
+      check(v, tab, mark, u) { if (tab === 0 && v.m >= 24 && u > 0.86) mark(1); if (tab === 1 && u > 0.7) { mark(2); if (v.m >= 20) mark(3); } },
+    }),
+  });
+
+  /* ---- Six stages ---- */
+  const T = window.MS.sceneTask, plot = window.INTERACTIVE_PLAY[8];
+  window.MS.registerPlay(8, [
+    () => Object.assign(plot(1), { motion: { scene: "8-1", vals: { r: 5 } } }),
+    () => {
+      const r = randInt(2, 15); return T({
+        subtopic: "Find Radius", scene: "8-1", start: { r: 1 }, sol: { r }, goal: v => v.r === r, controls: [{ id: "r", label: "Radius", min: 1, max: 15, step: 0.5, unit: "cm" }],
+        prompt: `One turn of the wheel must cover exactly <strong>${2 * r}π cm</strong>. Set the radius.`, ml: `ചക്രം ഒരു തവണ ഉരുളുമ്പോൾ കൃത്യം ${2 * r}π cm പോകണം. ആരം ക്രമീകരിക്കൂ.`, hint: `C = 2πr. What times 2 is ${2 * r}?`, hintMl: `C = 2πr. ${2 * r}-ന്റെ പകുതി എത്ര?`,
+        why: `2πr = ${2 * r}π, so r = <strong>${r} cm</strong>.`, whyMl: `2πr = ${2 * r}π, r = ${r} cm.`, ok: () => `2 × π × ${r} = ${2 * r}π cm.`, bad: v => `Radius ${n(v.r)} rolls ${n(2 * v.r)}π cm. You need ${2 * r}π cm.`,
+      });
+    },
+    () => {
+      const o = pick([["3.14", "22/7", "3"], ["3.14", "22/7", "√10"], ["355/113", "22/7", "3.14"], ["3", "√10", "3.14"]]), best = o.reduce((a, b) => (Math.abs(VAL[a] - PI) < Math.abs(VAL[b] - PI) ? a : b)); return T({
+        subtopic: "π History", scene: "8-2", start: { cmp: o }, choices: o.map(z => ({ label: z, ok: z === best, vals: { cmp: o }, why: `${z} = ${n(VAL[z], 5)} is off by ${n(Math.abs(VAL[z] - PI), 5)}.` })),
+        prompt: "People used all three for π. Which one is <strong>closest</strong>? Choose, then magnify.", ml: "ഇവ മൂന്നും π-യ്ക്ക് പകരം ഉപയോഗിച്ചിരുന്നു. ഏറ്റവും അടുത്തത് ഏത്?", hint: "π = 3.14159…  Turn each one into a decimal.", hintMl: "π = 3.14159… ഓരോന്നും ദശാംശമാക്കൂ.",
+        why: `${best} = ${n(VAL[best], 6)} is off by only ${n(Math.abs(VAL[best] - PI), 6)}.`, whyMl: `${best} = ${n(VAL[best], 6)}. ഏറ്റവും കുറഞ്ഞ വ്യത്യാസം.`, ok: () => `${best} is the closest of the three.`,
+      });
+    },
+    () => {
+      const R = randInt(3, 12); return T({
+        subtopic: "Circle Area", scene: "8-3", start: { R: 2, r: 0 }, sol: { R }, goal: v => v.R === R, controls: [{ id: "R", label: "Radius", min: 2, max: 15, step: 1, unit: "cm" }],
+        prompt: `Make a circle of area exactly <strong>${R * R}π cm²</strong>.`, ml: `പരപ്പളവ് കൃത്യം ${R * R}π cm² ഉള്ള വൃത്തം ഉണ്ടാക്കൂ.`, hint: `Area = πr². Which number times itself is ${R * R}?`, hintMl: `പരപ്പളവ് = πr². ${R * R} ഏതിന്റെ വർഗം?`,
+        why: `${R} × ${R} = ${R * R}, so r = <strong>${R} cm</strong>.`, whyMl: `${R} × ${R} = ${R * R}, r = ${R} cm.`, ok: () => `π × ${R}² = ${R * R}π cm².`, bad: v => `Radius ${v.R} gives ${v.R * v.R}π cm². You need ${R * R}π.`,
+      });
+    },
+    () => {
+      const [R, r] = pick([[5, 3], [5, 4], [10, 8], [10, 6], [13, 12], [7, 3], [9, 6], [8, 5], [12, 10]]), A = R * R - r * r; return T({
+        subtopic: "Ring Area", scene: "8-3", start: { R, r: r === 1 ? 2 : 1 }, sol: { r }, goal: v => v.r === r, controls: [{ id: "r", label: "Hole radius", min: 0, max: R - 1, step: 1, unit: "cm" }],
+        prompt: `Cut a hole in a disc of radius ${R} cm so that <strong>${A}π cm²</strong> is left.`, ml: `${R} cm ആരമുള്ള വൃത്തത്തിൽ നിന്ന് ${A}π cm² ബാക്കി വരുന്ന വിധം നടുവ് മുറിക്കൂ.`, hint: `The whole disc is ${R * R}π. How much must go?`, hintMl: `മുഴുവൻ ${R * R}π. എത്ര പോകണം?`,
+        why: `${R * R} − ${A} = ${r * r} = ${r}², so the hole has radius <strong>${r} cm</strong>.`, whyMl: `${R * R} − ${A} = ${r * r}, r = ${r} cm.`, ok: () => `${R * R}π − ${r * r}π = ${A}π cm².`, bad: v => `A hole of radius ${v.r} leaves ${R * R - v.r * v.r}π. You need ${A}π.`,
+      });
+    },
+    () => {
+      const r = pick([5, 10, 15, 20, 25, 35]), tn = randInt(2, 8), D = 2 * r * tn; return T({
+        subtopic: "Wheel & Rope", scene: "8-1", start: { r, tn: 1 }, sol: { tn }, goal: v => v.tn === tn, controls: [{ id: "tn", label: "Turns", min: 1, max: 10, step: 1 }],
+        prompt: `A well wheel has radius ${r} cm. How many turns wind up <strong>${D}π cm</strong> of rope (about ${n(D * PI, 0)} cm)?`, ml: `കിണറ്റിലെ കപ്പിയുടെ ആരം ${r} cm. ${D}π cm കയർ ചുറ്റാൻ എത്ര തവണ തിരിയണം?`, hint: `One turn winds 2 × ${r}π = ${2 * r}π cm.`, hintMl: `ഒരു തവണ ${2 * r}π cm.`,
+        why: `${D}π ÷ ${2 * r}π = <strong>${tn} turns</strong>.`, whyMl: `${D}π ÷ ${2 * r}π = ${tn}.`, ok: () => `${tn} × ${2 * r}π = ${D}π cm.`, bad: v => `${v.tn} turns wind ${2 * r * v.tn}π cm. You need ${D}π cm.`,
+      });
+    },
+  ]);
+})();
+
 window.addEventListener("DOMContentLoaded", () => window.MS.init());
 </script>
 </body>
