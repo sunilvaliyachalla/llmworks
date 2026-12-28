@@ -2416,6 +2416,7 @@ input[type="range"] { height: 30px; background: transparent; touch-action: pan-y
 .e-morebox{position:relative;height:0;z-index:2}
 .e-more{position:absolute;right:10px;bottom:6px;width:42px;height:42px;border-radius:50%;border:2px solid #fff;background:var(--ink2);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 5px #0005;padding:0}
 .e-foot{flex:none;background:#f1ecf8;border-top:1.5px solid #d3c8e2;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
+.e-tools{max-height:36dvh;overflow-y:auto}.e-tools:empty{display:none}.e-tools:not(:empty){margin:-3px 0 5px}
 .e-acts{display:flex;gap:10px}.e-acts .iplay-actions{display:contents}
 .easy .e-btn,.easy .e-acts .iplay-actions .btn{flex:1;min-height:50px;border-radius:11px;font-size:18px;line-height:1.15;font-weight:700;cursor:pointer;padding:4px 10px 1px;border:2px solid var(--ink2);box-shadow:none;transform:none;background:var(--ink2);color:#fff}
 .easy .e-btn.help,.easy .e-acts .iplay-actions .btn:not(.btn-mint){background:#fff;color:var(--ink2)}
@@ -2427,8 +2428,8 @@ input[type="range"] { height: 30px; background: transparent; touch-action: pan-y
 /* ---- sliders, choices, numbers ---- */
 .easy .e-note .widget-controls{display:grid;grid-template-columns:1fr;gap:0;margin:4px 0 0!important}
 /* name, value and slider in one row, so that all sliders are in sight */
-.easy .e-note .ctrl-group{display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);gap:0 14px;align-items:center;min-height:40px;margin:0}
-.easy .e-note .ctrl-label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15.5px;font-weight:600;color:var(--text);margin:0;line-height:1.15}
+.easy .e-note .ctrl-group{display:grid;grid-template-columns:minmax(0,54%) minmax(0,1fr);gap:0 12px;align-items:center;min-height:38px;margin:0}
+.easy .e-note .ctrl-label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px;font-weight:600;color:var(--text);margin:0;line-height:1.15}
 .easy .ctrl-label .val{color:var(--ink2);font-weight:750;background:none;padding:0;font-size:16.5px;font-family:inherit;white-space:nowrap}
 .easy .e-note input[type=range]{width:100%;height:34px;margin:0;accent-color:var(--ink2)}
 .easy .e-note select{min-height:44px;font-size:16px}
@@ -8759,8 +8760,8 @@ window.ML_FULL = {
       this.body = h("div", { class: "e-body", "aria-live": "polite" });
       this.scroll = h("div", { class: "e-scroll", onscroll: () => this.peek() }, h("div", { class: "e-meta" }, this.left, this.right), this.body);
       this.more = h("button", { type: "button", class: "e-more", hidden: true, "aria-label": t("more"), onclick: () => { this.scroll.scrollBy({ top: this.scroll.clientHeight * 0.7, behavior: calm() ? "auto" : "smooth" }); } }, icon("down"));
-      this.acts = h("div", { class: "e-acts" });
-      el.replaceChildren(h("section", { class: "e-board", "aria-label": "Picture" }, this.pic), h("section", { class: "e-note" }, this.scroll, h("div", { class: "e-morebox" }, this.more), h("div", { class: "e-foot" }, this.acts)));
+      this.tools = h("div", { class: "e-tools" }); this.acts = h("div", { class: "e-acts" });
+      el.replaceChildren(h("section", { class: "e-board", "aria-label": "Picture" }, this.pic), h("section", { class: "e-note" }, this.scroll, h("div", { class: "e-morebox" }, this.more), h("div", { class: "e-foot" }, this.tools, this.acts)));
       if (window.ResizeObserver) { this.ro = new ResizeObserver(() => { if (!document.body.contains(el)) { this.ro.disconnect(); return; } this.fit(); }); this.ro.observe(this.body); this.ro.observe(el); }
     }
     /* A lab or game draws itself into one box. Its picture goes on the board, its big buttons to the bottom, the rest into the notebook. */
@@ -8772,7 +8773,11 @@ window.ML_FULL = {
     }
     mode(m) { this.el.dataset.mode = m; }
     label(left, right) { this.left.textContent = left || ""; this.right.textContent = right || ""; }
-    show(...nodes) { this.body.replaceChildren(...nodes.flat().filter(Boolean)); this.scroll.scrollTop = 0; this.fit(); }
+    /* Sliders stand at the bottom above the button, always in sight. All else goes into the notebook. */
+    show(...nodes) {
+      const list = nodes.flat().filter(Boolean), tool = n => n.nodeType === 1 && n.matches(".widget-controls,.e-picks");
+      this.body.replaceChildren(...list.filter(n => !tool(n))); this.tools.replaceChildren(...list.filter(tool)); this.scroll.scrollTop = 0; this.fit();
+    }
     /* The moving picture. The same key keeps the picture that is already there. */
     picture(key, id, vals, o = {}) {
       if (this.key === key) return this.st; if (this.st) this.st.stop();
