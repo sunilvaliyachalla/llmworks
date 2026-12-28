@@ -43,7 +43,7 @@ async function bytes(url, options, size) {
 }
 
 /* ---------- Loader: twenty bubbles that fill as the files arrive ---------- */
-const ENGINE_SIZE = 683969; /* tools/build_engine.sh keeps this right */
+const ENGINE_SIZE = 651196; /* tools/build_engine.sh keeps this right */
 const loader = {
   files: new Map(), first: false, quiet: 0,
   start(expected, first) { this.files = new Map(Object.entries(expected).map(([u, size]) => [u, [0, size]])); this.first = first; $('loading').hidden = false; $('load-again').hidden = true; this.draw(); this.watch(); },
