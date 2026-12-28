@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Phone height and swipe check</title>
+<style>body{font:14px/1.4 system-ui;margin:8px}iframe{border:1px solid #999;position:absolute;left:-3000px;top:0}pre{white-space:pre-wrap;margin:0}</style></head>
+<body><pre id="out">running</pre>
+<script>
+/* check.html?game=../scert9thstandardscince/&routes=ch1-lab,ch2-game-1&bar=56&sizes=360x640,412x780
+   Opens each place in a frame of the size that is SEEN on a phone. On a phone 100vh is the size without the address bar, so every vh length of the
+   page's own styles is made longer by the bar here. Then: is the last button in sight, does the page itself stay still, and from how many points
+   of the screen does a swipe up reach the hidden words (by the rules a browser follows: touch-action, then the nearest box that can scroll)? */
+const q = new URLSearchParams(location.search), game = q.get("game"), bar = +(q.get("bar") ?? 56), out = document.getElementById("out"), sleep = ms => new Promise(r => setTimeout(r, ms));
+const routes = (q.get("routes") || "hub").split(","), sizes = (q.get("sizes") || "360x640").split(",").map(s => s.split("x").map(Number)), par = +(q.get("par") || 6);
+function longer(doc) {
+  let n = 0; const each = rules => { for (const r of rules) { if (r.cssRules && r.cssRules.length) each(r.cssRules); if (!r.style) continue; for (const p of [...r.style]) { const v = r.style.getPropertyValue(p); if (/(^|[^a-z\d.])[\d.]+vh/.test(v) && !/dvh|svh/.test(v)) { r.style.setProperty(p, v.replace(/([\d.]+)vh/g, (_, x) => `calc(${x}vh + ${x * bar / 100}px)`), r.style.getPropertyPriority(p)); n++; } } } };
+  for (const s of doc.styleSheets) try { each(s.cssRules); } catch (_) {} return n;
+}
+function pan(win, el) { /* which box moves when a finger goes up here? null: none, "game": the picture keeps the finger */
+  let a = el; while (a && a.nodeType === 1) {
+    const c = win.getComputedStyle(a); if (!/auto|manipulation|pan-y/.test(c.touchAction)) return "game";
+    if (/auto|scroll/.test(c.overflowY) && a.scrollHeight - a.clientHeight > 1 && a !== win.document.documentElement && a !== win.document.body) { if (a.scrollHeight - a.scrollTop - a.clientHeight > 1) return a; if (c.overscrollBehaviorY !== "auto") return null; }
+    else if (/auto|scroll/.test(c.overflowY) && a.scrollHeight > a.clientHeight + 1) return a;
+    a = a.parentElement;
+  }
+  const d = win.document.documentElement; return d.scrollHeight - win.innerHeight > 1 ? d : null;
+}
+async function one(route, [w, h]) {
+  const f = document.createElement("iframe"); f.width = w; f.height = h; f.src = `${game}?v=${Date.now()}#${route}`; document.body.append(f);
+  await new Promise(r => { f.onload = r; }); await sleep(250); const win = f.contentWindow, doc = f.contentDocument; longer(doc); win.dispatchEvent(new win.Event("resize")); await sleep(900);
+  const H = win.innerHeight, page = Math.max(0, doc.documentElement.scrollHeight - H), inside = doc.body.classList.contains("e-inside"), res = { route, size: `${w}x${h}`, page };
+  if (inside) {
+    const big = [...doc.querySelectorAll(".e-acts button")].filter(b => b.offsetParent || b.getClientRects().length), low = Math.max(...big.map(b => b.getBoundingClientRect().bottom));
+    res.button = Math.round(H - low); const desk = doc.querySelector(".e-desk"), sc = win.getComputedStyle(desk).overflowY === "auto" ? desk : doc.querySelector(".e-scroll"), hid = sc.scrollHeight - sc.clientHeight; res.hidden = Math.max(0, hid);
+    const top = doc.querySelector(".e-bar").getBoundingClientRect().bottom, foot = doc.querySelector(".e-foot").getBoundingClientRect(); res.seen = Math.round(foot.top - doc.querySelector(".e-board").getBoundingClientRect().bottom);
+    if (hid > 1) { let ok = 0, all = 0, kept = 0; for (let y = top + 6; y < H - 4; y += 14) for (let x = 8; x < w - 4; x += 22) { const el = doc.elementFromPoint(x, y); if (!el) continue; all++; const p = pan(win, el); if (p === "game") kept++; else if (p === sc) ok++; } res.swipe = Math.round(ok / all * 100); res.kept = Math.round(kept / all * 100);
+      sc.scrollTop = 99999; await sleep(120); const last = [...doc.querySelectorAll(".e-body > *")].filter(e => e.getClientRects().length).pop(); if (last) res.endGap = Math.round(doc.querySelector(".e-foot").getBoundingClientRect().top - last.getBoundingClientRect().bottom); res.moreGone = doc.querySelector(".e-more").hidden; res.boardStays = Math.round(doc.querySelector(".e-board").getBoundingClientRect().top - top); }
+    [...doc.querySelectorAll(".e-tools,.e-tabs,.lab-mode-row")].forEach(e => { if (e.scrollHeight - e.clientHeight > 1) (res.trap = res.trap || []).push(`${e.className.split(" ")[0]}+${e.scrollHeight - e.clientHeight}`); });
+  }
+  f.remove(); return res;
+}
+(async () => {
+  const jobs = sizes.flatMap(s => routes.map(r => [r, s])), done = []; let k = 0;
+  await Promise.all(Array.from({ length: par }, async () => { while (k < jobs.length) { const j = k++; try { done[j] = await one(...jobs[j]); } catch (e) { done[j] = { route: jobs[j][0], size: jobs[j][1].join("x"), error: String(e).slice(0, 90) }; } out.textContent = `running ${done.filter(Boolean).length} of ${jobs.length}`; } }));
+  const bad = r => r.error || (r.button !== undefined && (r.page > 1 || r.button < 0)) || (r.hidden > 13 && r.swipe + r.kept < 97) || r.trap || (r.endGap !== undefined && r.endGap < 0) || r.moreGone === false || r.boardStays;
+  const sh = r => Object.entries(r).map(([a, b]) => a === "route" || a === "size" ? b : `${a}:${b}`).join(" ");
+  const list = q.get("all") ? done : done.filter(bad), ins = done.filter(r => r.button !== undefined), min = (a, f) => a.length ? Math.min(...a.map(f)) : "-";
+  out.textContent = `DONE ${jobs.length} places, ${done.filter(bad).length} with a fault. Page moves at most ${Math.max(...ins.map(r => r.page), 0)} px. Button above the lower edge by at least ${min(ins, r => r.button)} px. Room for words at least ${min(ins, r => r.seen)} px. Swipe works from at least ${min(ins.filter(r => r.hidden > 13), r => r.swipe)} % of the points (${ins.filter(r => r.hidden > 13).length} places with hidden words).\n` + list.slice(0, 60).map(sh).join("\n");
+})();
+</script></body></html>
