@@ -8469,7 +8469,7 @@ window.ML_FULL = {
       tabs: [{ label: "Sound wave", scene: "lab-8", vals: { f: 440, a: 50 }, controls: [{ id: "f", label: "Frequency (pitch)", min: 220, max: 880, step: 20, unit: "Hz" }, { id: "a", label: "Amplitude (loudness)", min: 10, max: 100, step: 5, unit: "%" }] }, { label: "Medium race", scene: "8-2", vals: { race: 1 }, controls: [] }],
       check(v, tab, mark, u) { if (u < 1) return; if (tab === 1) mark(3); else if (v.a !== 50) mark(2); },
       wire(host, vals, mark) {
-        host.querySelector("[data-note]").onclick = () => { const v = vals(); if (window.MS.state.muted || !v.f) return; try { const AC = window.AudioContext || window.webkitAudioContext; const c = playNote || (playNote = new AC()); if (c.state === "suspended") c.resume(); const o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.frequency.value = v.f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime((v.a / 100) * 0.2, t + 0.03); g.gain.linearRampToValueAtTime(0.0001, t + 0.9); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.95); } catch (_) {} if (v.f > 600) mark(1); };
+        host.querySelector("[data-note]").onclick = () => { const v = vals(); if (v.f > 600) mark(1); if (window.MS.state.muted || !v.f) return; try { const AC = window.AudioContext || window.webkitAudioContext; const c = playNote || (playNote = new AC()); if (c.state === "suspended") c.resume(); const o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.frequency.value = v.f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime((v.a / 100) * 0.2, t + 0.03); g.gain.linearRampToValueAtTime(0.0001, t + 0.9); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.95); } catch (_) {} };
       },
     }),
   });
