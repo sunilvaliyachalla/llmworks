@@ -2461,6 +2461,7 @@ input[type="range"] { height: 30px; background: transparent; touch-action: pan-y
 .e-hero h1 small{display:block;font-size:20px;font-weight:600;letter-spacing:0;color:#17553a;margin-top:6px;font-stretch:100%}
 .easy .e-book{display:inline-block;background:var(--deep);color:#fff;font-size:16px;font-weight:700;padding:4px 12px 1px;border-radius:7px;margin-bottom:9px}
 .easy .e-lead{font-size:17px;line-height:1.35;margin:8px 0 12px;max-width:32em}
+.e-hero .e-words{margin:10px 0 14px;max-width:36em}.e-hero .e-say p{font-size:17px}.e-hero .e-say.ml p{font-size:15.5px;line-height:1.45}
 .easy .e-hero .e-btn{padding:4px 22px 1px;min-height:52px;font-size:19px}
 .e-heropic{margin-top:12px;border-radius:12px;overflow:hidden;box-shadow:0 0 0 2px var(--deep);max-width:560px;height:clamp(104px,29vw,166px)}
 .easy .e-heropic.whole{height:auto}
@@ -14419,6 +14420,7 @@ window.ML_FULL = {
     hide: ["Test me: hide the formulas", "സ്വയം പരീക്ഷിക്കാം: മറച്ചു വെക്കൂ"], unhide: ["Show the formulas", "എല്ലാം കാണിക്കൂ"], find: ["Find a formula", "സൂത്രവാക്യം തിരയൂ"], toLesson: ["Open the lesson", "പാഠം തുറക്കാം"], tapSee: ["Tap to see", "കാണാൻ തൊടുക"], onlyHere: ["Your stars are kept only on this device.", "നക്ഷത്രങ്ങൾ ഈ ഉപകരണത്തിൽ മാത്രമാണ് സൂക്ഷിക്കുന്നത്."],
     chapters: ["All chapters", "എല്ലാ അധ്യായങ്ങളും"], part: ["Part {n}", "ഭാഗം {n}"], more2: ["More", "കൂടുതൽ"], lead: ["Watch it move, try it yourself, see why, then play.", "ചലിക്കുന്നത് കാണാം, സ്വയം ചെയ്തു നോക്കാം, കാരണം അറിയാം, പിന്നെ കളിക്കാം."],
     startChapter: ["Start with chapter {n}", "അധ്യായം {n} തുടങ്ങാം"], goChapter: ["Go on with chapter {n}", "അധ്യായം {n} തുടരാം"], lessonsDone: ["{a} of {b} lessons done", "{b} പാഠങ്ങളിൽ {a} എണ്ണം കഴിഞ്ഞു"], vaultHook: ["Every rule and formula in one place.", "എല്ലാ നിയമങ്ങളും സൂത്രവാക്യങ്ങളും ഒരിടത്ത്."],
+    bookPage: ["Book page", "പുസ്തകത്തിൽ പേജ്"],
     arenaName: ["Mastery Arena", "മാസ്റ്ററി അരീന"], arenaLine: ["One game from each chapter, mixed up.", "ഓരോ അധ്യായത്തിൽ നിന്നും ഒരു കളി, ഇടകലർത്തി."], arenaHint: ["Help is always there. Your best grade is kept.", "സഹായം എപ്പോഴുമുണ്ട്. ഏറ്റവും നല്ല ഗ്രേഡ് സൂക്ഷിക്കും."], arenaAll: ["All {n} chapters", "{n} അധ്യായങ്ങളും"], arenaFive: ["Only 5", "5 എണ്ണം മാത്രം"], best: ["Best", "മികച്ചത്"], grade: ["Grade", "ഗ്രേഡ്"],
     listen: ["Listen in English", "മലയാളത്തിൽ കേൾക്കാം"],
   };
@@ -14806,7 +14808,7 @@ window.ML_FULL = {
     const card = (to, pic, name, hook, foot) => h("li", null, h("button", { type: "button", class: "e-card", onclick: press(() => MS.navigate(Object.assign({ view: "chapter", chId: ch.id }, to))) }, h("span", { class: "e-thumb" }, pic), h("span", { class: "e-ct" }, name, hook && h("span", { class: "e-hook" }, hook), h("span", { class: "e-cf" }, foot))));
     const hero = h("div", { class: "e-heropic" });
     main.className = "e-page"; main.replaceChildren(
-      h("header", { class: "e-hero" }, h("div", { class: "e-wrap" }, h("div", null, h("p", { class: "e-book" }, `${opt.name} · ${t("chapter")} ${ch.id}`), named("h1", chapterName(ch)), h("p", { class: "e-lead" }, lang() === "ml" ? ml(`ch.${ch.id}.tagline`) || ch.tagline : ch.tagline),
+      h("header", { class: "e-hero" }, h("div", { class: "e-wrap" }, h("div", null, h("p", { class: "e-book" }, `${opt.name} · ${t("chapter")} ${ch.id}${ch.page ? ` · ${t("bookPage")} ${ch.page}` : ""}`), named("h1", chapterName(ch)), words(esc(ch.tagline), ml(`ch.${ch.id}.tagline`)),
         h("button", { type: "button", class: "e-btn main", onclick: press(() => MS.navigate({ view: "chapter", chId: ch.id, tab: "study", lessonIdx: i, sec: nextPart(ch.lessons[i]) })) }, begun ? t("goOn", { n: i + 1 }) : t("start"))), hero)),
       h("ol", { class: "e-cards e-wrap" }, ch.lessons.map((l, n) => card({ tab: "study", lessonIdx: n, sec: nextPart(l) }, thumb(l.id, MS.sceneVals(l)), numbered("b", n + 1, lessonName(l)), null, [dots(4, partsOf(l).length), MS.state.completedLessons[l.id] && icon("tick", 20)])),
         MS.labs[ch.id] && card({ tab: "lab" }, thumb(ch.lessons[ch.lessons.length - 1].id, MS.sceneVals(ch.lessons[ch.lessons.length - 1]), 1), h("b", null, t("labCard")), t("labHook", { n: nm }), [dots(nm, missionsDone(ch))]),
