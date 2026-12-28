@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Class 9 Physics</title>
 <meta name="description" content="Class 9 Physics, SCERT Kerala: moving pictures first, one step at a time, in English and Malayalam.">
 <meta name="theme-color" content="#3a1d52">
@@ -2368,16 +2368,23 @@ input[type="range"] { height: 30px; background: transparent; touch-action: pan-y
 .e-tabs .here{color:var(--sun);border-color:var(--sun)}
 
 /* ---- board and notebook ---- */
-.e-inside{overflow:hidden;height:100vh;height:100dvh;display:flex;flex-direction:column}
-.easy .e-desk{flex:1;min-height:0;display:flex;flex-direction:column;max-width:none;width:100%;margin:0;padding:0;animation:none}
-.e-board{flex:none;background:var(--board);touch-action:manipulation}
+/* A lesson fills exactly what is seen of the screen, with the address bar of the browser shown or not, and the page itself never moves.
+   Each game's own body rule asks for 100vh, which on a phone is higher than what is seen: the large button then lay below the edge. */
+.e-html{scroll-behavior:auto}.e-still{overscroll-behavior:none}
+.easy{min-height:0}
+.e-inside{position:fixed;top:0;right:0;bottom:0;left:0;overflow:hidden;display:flex;flex-direction:column}
+.easy .e-desk{flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none;scrollbar-width:thin;scrollbar-color:#cbbfdd transparent;display:flex;flex-direction:column;max-width:none;width:100%;margin:0;padding:0;animation:none}
+.e-board{flex:none;position:sticky;top:0;z-index:2;background:var(--board);touch-action:manipulation}
 .e-board::after{content:"";display:block;height:9px;background:repeating-linear-gradient(90deg,var(--edge))}
 .nopic .e-pic{display:none}
 .e-desk{--h:44dvh}.e-desk[data-mode=look]{--h:46dvh}.e-desk[data-mode=read]{--h:31dvh}.e-desk[data-mode=work]{--h:37dvh}.e-desk[data-mode=do]{--h:38dvh}
+/* a browser that does not know dvh */
+@supports not (height:1dvh){.e-desk[data-mode]{--h:36vh}.e-desk[data-mode=read]{--h:28vh}.e-tools{max-height:32vh}}
 .e-pic{--ar:1.13}
 .easy .e-pic .mo,.easy .e-pic .task-stage,.easy .e-pic .lab-stage-host{margin:0;max-width:none}
 .easy .e-pic .mo-cv,.easy .e-pic .iplay-canvas-wrap{margin:0 auto;padding:0;border:0;border-radius:0;background:none;box-shadow:none;width:100%;max-width:min(100%,calc(var(--bh,var(--h))*var(--ar)))}
-.easy .e-pic .iplay-canvas-wrap svg{display:block;width:100%;height:auto;max-width:none;max-height:none;border:0;border-radius:0;touch-action:none}
+.easy .e-pic .iplay-canvas-wrap svg{display:block;width:100%;height:auto;max-width:none;max-height:none;border:0;border-radius:0;touch-action:inherit}
+.easy .iplay-canvas-wrap{touch-action:pan-y}.easy .e-pic .iplay-canvas-wrap .e-drag{touch-action:none}
 .easy .e-pic .mo-bar{max-width:560px;margin:0 auto;padding:3px 10px 2px;gap:8px;min-height:40px}
 .easy .e-pic .mo-bar .btn{min-height:34px;padding:3px 11px 1px;border:1.5px solid #a292c6;border-radius:9px;background:#fff;color:var(--ink2);box-shadow:none;font-size:14.5px;font-weight:650;transform:none}
 .easy .e-pic .mo-time{font-size:14px;color:var(--text);min-width:4.4em}
@@ -2387,8 +2394,8 @@ input[type="range"] { height: 30px; background: transparent; touch-action: pan-y
 .easy .readout-chip span{display:block;font-size:12.5px;font-weight:550;color:var(--soft);text-transform:none;letter-spacing:0;line-height:1.25}
 .easy .readout-chip strong{display:block;font:700 16px/1.25 Anek,system-ui,sans-serif;color:var(--text)}
 .e-desk[data-mode=read] .mo-bar{display:none}
-.e-note{flex:1;min-height:0;display:flex;flex-direction:column;background:linear-gradient(transparent 27px,var(--rule) 27px) 0 0/100% 28px,#fff}
-.e-scroll{scrollbar-width:thin;scrollbar-color:#cbbfdd transparent;position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 14px 10px}
+.e-note{flex:1 0 auto;display:flex;flex-direction:column;background:linear-gradient(transparent 27px,var(--rule) 27px) 0 0/100% 28px,#fff}
+.e-scroll{position:relative;flex:1 0 auto;padding:6px 14px 10px}
 .e-meta{display:flex;justify-content:space-between;gap:12px;font-size:14.5px;font-weight:600;color:var(--soft)}
 .e-part{color:var(--good)}
 .e-title,.e-line{font-size:20px;line-height:1.25;font-weight:700;color:var(--text)}
@@ -2413,9 +2420,8 @@ input[type="range"] { height: 30px; background: transparent; touch-action: pan-y
 .e-num{width:28px;height:28px;margin-top:5px;border-radius:50%;background:var(--ink2);color:#fff;font-weight:700;font-size:16px;display:grid;place-items:center;padding-top:2px}
 .e-back{border-radius:9px;padding:7px 11px 6px;margin-top:7px;font-size:17px;line-height:1.35}
 .e-back.yes{background:#e4f6ea;color:#0d5a39}.e-back.no{background:#ffe9ea;color:#8f1c28}
-.e-morebox{position:relative;height:0;z-index:2}
-.e-more{position:absolute;right:10px;bottom:6px;width:42px;height:42px;border-radius:50%;border:2px solid #fff;background:var(--ink2);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 5px #0005;padding:0}
-.e-foot{flex:none;background:#f1ecf8;border-top:1.5px solid #d3c8e2;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
+.e-more{position:absolute;right:10px;bottom:calc(100% + 7px);width:42px;height:42px;border-radius:50%;border:2px solid #fff;background:var(--ink2);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 5px #0005;padding:0}
+.e-foot{flex:none;position:sticky;bottom:0;z-index:2;background:#f1ecf8;border-top:1.5px solid #d3c8e2;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
 .e-tools{max-height:36dvh;overflow-y:auto}.e-tools:empty{display:none}.e-tools:not(:empty){margin:-3px 0 5px}
 .e-acts{display:flex;gap:10px}.e-acts .iplay-actions{display:contents}
 .easy .e-btn,.easy .e-acts .iplay-actions .btn{flex:1;min-height:50px;border-radius:11px;font-size:18px;line-height:1.15;font-weight:700;cursor:pointer;padding:4px 10px 1px;border:2px solid var(--ink2);box-shadow:none;transform:none;background:var(--ink2);color:#fff}
@@ -2487,8 +2493,8 @@ input[type="range"] { height: 30px; background: transparent; touch-action: pan-y
 .e-link{align-self:flex-start;margin-top:auto;min-height:44px;border:0;background:none;color:var(--ink2);font-size:17px;font-weight:650;text-decoration:underline;padding:0;cursor:pointer}
 
 /* ---- menu ---- */
-.e-shade{position:fixed;inset:0;z-index:60;background:rgba(36,26,53,.5);display:flex;align-items:flex-end;justify-content:center}
-.e-sheet{width:100%;max-width:520px;max-height:92dvh;overflow-y:auto;background:#fff;border-radius:16px 16px 0 0;padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));display:grid}
+.e-shade{position:fixed;inset:0;touch-action:none;z-index:60;background:rgba(36,26,53,.5);display:flex;align-items:flex-end;justify-content:center}
+.e-sheet{touch-action:pan-y;width:100%;max-width:520px;max-height:92vh;max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;background:#fff;border-radius:16px 16px 0 0;padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));display:grid}
 .easy .e-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;border:0;border-bottom:1.5px solid var(--rule);background:none;color:var(--text);font-size:17px;font-weight:600;text-align:left;text-decoration:none;padding:4px 2px;cursor:pointer}
 .easy div.e-row,.easy p.e-row{cursor:default}.easy .e-xp{color:var(--soft)}.easy .e-row.soft{color:#a3243a;border-bottom:0}
 .e-seg{display:inline-flex;border:2px solid var(--ink2);border-radius:10px;overflow:hidden}.e-seg button{min-height:42px;min-width:52px;border:0;background:#fff;color:var(--ink2);font-size:15.5px;font-weight:650;padding:3px 10px 1px;cursor:pointer}.e-seg .on{background:var(--ink2);color:#fff}
@@ -2499,12 +2505,14 @@ input[type="range"] { height: 30px; background: transparent; touch-action: pan-y
 
 @media (max-height:770px) and (max-width:859px){.e-desk[data-mode=do] .e-words.big .en p,.e-mission .en p{font-size:16.5px;line-height:1.3}.e-desk[data-mode=do] .e-words .ml p{font-size:15px;line-height:1.42}.e-desk[data-mode=do] .task-choices .btn{min-height:42px;font-size:16px;padding:3px 11px 1px}.e-desk[data-mode=do] .task-choices{gap:6px}}
 
+/* four or five sliders: two beside each other, the name above */
+.easy .e-foot .widget-controls:has(>.ctrl-group:nth-child(4)){grid-template-columns:1fr 1fr;gap:0 16px}
+.easy .e-foot .widget-controls:has(>.ctrl-group:nth-child(4)) .ctrl-group{display:block;min-height:46px}
+.easy .e-foot .widget-controls:has(>.ctrl-group:nth-child(4)) .ctrl-label{font-size:14px}.easy .e-foot .widget-controls:has(>.ctrl-group:nth-child(4)) input[type=range]{display:block;height:27px}
+
 /* the pictures of a lab in one row that slides sideways, so that the mission stays in sight */
 @media (max-width:859px){.easy .e-foot .lab-mode-row{flex-wrap:nowrap;margin:0 0 4px!important;scroll-padding:0 40px}.easy .e-foot .lab-mode-row .btn{font-size:15px;padding:4px 11px 2px;min-height:40px}
-  /* four or five sliders: two beside each other, the name above */
-  .easy .e-foot .widget-controls:has(>.ctrl-group:nth-child(4)){grid-template-columns:1fr 1fr;gap:0 16px}
-  .easy .e-foot .widget-controls:has(>.ctrl-group:nth-child(4)) .ctrl-group{display:block;min-height:46px}
-  .easy .e-foot .widget-controls:has(>.ctrl-group:nth-child(4)) .ctrl-label{font-size:14px}.easy .e-foot .widget-controls:has(>.ctrl-group:nth-child(4)) input[type=range]{display:block;height:27px}
+  .e-foot .e-picks{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;scroll-padding:0 40px;margin:0 0 4px!important}.e-foot .e-pick{flex:none;white-space:nowrap;min-height:42px;font-size:16px}
 }
 
 /* ---- a tall phone has room for the live numbers ---- */
@@ -2513,11 +2521,12 @@ input[type="range"] { height: 30px; background: transparent; touch-action: pan-y
 @media (max-width:389px){.e-tabs button{font-size:14.5px;padding-left:5px;padding-right:5px}.e-bar h1{font-size:17px}.e-say p{font-size:17px}.e-words.big .en p{font-size:18px}.easy .e-btn,.easy .e-acts .iplay-actions .btn{font-size:17px;padding-left:6px;padding-right:6px}}
 @media (max-height:620px) and (max-width:859px){.easy .e-btn,.easy .e-acts .iplay-actions .btn{min-height:46px}.e-foot{padding-top:6px;padding-bottom:6px}.e-tabs button{min-height:38px;padding-top:6px}}
 /* ---- a laptop, or a phone on its side: board left, notebook right ---- */
+@media (min-width:860px) and (min-height:521px){.e-tools{max-height:44dvh}}
 @media (min-width:860px),(min-width:640px) and (max-height:520px){
   .easy .e-bar{grid-template-columns:52px minmax(0,1fr) auto auto}.e-tabs{grid-column:3;grid-row:1}.e-tabs button{padding:10px 13px 6px;min-height:48px}.e-menu{grid-column:4}.e-bar h1{font-size:20px;padding-right:16px}
-  .easy .e-desk{flex-direction:row}.e-board{flex:1 1 56%;min-width:0;position:relative;padding-right:11px;display:flex;align-items:center;justify-content:center}.e-board::after{position:absolute;right:0;top:0;bottom:0;width:10px;height:auto;background:repeating-linear-gradient(var(--edge))}
+  .easy .e-desk{flex-direction:row}.e-board{flex:1 1 56%;min-width:0;height:100%;padding-right:11px;display:flex;align-items:center;justify-content:center}.e-board::after{position:absolute;right:0;top:0;bottom:0;width:10px;height:auto;background:repeating-linear-gradient(var(--edge))}
   .e-pic{width:100%}.e-desk[data-mode]{--h:calc(100dvh - 150px)}.e-desk[data-mode=read] .mo-bar{display:flex}.easy .e-pic .mo-read{display:grid}
-  .e-note{flex:1 1 44%;min-width:0;max-width:620px}.e-scroll{padding:14px 24px}.e-foot{padding:12px 24px 14px}.e-title,.e-line{font-size:23px}.e-say p{font-size:19px}.e-say.ml p{font-size:17.5px}.e-words.big .en p{font-size:21px}
+  .e-note{flex:1 1 44%;min-width:0;max-width:620px;min-height:100%;align-self:flex-start}.e-scroll{padding:14px 24px}.e-foot{padding:12px 24px 14px}.e-title,.e-line{font-size:23px}.e-say p{font-size:19px}.e-say.ml p{font-size:17.5px}.e-words.big .en p{font-size:21px}
   .easy .speaking-bar{top:60px;right:auto;left:12px}
   .e-shade{align-items:flex-start;justify-content:flex-end}.e-sheet{border-radius:0 0 0 16px;max-width:430px}
 }
@@ -8709,7 +8718,8 @@ window.ML_FULL = {
   const MS = window.MS, { Sfx, esc } = MS, { defaultState, getRank } = MS.core;
   const opt = Object.assign({ game: "game", name: "", only: null, full: "" }, window.EASY);
   const calm = () => !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const wide = () => !!(window.matchMedia && matchMedia("(min-width: 860px)").matches);
+  /* board left, notebook right: a laptop, or a phone on its side. The same line stands in frame.css */
+  const wide = () => !!(window.matchMedia && matchMedia("(min-width: 860px), (min-width: 640px) and (max-height: 520px)").matches);
 
   /* ---------- words of the frame, English and Malayalam ---------- */
   const T = {
@@ -8787,11 +8797,13 @@ window.ML_FULL = {
       this.el = el; el.className = "e-desk"; el.removeAttribute("style");
       this.pic = h("div", { class: "e-pic" }); this.left = h("span", { class: "e-part" }); this.right = h("span");
       this.body = h("div", { class: "e-body", "aria-live": "polite" });
-      this.scroll = h("div", { class: "e-scroll", onscroll: () => this.peek() }, h("div", { class: "e-meta" }, this.left, this.right), this.body);
-      this.more = h("button", { type: "button", class: "e-more", hidden: true, "aria-label": t("more"), onclick: () => { this.scroll.scrollBy({ top: this.scroll.clientHeight * 0.7, behavior: calm() ? "auto" : "smooth" }); } }, icon("down"));
+      this.scroll = h("div", { class: "e-scroll" }, h("div", { class: "e-meta" }, this.left, this.right), this.body);
+      this.more = h("button", { type: "button", class: "e-more", hidden: true, "aria-label": t("more"), onclick: () => { el.scrollBy({ top: this.room() * 0.7, behavior: calm() ? "auto" : "smooth" }); } }, icon("down"));
       this.tools = h("div", { class: "e-tools" }); this.acts = h("div", { class: "e-acts" });
-      el.replaceChildren(h("section", { class: "e-board", "aria-label": "Picture" }, this.pic), h("section", { class: "e-note" }, this.scroll, h("div", { class: "e-morebox" }, this.more), h("div", { class: "e-foot" }, this.tools, this.acts)));
-      if (window.ResizeObserver) { this.ro = new ResizeObserver(() => { if (!document.body.contains(el)) { this.ro.disconnect(); return; } this.fit(); }); this.ro.observe(this.body); this.ro.observe(this.scroll); }
+      this.board = h("section", { class: "e-board", "aria-label": "Picture" }, this.pic); this.foot = h("div", { class: "e-foot" }, this.more, this.tools, this.acts);
+      /* The desk is the only thing that scrolls. The board stays at its top and the buttons at its bottom, so a swipe that starts on the picture or on the buttons moves the words too. */
+      el.replaceChildren(this.board, h("section", { class: "e-note" }, this.scroll, this.foot)); el.onscroll = () => this.peek(); el.scrollTop = 0;
+      if (window.ResizeObserver) { this.ro = new ResizeObserver(() => { if (!document.body.contains(this.foot)) { this.ro.disconnect(); return; } this.fit(); }); [this.body, this.foot, el].forEach(n => this.ro.observe(n)); }
     }
     /* A lab or game draws itself into one box. Its picture goes on the board, its big buttons to the bottom, the rest into the notebook. */
     static around(box) {
@@ -8805,7 +8817,7 @@ window.ML_FULL = {
     /* Sliders stand at the bottom above the button, always in sight. All else goes into the notebook. */
     show(...nodes) {
       const list = nodes.flat().filter(Boolean), tool = n => n.nodeType === 1 && n.matches(".widget-controls,.ctrl-group,.e-picks,.lab-mode-row");
-      this.body.replaceChildren(...list.filter(n => !tool(n))); this.tools.replaceChildren(...list.filter(tool)); this.scroll.scrollTop = 0; this.fit();
+      this.body.replaceChildren(...list.filter(n => !tool(n))); this.tools.replaceChildren(...list.filter(tool)); this.el.scrollTop = 0; this.fit();
     }
     /* The moving picture. The same key keeps the picture that is already there. */
     picture(key, id, vals, o = {}) {
@@ -8823,16 +8835,19 @@ window.ML_FULL = {
       this.acts.replaceChildren(...list.filter(Boolean).map(b => (b.nodeType ? b : h("button", { type: "button", class: `e-btn ${b.kind || "main"}`, "aria-label": b.name, onclick: press(b.go) }, b.text))));
       if (had) this.acts.querySelector(".main")?.focus({ preventScroll: true });
     }
+    /* how high the part is in which the words are seen */
+    room() { return this.el.clientHeight - this.foot.offsetHeight - (wide() ? 0 : this.board.offsetHeight); }
     /* On a small phone the picture gives away some of its room, so that the words are not hidden. */
     fit() {
-      const s = this.scroll, b = this.pic.querySelector(".mo-cv") || this.pic.firstElementChild; this.el.style.removeProperty("--bh");
-      if (!b || wide() || !s.clientHeight) { this.peek(); return; }
-      /* the width is right at once; the height follows when the picture is drawn again, so it is worked out here */
-      const ar = parseFloat(getComputedStyle(this.pic).getPropertyValue("--ar")) || 1.13, now = b.clientWidth / ar, over = this.body.offsetTop + this.body.offsetHeight + 10 - (s.clientHeight - now + b.getBoundingClientRect().height), low = Math.max(210 / ar, now * (this.el.dataset.mode === "do" ? 0.8 : 0.74));
-      if (over > 0 && now > low) this.el.style.setProperty("--bh", `${Math.round(Math.max(low, now - over))}px`);
-      this.peek();
+      const b = this.pic.querySelector(".mo-cv") || this.pic.firstElementChild; this.el.style.removeProperty("--bh");
+      if (b && !wide() && this.el.clientHeight) {
+        /* the width is right at once; the height follows when the picture is drawn again, so it is worked out here */
+        const ar = parseFloat(getComputedStyle(this.pic).getPropertyValue("--ar")) || 1.13, now = b.clientWidth / ar, over = this.body.offsetTop + this.body.offsetHeight + 10 - (this.room() + b.getBoundingClientRect().height - now), low = Math.max(210 / ar, now * (this.el.dataset.mode === "do" ? 0.8 : 0.74));
+        if (over > 0 && now > low) this.el.style.setProperty("--bh", `${Math.round(Math.max(low, now - over))}px`);
+      }
+      this.el.style.scrollPadding = `${wide() ? 0 : this.board.offsetHeight}px 0 ${this.foot.offsetHeight}px`; this.peek();
     }
-    peek() { const s = this.scroll; this.more.hidden = s.scrollHeight - s.scrollTop - s.clientHeight < 14; }
+    peek() { const s = this.el; this.more.hidden = s.scrollHeight - s.scrollTop - s.clientHeight < 14; }
   }
 
   /* ---------- one step after another ---------- */
@@ -8977,6 +8992,27 @@ window.ML_FULL = {
     main.querySelector(".lab-mode-row")?.addEventListener("click", e => { if (e.target.closest("button")) { sized(desk); e.target.closest("button").scrollIntoView?.({ inline: "center", block: "nearest" }); } });
     if (!calm()) setTimeout(() => { if (document.body.contains(top)) desk.pic.querySelector(".mo-play")?.click(); }, 350);
   }
+  /* The first version kept every swipe on a game's picture for the game, also where there is nothing to drag. Here a swipe up or down moves
+     the page, except on a picture where a thing is dragged up and down. On a picture where points are tapped, a point is set when the finger
+     is lifted, so that a swipe sets none. run() builds the game; what its picture listens to is noted on the way. */
+  function touches(run) {
+    const P = window.SVGElement?.prototype, on = new Map(); if (!P) return run();
+    P.addEventListener = function (type, ...a) { on.set(this, (on.get(this) || new Set()).add(type)); return EventTarget.prototype.addEventListener.call(this, type, ...a); };
+    try { run(); } finally { delete P.addEventListener; }
+    on.forEach((types, svg) => {
+      if (!types.has("pointerdown")) return;
+      const box = svg.getAttribute("viewBox")?.split(/[\s,]+/).map(Number) || [], line = box[2] / box[3] > 2.5; /* a number line: only from side to side */
+      if (types.has("pointerup")) { if (!line) svg.classList.add("e-drag"); return; }
+      let tap = null, made = null;
+      svg.parentNode.addEventListener("pointerdown", e => { if (e === made) return; tap = e.pointerType === "touch" ? e : null; if (tap) e.stopPropagation(); }, true);
+      const lift = e => {
+        if (!svg.isConnected) { ["pointerup", "pointercancel"].forEach(x => window.removeEventListener(x, lift, true)); return; }
+        const d = tap; tap = null; if (!d || e.type !== "pointerup" || Math.hypot(e.clientX - d.clientX, e.clientY - d.clientY) > 14) return;
+        made = new PointerEvent("pointerdown", { clientX: d.clientX, clientY: d.clientY, bubbles: true, pointerType: "touch", pointerId: d.pointerId, isPrimary: true }); svg.dispatchEvent(made);
+      };
+      ["pointerup", "pointercancel"].forEach(x => window.addEventListener(x, lift, true));
+    });
+  }
   /* the shape of a picture that a lab or game has drawn itself */
   function sized(desk) {
     const c = desk.pic.querySelector(".mo-cv canvas"), s = desk.pic.querySelector("svg[viewBox]"), v = s && s.getAttribute("viewBox").split(/[\s,]+/).map(Number);
@@ -9004,7 +9040,7 @@ window.ML_FULL = {
         if (g.sceneTask) { if (!calm()) desk.pic.querySelector(".mo-play")?.click(); } else if (g.motion) { desk.picture("how", g.motion.scene, Object.assign({}, g.motion.vals), { minDur: 5 }); desk.play(); }
         close(h("div", { class: "e-box key" }, h("b", null, t("how")), words(g.hint, g.hintMl)), whyBox());
       }
-      g.mount(main, {
+      touches(() => g.mount(main, {
         onReveal(fn) { if (typeof fn === "function") reveal = fn; },
         onSolved(msg) {
           if (settled) return; settled = true; tally.total++; tally.right++; sess.right++; sess.streak++; sess.won.push(sess.i);
@@ -9014,7 +9050,7 @@ window.ML_FULL = {
           close(h("div", { class: "e-back yes" }, h("p", null, "✓ ", msg, " ", h("b", null, `+${pts}`))), whyBox());
         },
         onWrong(msg) { if (settled) return; misses++; sess.streak = 0; Sfx.wrong(); back.replaceChildren(h("div", { class: "e-back no" }, h("p", null, msg))); desk.buttons([helpBtn(), ...desk.runs]); desk.fit(); back.scrollIntoView?.({ block: "nearest" }); },
-      });
+      }));
       desk = Desk.around(main); desk.mode("do"); sized(desk); count(); desk.show(head, back, aid, desk.own); desk.buttons([helpBtn(), ...desk.runs]);
       if (MS.state.autoRead) say(g.prompt, g.mlPrompt);
     }
@@ -9184,7 +9220,7 @@ window.ML_FULL = {
     show(r) {
       shut(); if ((r.view === "chapter" || r.view === "list") && !open(r.chId)) Object.assign(r, begin()); if (!whole && (r.view === "hub" || r.view === "boss")) Object.assign(r, begin()); document.getElementById("voice-modal")?.remove();
       const ch = open(r.chId), main = h("main", { id: "app-main" }); document.getElementById("app-main").replaceWith(main);
-      const inside = r.view === "chapter" || r.view === "boss"; document.body.className = `easy${inside ? " e-inside" : ""}${MS.state.muted ? " e-quiet" : ""}`; document.documentElement.lang = lang() === "ml" ? "ml" : "en";
+      const inside = r.view === "chapter" || r.view === "boss"; document.body.className = `easy${inside ? " e-inside" : ""}${MS.state.muted ? " e-quiet" : ""}`; document.documentElement.lang = lang() === "ml" ? "ml" : "en"; document.documentElement.className = `e-html${inside ? " e-still" : ""}`;
       const up = { name: t("chapters"), go: () => MS.navigate({ view: "hub" }) }, back = { name: t("lessons"), go: () => MS.navigate({ view: "list", chId: ch.id }) };
       if (r.view === "hub") { head(h("h1", null, opt.name), null); hub(main); } else if (r.view === "boss") { head(h("h1", null, t("arenaName")), up); arena(main); } else if (inside) {
         const i = Math.min(r.lessonIdx || 0, ch.lessons.length - 1), l = ch.lessons[i], tab = r.tab || "study", sec = r.sec || "watch";
