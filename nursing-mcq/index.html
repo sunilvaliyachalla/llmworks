@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nursing MCQ: 500 questions with reasons, and a timed exam</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Free nursing MCQ practice for AIIMS NORCET, RRB and JIPMER topics. 500 questions, each with the reason for the answer and an easy way to remember it, and a timed exam with negative marks.">
+<link rel="canonical" href="https://sunilvaliyachalla.github.io/llmworks/nursing-mcq/">
+<meta property="og:title" content="Nursing MCQ: 500 questions with reasons">
+<meta property="og:description" content="Study with explanations, then take a timed exam.">
+<meta property="og:image" content="https://sunilvaliyachalla.github.io/llmworks/nursing-mcq/share.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fbdbe7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#3a1a37" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div class="in">
+    <h1>Nursing MCQ</h1>
+    <nav aria-label="Main">
+      <a href="#study" id="tab-study">Study</a>
+      <a href="#exam" id="tab-exam">Exam</a>
+    </nav>
+  </div>
+</header>
+
+<p id="loading" class="in" role="status">Loading the questions…</p>
+
+<main id="study" hidden>
+  <section class="band"><div class="in">
+    <label id="set-pick" hidden>Set <select id="set"></select></label>
+    <h2 id="study-title"></h2>
+    <p id="study-count"></p>
+    <div id="dots" aria-hidden="true"></div>
+    <div class="row">
+      <button class="act" id="continue"></button>
+      <button class="quiet" id="again" hidden></button>
+    </div>
+  </div></section>
+  <section class="in">
+    <h2>Choose a topic</h2>
+    <div id="topics"></div>
+    <p class="note">These are original practice questions on the topics that AIIMS NORCET, RRB and JIPMER test. They are not copies of past papers. Use them for exam study only, and follow your hospital's protocol when you care for a patient.</p>
+    <p class="note">Your answers are saved only in this browser. <button id="forget" class="link">Clear my study answers</button></p>
+  </section>
+</main>
+
+<main id="exam" hidden>
+  <section class="band" id="running" hidden><div class="in">
+    <h2 id="running-title"></h2>
+    <p id="running-time"></p>
+    <div class="row"><button class="act" id="resume">Go back to the exam</button></div>
+  </div></section>
+  <form id="enter"><div class="band"><div class="in">
+    <h2>Enter the exam</h2>
+    <p id="exam-lead"></p>
+    <label for="name">Your name</label>
+    <input id="name" name="name" required maxlength="40" autocomplete="name" enterkeyhint="done">
+  </div></div>
+  <div class="in">
+    <fieldset id="kinds"><legend>Exam pattern</legend></fieldset>
+    <button class="act wide">Start the exam</button>
+    <p class="note">The timer starts as soon as you press Start and keeps running if you leave the page. General questions cover fixed facts, arithmetic, reasoning and science. Current affairs are not included.</p>
+  </div></form>
+  <section class="in" id="past" hidden><h2>Your past exams</h2><div id="past-list"></div></section>
+</main>
+
+<main id="result" hidden></main>
+
+<section id="player" hidden aria-label="Questions">
+  <div class="bar">
+    <button id="close" aria-label="Close">✕</button>
+    <span id="where"></span>
+    <span id="timer" role="timer"></span>
+    <button id="submit" class="quiet" hidden>Submit</button>
+    <div id="line"><i></i></div>
+  </div>
+  <div id="track" tabindex="-1"></div>
+  <div id="board" hidden>
+    <div class="tools">
+      <button data-tool="pen" aria-pressed="true">Pen</button><button data-tool="rub" aria-pressed="false">Eraser</button><button id="undo">Undo</button><button id="wipe">Clear</button><button id="board-close">Close</button>
+    </div>
+    <canvas aria-label="Board for rough work"></canvas>
+  </div>
+  <div class="foot">
+    <button id="prev" class="quiet">Back</button>
+    <button id="mid" class="quiet"></button>
+    <button id="next" class="act">Next</button>
+  </div>
+</section>
+
+<dialog id="sheet"><h2>Answer sheet</h2><p id="sheet-key"></p><div id="sheet-grid"></div><div class="row"><button class="act" id="sheet-done"></button><button class="quiet" id="sheet-close">Back to the question</button></div></dialog>
+<dialog id="ask"><p></p><div class="row"><button class="act" value="yes"></button><button class="quiet" value="no"></button></div></dialog>
+<dialog id="zoom"><button class="quiet">Close</button><div><img alt=""></div></dialog>
+<noscript><p class="in">This page needs JavaScript to run the question database.</p></noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>
