@@ -2447,7 +2447,7 @@ input[type="range"] { height: 30px; background: transparent; touch-action: pan-y
 /* ---- games and stars ---- */
 .e-levels{display:grid;gap:8px;margin:8px 0}
 .e-level{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;min-height:52px;border:2px solid var(--ink2);background:#fff;border-radius:11px;padding:5px 12px 3px;font-size:17px;font-weight:600;color:var(--text);cursor:pointer;line-height:1.2}
-.e-level>b{color:var(--ink2);font-size:20px}.e-lt small{display:block;font-size:14px;font-weight:500;color:#17553a}.e-desc{display:block;font-size:14px;font-weight:500;color:var(--soft)}
+.e-level>b{color:var(--ink2);font-size:20px}.e-lt small{display:block;font-size:14px;font-weight:500;color:#17553a}.e-lt i{font-style:normal;font-size:14.5px;font-weight:500;color:var(--soft);margin-left:4px}
 .e-stars{display:inline-flex;gap:3px;color:#b9accb;margin-top:2px}.easy svg.on path{fill:var(--sun);stroke:#8a6a00}
 
 /* ---- the lessons of a chapter ---- */
@@ -8905,7 +8905,7 @@ window.ML_FULL = {
       const now = () => fill(w.compute(vals));
       MS.mountControls(box, w.controls || [], vals, () => { now(); if (st) st.set(Object.assign({}, vals), 1); }, () => { if (st) st.play(0); }); now();
     }
-    return [h("p", { class: "e-line" }, w.title || ""), h("p", { class: "e-hint" }, t(w.kind === "presets" ? "tap" : "move")), svg, box, out, note];
+    return [h("p", { class: "e-line" }, w.title || ""), svg, box, out, h("p", { class: "e-hint" }, t(w.kind === "presets" ? "tap" : "move")), note];
   }
 
   function lesson(main, ch, i, sec) {
@@ -8963,7 +8963,7 @@ window.ML_FULL = {
       const best = MS.state.highScores[key] || 0;
       desk.label(t("game"), best ? `${best} ${t("points")}` : "");
       desk.show(h("p", { class: "e-line" }, t("pickGame")), h("div", { class: "e-levels" }, stages.map((s, i) => h("button", { type: "button", class: "e-level", onclick: press(() => run([i + 1, i + 1, i + 1], i + 1)) },
-        h("b", null, String(i + 1)), h("span", null, named("span", [s.title, ml(`st.${ch.id}.${i}.t`)], "e-lt"), s.desc && h("small", { class: "e-desc" }, nameNow([s.desc, ml(`st.${ch.id}.${i}.d`)]))), starRow(MS.state.stageStars[`${ch.id}-${i + 1}`] || 0, 16)))));
+        h("b", null, String(i + 1)), h("span", { class: "e-lt" }, nameNow([s.title, ml(`st.${ch.id}.${i}.t`)]), s.desc && h("i", null, ` ${nameNow([s.desc, ml(`st.${ch.id}.${i}.d`)])}`), lang() === "bi" && ml(`st.${ch.id}.${i}.t`) !== s.title && h("small", { lang: "ml" }, ml(`st.${ch.id}.${i}.t`))), starRow(MS.state.stageStars[`${ch.id}-${i + 1}`] || 0, 16)))));
       desk.buttons([{ text: t("playAll", { n: stages.length }), go: () => run(stages.map((_, i) => i + 1), 0) }]);
     }
 
