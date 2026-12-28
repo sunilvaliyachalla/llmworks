@@ -7038,816 +7038,64 @@ window.ML_FULL = {
 
 
 /* ===== labs_p1.js ===== */
+/* Mission texts of the Visual Labs. The moving pictures are in scenes_ch<N>.js. */
 (() => {
-  "use strict";
-
-  const ELS = [
-    { z: 1, sym: "H", name: "Hydrogen", sh: [1], p: 1, g: 1, en: 2.2 },
-    { z: 2, sym: "He", name: "Helium", sh: [2], p: 1, g: 18, en: 0 },
-    { z: 3, sym: "Li", name: "Lithium", sh: [2, 1], p: 2, g: 1, en: 0.98 },
-    { z: 4, sym: "Be", name: "Beryllium", sh: [2, 2], p: 2, g: 2, en: 1.57 },
-    { z: 5, sym: "B", name: "Boron", sh: [2, 3], p: 2, g: 13, en: 2.04 },
-    { z: 6, sym: "C", name: "Carbon", sh: [2, 4], p: 2, g: 14, en: 2.55 },
-    { z: 7, sym: "N", name: "Nitrogen", sh: [2, 5], p: 2, g: 15, en: 3.04 },
-    { z: 8, sym: "O", name: "Oxygen", sh: [2, 6], p: 2, g: 16, en: 3.44 },
-    { z: 9, sym: "F", name: "Fluorine", sh: [2, 7], p: 2, g: 17, en: 3.98 },
-    { z: 10, sym: "Ne", name: "Neon", sh: [2, 8], p: 2, g: 18, en: 0 },
-    { z: 11, sym: "Na", name: "Sodium", sh: [2, 8, 1], p: 3, g: 1, en: 0.93 },
-    { z: 12, sym: "Mg", name: "Magnesium", sh: [2, 8, 2], p: 3, g: 2, en: 1.31 },
-    { z: 13, sym: "Al", name: "Aluminium", sh: [2, 8, 3], p: 3, g: 13, en: 1.61 },
-    { z: 14, sym: "Si", name: "Silicon", sh: [2, 8, 4], p: 3, g: 14, en: 1.9 },
-    { z: 15, sym: "P", name: "Phosphorus", sh: [2, 8, 5], p: 3, g: 15, en: 2.19 },
-    { z: 16, sym: "S", name: "Sulphur", sh: [2, 8, 6], p: 3, g: 16, en: 2.58 },
-    { z: 17, sym: "Cl", name: "Chlorine", sh: [2, 8, 7], p: 3, g: 17, en: 3.16 },
-    { z: 18, sym: "Ar", name: "Argon", sh: [2, 8, 8], p: 3, g: 18, en: 0 },
-    { z: 19, sym: "K", name: "Potassium", sh: [2, 8, 8, 1], p: 4, g: 1, en: 0.82 },
-    { z: 20, sym: "Ca", name: "Calcium", sh: [2, 8, 8, 2], p: 4, g: 2, en: 1.0 },
-  ];
-
-  const LABS = {
-    1: {
-      missions: [
+  window.MS.registerLabs({
+    1: { missions: [
         { text: "Build Carbon (Z = 6, config 2, 4)" },
         { text: "Reach noble gas Neon (Z = 10, octet 2, 8)" },
         { text: "Inspect Potassium (Z = 19, config 2, 8, 8, 1)" },
-      ],
-      mount(host, { markMission }) {
-        let z = 3, angle = 0, running = true, raf = null;
-        host.innerHTML = `<div class="lab-canvas-wrap"><canvas id="l1-cv" width="560" height="270"></canvas></div>
-          <div class="lab-bottom">
-            <div class="lab-controls">
-              <div class="ctrl-group"><label class="ctrl-label"><span>Atomic Number Z (protons = electrons)</span><span class="val" id="l1-vz">3</span></label><input type="range" id="l1-z" min="1" max="20" step="1" value="3"></div>
-              <button class="btn btn-sm btn-sky" id="l1-play">⏸ Pause Orbits</button>
-            </div>
-            <div class="lab-readouts" id="l1-out"></div>
-          </div>`;
-        const cv = host.querySelector("#l1-cv"), ctx = cv.getContext("2d"), out = host.querySelector("#l1-out");
-        function updateMeta() {
-          const el = ELS[z - 1];
-          out.innerHTML = `<div class="lab-readout"><span>Element</span><strong>${el.name}</strong></div><div class="lab-readout"><span>Shells</span><strong>${el.sh.join(", ")}</strong></div><div class="lab-readout"><span>Engine</span><strong>${window.StudioWasm?.ready ? "Rust/WASM" : "60fps"}</strong></div>`;
-          if (z === 6) markMission(1);
-          if (z === 10) markMission(2);
-          if (z === 19) markMission(3);
-        }
-        function frame() {
-          if (!document.body.contains(cv)) return;
-          const el = ELS[z - 1], cx = 280, cy = 138;
-          if (running) angle += 0.018;
-          ctx.clearRect(0, 0, 560, 270);
-          ctx.fillStyle = "#FFFEFA"; ctx.fillRect(0, 0, 560, 270);
-          el.sh.forEach((cnt, idx) => {
-            const r = 34 + idx * 25;
-            ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
-            ctx.setLineDash([5, 3]); ctx.strokeStyle = "#1E82B8"; ctx.lineWidth = 1.8; ctx.stroke(); ctx.setLineDash([]);
-            const dir = idx % 2 === 0 ? 1 : -0.7;
-            const coords = window.StudioWasm ? window.StudioWasm.fillBohrOrbit(cnt, cx, cy, r, angle * dir) : null;
-            for (let i = 0; i < cnt; i++) {
-              const ex = coords ? coords[i * 2] : cx + r * Math.cos((i / cnt) * Math.PI * 2 + angle * dir);
-              const ey = coords ? coords[i * 2 + 1] : cy + r * Math.sin((i / cnt) * Math.PI * 2 + angle * dir);
-              ctx.beginPath(); ctx.arc(ex, ey, 6, 0, Math.PI * 2);
-              ctx.fillStyle = "#FFC93C"; ctx.fill();
-              ctx.strokeStyle = "#2F203D"; ctx.lineWidth = 1.6; ctx.stroke();
-            }
-          });
-          ctx.beginPath(); ctx.arc(cx, cy, 22, 0, Math.PI * 2);
-          ctx.fillStyle = "#FFD9BF"; ctx.fill(); ctx.strokeStyle = "#2F203D"; ctx.lineWidth = 2.4; ctx.stroke();
-          ctx.fillStyle = "#2F203D"; ctx.textAlign = "center"; ctx.font = "900 14px system-ui"; ctx.fillText(el.sym, cx, cy + 5);
-          ctx.textAlign = "left"; ctx.font = "900 15px system-ui"; ctx.fillText(`${el.name} (Z=${el.z})`, 20, 30);
-          ctx.fillStyle = "#1E82B8"; ctx.font = "800 12px system-ui"; ctx.fillText(`K,L,M,N = ${el.sh.join(", ")}`, 20, 50);
-          raf = requestAnimationFrame(frame);
-        }
-        host.querySelector("#l1-z").oninput = e => { z = +e.target.value; host.querySelector("#l1-vz").textContent = z; updateMeta(); };
-        host.querySelector("#l1-play").onclick = e => { running = !running; e.target.textContent = running ? "⏸ Pause Orbits" : "▶ Play Orbits"; };
-        updateMeta();
-        raf = requestAnimationFrame(frame);
-        return () => { if (raf) cancelAnimationFrame(raf); };
-      },
-    },
-
-    2: {
-      missions: [
+      ] },
+    2: { missions: [
         { text: "Switch to Period 2 and inspect Fluorine (Z = 9)" },
         { text: "Switch to Group 1 and compare Li, Na, K" },
         { text: "Select Sodium (Z = 11) in Period 3" },
-      ],
-      mount(host, { markMission }) {
-        let mode = "p2", sel = 3;
-        host.innerHTML = `<div class="lab-mode-row" style="margin-bottom:0.6rem;">
-            <button class="btn btn-sm btn-sky" id="l2-p2">Period 2 (Li → F)</button>
-            <button class="btn btn-sm" id="l2-p3">Period 3 (Na → Cl)</button>
-            <button class="btn btn-sm" id="l2-g1">Group 1 (Li ↓ K)</button>
-          </div>
-          <div class="lab-canvas-wrap"><svg id="l2-svg" viewBox="0 0 560 210"></svg></div>
-          <div class="lab-readouts" id="l2-out"></div>`;
-        const svg = host.querySelector("#l2-svg"), out = host.querySelector("#l2-out");
-        function list() {
-          if (mode === "p2") return [3, 4, 5, 6, 7, 8, 9];
-          if (mode === "p3") return [11, 12, 13, 14, 15, 16, 17];
-          return [3, 11, 19];
-        }
-        function draw() {
-          const zs = list();
-          let s = `<rect width="560" height="210" rx="12" fill="#FFFEFA"/>`;
-          zs.forEach((z, idx) => {
-            const el = ELS[z - 1];
-            const x = 60 + idx * (440 / Math.max(1, zs.length - 1));
-            const r = mode === "g1" ? 26 + idx * 14 : Math.max(18, 44 - idx * 4.2);
-            const active = sel === z;
-            s += `<g data-z="${z}" style="cursor:pointer;">
-              <circle cx="${x}" cy="102" r="${r}" fill="${active ? "#FFC93C" : "#C6E7F6"}" stroke="${active ? "#2F203D" : "#1E82B8"}" stroke-width="${active ? 3 : 2}"/>
-              <text x="${x}" y="107" text-anchor="middle" font-size="13" font-weight="900">${el.sym}</text>
-              <text x="${x}" y="176" text-anchor="middle" font-size="10" font-weight="800" fill="#594B66">Z=${el.z} · EN ${el.en}</text>
-            </g>`;
-          });
-          s += `<text x="280" y="28" text-anchor="middle" font-size="13" font-weight="900" fill="#2F203D">${mode === "g1" ? "Down Group 1: New shells added → Size INCREASES ↓" : "Across Period: Higher nuclear pull → Size DECREASES →"}</text>`;
-          host.querySelector("#l2-p2").classList.toggle("btn-sky", mode === "p2");
-          host.querySelector("#l2-p3").classList.toggle("btn-sky", mode === "p3");
-          host.querySelector("#l2-g1").classList.toggle("btn-sky", mode === "g1");
-          svg.innerHTML = s;
-          svg.querySelectorAll("[data-z]").forEach(g => {
-            g.onclick = () => {
-              sel = +g.dataset.z;
-              if (sel === 9) markMission(1);
-              if (mode === "g1") markMission(2);
-              if (sel === 11 && mode === "p3") markMission(3);
-              draw();
-            };
-          });
-          const cur = ELS[sel - 1];
-          out.innerHTML = `<div class="lab-readout"><span>Selected</span><strong>${cur.name}</strong></div><div class="lab-readout"><span>Config</span><strong>${cur.sh.join(", ")}</strong></div><div class="lab-readout"><span>EN</span><strong>${cur.en}</strong></div>`;
-        }
-        host.querySelector("#l2-p2").onclick = () => { mode = "p2"; sel = 3; draw(); };
-        host.querySelector("#l2-p3").onclick = () => { mode = "p3"; sel = 11; markMission(3); draw(); };
-        host.querySelector("#l2-g1").onclick = () => { mode = "g1"; sel = 19; markMission(2); draw(); };
-        draw();
-      },
-    },
-
-    3: {
-      missions: [
+      ] },
+    3: { missions: [
         { text: "Trigger electron transfer in NaCl (Ionic)" },
         { text: "Inspect double covalent bond in O₂" },
         { text: "Inspect triple covalent bond in N₂" },
-      ],
-      mount(host, { markMission }) {
-        let mode = "nacl", transferred = false;
-        host.innerHTML = `<div class="lab-mode-row" style="margin-bottom:0.6rem;">
-            <button class="btn btn-sm btn-gold" id="l3-nacl">Ionic: Na + Cl</button>
-            <button class="btn btn-sm" id="l3-o2">Covalent: O=O</button>
-            <button class="btn btn-sm" id="l3-n2">Triple: N≡N</button>
-          </div>
-          <div class="lab-canvas-wrap"><svg id="l3-svg" viewBox="0 0 560 220"></svg></div>
-          <div class="iplay-actions" id="l3-act"></div>`;
-        const svg = host.querySelector("#l3-svg"), act = host.querySelector("#l3-act");
-        function draw() {
-          host.querySelector("#l3-nacl").classList.toggle("btn-gold", mode === "nacl");
-          host.querySelector("#l3-o2").classList.toggle("btn-gold", mode === "o2");
-          host.querySelector("#l3-n2").classList.toggle("btn-gold", mode === "n2");
-          let s = `<rect width="560" height="220" rx="12" fill="#FFFEFA"/>`;
-          if (mode === "nacl") {
-            s += `<circle cx="170" cy="115" r="56" fill="#C6E7F6" stroke="#2F203D" stroke-width="2.4"/><text x="170" y="120" text-anchor="middle" font-size="16" font-weight="900">${transferred ? "Na⁺ (2,8)" : "Na (2,8,1)"}</text>`;
-            s += `<circle cx="390" cy="115" r="56" fill="#CDEBD3" stroke="#2F203D" stroke-width="2.4"/><text x="390" y="120" text-anchor="middle" font-size="16" font-weight="900">${transferred ? "Cl⁻ (2,8,8)" : "Cl (2,8,7)"}</text>`;
-            s += `<circle cx="${transferred ? 334 : 226}" cy="115" r="9" fill="#FFC93C" stroke="#2F203D" stroke-width="2"/>`;
-            s += `<path d="M235,88 Q280,55 325,88" fill="none" stroke="#D9534F" stroke-width="2.6" stroke-dasharray="5 3"/>`;
-            s += `<text x="280" y="42" text-anchor="middle" font-size="13" font-weight="900" fill="#2F203D">${transferred ? "Electrostatic attraction forms ionic NaCl!" : "Tap Transfer Electron to move 1 e⁻ from Na → Cl"}</text>`;
-            act.innerHTML = `<button class="btn btn-sm btn-mint" id="l3-xfer">${transferred ? "↺ Reset" : "⚡ Transfer 1 e⁻"}</button>`;
-            act.querySelector("#l3-xfer").onclick = () => { transferred = !transferred; if (transferred) markMission(1); draw(); };
-          } else if (mode === "o2") {
-            s += `<circle cx="215" cy="115" r="58" fill="#FFEBAD" opacity="0.7" stroke="#2F203D" stroke-width="2.4"/>`;
-            s += `<circle cx="345" cy="115" r="58" fill="#FFEBAD" opacity="0.7" stroke="#2F203D" stroke-width="2.4"/>`;
-            s += `<text x="195" y="121" text-anchor="middle" font-size="18" font-weight="900">O</text><text x="365" y="121" text-anchor="middle" font-size="18" font-weight="900">O</text>`;
-            for (const [x, y] of [[272, 95], [288, 95], [272, 135], [288, 135]]) s += `<circle cx="${x}" cy="${y}" r="6" fill="#D9534F" stroke="#2F203D" stroke-width="1.5"/>`;
-            s += `<text x="280" y="34" text-anchor="middle" font-size="13" font-weight="900">O=O · 2 shared electron pairs (4 e⁻)</text>`;
-            act.innerHTML = "";
-          } else {
-            s += `<circle cx="215" cy="115" r="58" fill="#DFD6F8" opacity="0.7" stroke="#2F203D" stroke-width="2.4"/>`;
-            s += `<circle cx="345" cy="115" r="58" fill="#DFD6F8" opacity="0.7" stroke="#2F203D" stroke-width="2.4"/>`;
-            s += `<text x="195" y="121" text-anchor="middle" font-size="18" font-weight="900">N</text><text x="365" y="121" text-anchor="middle" font-size="18" font-weight="900">N</text>`;
-            for (const [x, y] of [[272, 86], [288, 86], [272, 115], [288, 115], [272, 144], [288, 144]]) s += `<circle cx="${x}" cy="${y}" r="6" fill="#6C4BA0" stroke="#FFF" stroke-width="1.5"/>`;
-            s += `<text x="280" y="34" text-anchor="middle" font-size="13" font-weight="900">N≡N · 3 shared electron pairs (6 e⁻) — super strong!</text>`;
-            act.innerHTML = "";
-          }
-          svg.innerHTML = s;
-        }
-        host.querySelector("#l3-nacl").onclick = () => { mode = "nacl"; draw(); };
-        host.querySelector("#l3-o2").onclick = () => { mode = "o2"; markMission(2); draw(); };
-        host.querySelector("#l3-n2").onclick = () => { mode = "n2"; markMission(3); draw(); };
-        draw();
-      },
-    },
-
-    4: {
-      missions: [
+      ] },
+    4: { missions: [
         { text: "Balance 2H₂ + O₂ → 2H₂O" },
         { text: "Switch to Nitrogen synthesis and balance N₂ + 3H₂ → 2NH₃" },
         { text: "Verify exact left & right atom counts match" },
-      ],
-      mount(host, { markMission }) {
-        let eq = "h2o", a = 1, b = 1, c = 1;
-        host.innerHTML = `<div class="lab-mode-row" style="margin-bottom:0.6rem;">
-            <button class="btn btn-sm btn-gold" id="l4-h2o">a H₂ + b O₂ → c H₂O</button>
-            <button class="btn btn-sm" id="l4-nh3">a N₂ + b H₂ → c NH₃</button>
-          </div>
-          <div class="lab-canvas-wrap"><svg id="l4-svg" viewBox="0 0 560 190"></svg></div>
-          <div class="widget-controls" style="margin-top:0.5rem;">
-            <div class="ctrl-group"><label class="ctrl-label"><span>Coeff a</span><span class="val" id="l4-va">1</span></label><input type="range" id="l4-a" min="1" max="4" value="1"></div>
-            <div class="ctrl-group"><label class="ctrl-label"><span>Coeff b</span><span class="val" id="l4-vb">1</span></label><input type="range" id="l4-b" min="1" max="4" value="1"></div>
-            <div class="ctrl-group"><label class="ctrl-label"><span>Coeff c</span><span class="val" id="l4-vc">1</span></label><input type="range" id="l4-c" min="1" max="4" value="1"></div>
-          </div>`;
-        const svg = host.querySelector("#l4-svg");
-        function draw() {
-          host.querySelector("#l4-h2o").classList.toggle("btn-gold", eq === "h2o");
-          host.querySelector("#l4-nh3").classList.toggle("btn-gold", eq === "nh3");
-          const ok = eq === "h2o" ? (2 * a === 2 * c && 2 * b === c) : (2 * a === c && 2 * b === 3 * c);
-          const lbl = eq === "h2o"
-            ? `${a} H₂  +  ${b} O₂  →  ${c} H₂O`
-            : `${a} N₂  +  ${b} H₂  →  ${c} NH₃`;
-          const stats = eq === "h2o"
-            ? `H: ${2 * a} vs ${2 * c}   |   O: ${2 * b} vs ${c}`
-            : `N: ${2 * a} vs ${c}   |   H: ${2 * b} vs ${3 * c}`;
-          svg.innerHTML = `<rect width="560" height="190" rx="12" fill="#FFFEFA"/>
-            <text x="280" y="64" text-anchor="middle" font-size="26" font-weight="900" font-family="ui-monospace,monospace" fill="#2F203D">${lbl}</text>
-            <text x="280" y="108" text-anchor="middle" font-size="16" font-weight="800" fill="${ok ? "#1E7550" : "#D9534F"}">${stats}</text>
-            <rect x="190" y="130" width="180" height="36" rx="18" fill="${ok ? "#CDEBD3" : "#FCE5E4"}" stroke="${ok ? "#2D9E6E" : "#D9534F"}" stroke-width="2"/>
-            <text x="280" y="153" text-anchor="middle" font-size="13" font-weight="900" fill="${ok ? "#155238" : "#7D2624"}">${ok ? "✓ BALANCED!" : "Adjust coefficients"}</text>`;
-          if (ok && eq === "h2o") { markMission(1); markMission(3); }
-          if (ok && eq === "nh3") { markMission(2); markMission(3); }
-        }
-        host.querySelector("#l4-h2o").onclick = () => { eq = "h2o"; a = 1; b = 1; c = 1; draw(); };
-        host.querySelector("#l4-nh3").onclick = () => { eq = "nh3"; a = 1; b = 1; c = 1; draw(); };
-        host.querySelector("#l4-a").oninput = e => { a = +e.target.value; host.querySelector("#l4-va").textContent = a; draw(); };
-        host.querySelector("#l4-b").oninput = e => { b = +e.target.value; host.querySelector("#l4-vb").textContent = b; draw(); };
-        host.querySelector("#l4-c").oninput = e => { c = +e.target.value; host.querySelector("#l4-vc").textContent = c; draw(); };
-        draw();
-      },
-    },
-  };
-
-  window.MS.registerLabs(LABS);
+      ] },
+  });
 })();
 
 
 /* ===== labs_p2.js ===== */
+/* Mission texts of the Visual Labs. The moving pictures are in scenes_ch<N>.js. */
 (() => {
-  "use strict";
-
-  const LABS = {
-    5: {
-      missions: [
+  window.MS.registerLabs({
+    5: { missions: [
         { text: "Raise Temperature to 70 °C+ to speed up collisions" },
         { text: "Turn ON the Catalyst (MnO₂)" },
         { text: "Observe reaction rate reach ≥ 4× baseline" },
-      ],
-      mount(host, { markMission }) {
-        let temp = 25, conc = 2, cat = 0;
-        host.innerHTML = `<div class="lab-canvas-wrap"><canvas id="l5-cv" width="560" height="220"></canvas></div>
-          <div class="widget-controls" style="margin-top:0.5rem;">
-            <div class="ctrl-group"><label class="ctrl-label"><span>Temperature</span><span class="val" id="l5-vt">25 °C</span></label><input type="range" id="l5-t" min="10" max="90" step="5" value="25"></div>
-            <div class="ctrl-group"><label class="ctrl-label"><span>Concentration</span><span class="val" id="l5-vc">2</span></label><input type="range" id="l5-c" min="1" max="5" step="1" value="2"></div>
-            <div class="ctrl-group"><label class="ctrl-label"><span>Catalyst</span><button class="btn btn-sm" id="l5-cat">OFF</button></label></div>
-          </div>`;
-        const cv = host.querySelector("#l5-cv"), ctx = cv.getContext("2d");
-        const useWasm = !!(window.StudioWasm && window.StudioWasm.ready);
-        if (useWasm) window.StudioWasm.initParticles(32, 560, 220, 2026);
-        const fallback = Array.from({ length: 32 }, (_, i) => ({ x: 20 + Math.random() * 520, y: 20 + Math.random() * 180, vx: (Math.random() - 0.5) * 3, vy: (Math.random() - 0.5) * 3, k: i % 2 }));
-        let raf = null;
-        function step() {
-          if (!document.body.contains(cv)) return;
-          const spd = 0.65 + (temp - 10) / 30;
-          const count = Math.min(32, 8 + conc * 4);
-          ctx.clearRect(0, 0, 560, 220);
-          ctx.fillStyle = "#FFFEFA"; ctx.fillRect(0, 0, 560, 220);
-          let colls = 0, rxns = 0;
-          if (useWasm) {
-            const out = window.StudioWasm.stepParticles(count, 560, 220, spd, 9, cat);
-            colls = out.collisions; rxns = out.reactions;
-            const d = out.data;
-            for (let i = 0; i < count; i++) {
-              const x = d[i * 6], y = d[i * 6 + 1], k = d[i * 6 + 4], fl = d[i * 6 + 5];
-              if (fl > 0.05) {
-                ctx.beginPath(); ctx.arc(x, y, 12 + fl * 12, 0, Math.PI * 2);
-                ctx.strokeStyle = `rgba(45,158,110,${fl})`; ctx.lineWidth = 3; ctx.stroke();
-              }
-              ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2);
-              ctx.fillStyle = k > 0.5 ? "#1E82B8" : "#FFC93C"; ctx.fill();
-              ctx.strokeStyle = "#2F203D"; ctx.lineWidth = 1.6; ctx.stroke();
-            }
-          } else {
-            for (let i = 0; i < count; i++) {
-              const p = fallback[i];
-              p.x += p.vx * spd; p.y += p.vy * spd;
-              if (p.x < 12 || p.x > 548) p.vx *= -1;
-              if (p.y < 12 || p.y > 208) p.vy *= -1;
-              ctx.beginPath(); ctx.arc(p.x, p.y, 9, 0, Math.PI * 2);
-              ctx.fillStyle = p.k ? "#1E82B8" : "#FFC93C"; ctx.fill();
-              ctx.strokeStyle = "#2F203D"; ctx.lineWidth = 1.6; ctx.stroke();
-            }
-          }
-          const rate = conc * (0.6 + (temp - 10) / 30) * (cat ? 2.2 : 1);
-          ctx.fillStyle = "#2F203D"; ctx.font = "bold 12px system-ui";
-          ctx.fillText(`${useWasm ? "⚡ Rust/WASM" : "JS"} · Rate ${rate.toFixed(1)}× · Hits ${colls} · Rxns ${rxns} · Cat ${cat ? "MnO₂ ON" : "OFF"}`, 12, 20);
-          if (temp >= 70) markMission(1);
-          if (cat) markMission(2);
-          if (rate >= 4) markMission(3);
-          raf = requestAnimationFrame(step);
-        }
-        host.querySelector("#l5-t").oninput = e => { temp = +e.target.value; host.querySelector("#l5-vt").textContent = `${temp} °C`; };
-        host.querySelector("#l5-c").oninput = e => { conc = +e.target.value; host.querySelector("#l5-vc").textContent = conc; };
-        host.querySelector("#l5-cat").onclick = e => { cat = cat ? 0 : 1; e.target.textContent = cat ? "ON (MnO₂)" : "OFF"; e.target.classList.toggle("btn-mint", !!cat); };
-        step();
-        return () => { if (raf) cancelAnimationFrame(raf); };
-      },
-    },
-
-    6: {
-      missions: [
+      ] },
+    6: { missions: [
         { text: "Shine the laser through the True Solution (no scattering)" },
         { text: "Test the Colloid (Milk) to witness the Tyndall beam!" },
         { text: "Test the Suspension (Chalk water) and see heavy settling" },
-      ],
-      mount(host, { markMission }) {
-        let kind = "true";
-        host.innerHTML = `<div class="lab-mode-row" style="margin-bottom:0.6rem;">
-            <button class="btn btn-sm btn-sky" id="l6-t">True Solution (Salt)</button>
-            <button class="btn btn-sm" id="l6-c">Colloid (Milk)</button>
-            <button class="btn btn-sm" id="l6-s">Suspension (Chalk)</button>
-          </div>
-          <div class="lab-canvas-wrap"><svg id="l6-svg" viewBox="0 0 560 215"></svg></div>`;
-        const svg = host.querySelector("#l6-svg");
-        function draw() {
-          const fill = kind === "true" ? "#EAF7FD" : kind === "colloid" ? "#FFF7E6" : "#EFE9DC";
-          const beam = kind === "true" ? 0.08 : 0.72;
-          const dots = kind === "true" ? "" : Array.from({ length: kind === "colloid" ? 18 : 26 }, (_, i) => {
-            const x = 195 + ((i * 37) % 165);
-            const y = kind === "suspension" ? 132 + ((i * 19) % 44) : 65 + ((i * 23) % 105);
-            return `<circle cx="${x}" cy="${y}" r="${kind === "colloid" ? 2.6 : 4.5}" fill="${kind === "colloid" ? "#E0A11B" : "#8E7A65"}"/>`;
-          }).join("");
-          svg.innerHTML = `<rect width="560" height="215" rx="12" fill="#FFFEFA"/>
-            <rect x="40" y="96" width="90" height="26" rx="8" fill="#2F203D"/><text x="85" y="114" text-anchor="middle" font-size="11" font-weight="900" fill="#FFC93C">LASER</text>
-            <rect x="180" y="45" width="200" height="145" rx="12" fill="${fill}" stroke="#2F203D" stroke-width="2.6"/>
-            <rect x="130" y="102" width="50" height="14" fill="#D9534F" opacity="0.85"/>
-            <rect x="180" y="102" width="200" height="14" fill="#D9534F" opacity="${beam}"/>
-            <rect x="380" y="102" width="120" height="14" fill="#D9534F" opacity="0.85"/>
-            ${dots}
-            <text x="280" y="28" text-anchor="middle" font-size="14" font-weight="900">${kind === "true" ? "True Solution: Light path INVISIBLE (<1 nm)" : kind === "colloid" ? "Colloid: Tyndall Beam VISIBLE! (1–1000 nm)" : "Suspension: Scatters light & settles! (>1000 nm)"}</text>`;
-          if (kind === "true") markMission(1);
-          if (kind === "colloid") markMission(2);
-          if (kind === "suspension") markMission(3);
-          host.querySelector("#l6-t").classList.toggle("btn-sky", kind === "true");
-          host.querySelector("#l6-c").classList.toggle("btn-sky", kind === "colloid");
-          host.querySelector("#l6-s").classList.toggle("btn-sky", kind === "suspension");
-        }
-        host.querySelector("#l6-t").onclick = () => { kind = "true"; draw(); };
-        host.querySelector("#l6-c").onclick = () => { kind = "colloid"; draw(); };
-        host.querySelector("#l6-s").onclick = () => { kind = "suspension"; draw(); };
-        draw();
-      },
-    },
-
-    7: {
-      missions: [
+      ] },
+    7: { missions: [
         { text: "Inspect Graphite (3 bonds + free e⁻ conductor)" },
         { text: "Inspect Fullerene C₆₀ (Buckyball)" },
         { text: "Run the CO₂ Limewater milky test!" },
-      ],
-      mount(host, { markMission }) {
-        let mode = "diamond", lime = false;
-        host.innerHTML = `<div class="lab-mode-row" style="margin-bottom:0.6rem;">
-            <button class="btn btn-sm btn-sky" id="l7-d">Diamond</button>
-            <button class="btn btn-sm" id="l7-g">Graphite</button>
-            <button class="btn btn-sm" id="l7-f">Fullerene C₆₀</button>
-            <button class="btn btn-sm btn-mint" id="l7-co2">Bubble CO₂ in Limewater</button>
-          </div>
-          <div class="lab-canvas-wrap"><svg id="l7-svg" viewBox="0 0 560 215"></svg></div>`;
-        const svg = host.querySelector("#l7-svg");
-        function draw() {
-          let s = `<rect width="560" height="215" rx="12" fill="#FFFEFA"/>`;
-          if (mode === "diamond") {
-            s += `<polygon points="280,45 340,105 280,175 220,105" fill="#DFF1FA" stroke="#1E82B8" stroke-width="2.5"/><text x="280" y="28" text-anchor="middle" font-size="14" font-weight="900">Diamond: 4 rigid covalent bonds · Hardest insulator</text>`;
-          } else if (mode === "graphite") {
-            for (const yy of [80, 145]) {
-              s += `<polyline points="170,${yy} 220,${yy - 16} 280,${yy} 340,${yy - 16} 390,${yy}" fill="none" stroke="#2F203D" stroke-width="3"/>`;
-            }
-            s += `<circle cx="250" cy="112" r="6" fill="#FFC93C" stroke="#2F203D"/><circle cx="310" cy="112" r="6" fill="#FFC93C" stroke="#2F203D"/><text x="280" y="28" text-anchor="middle" font-size="14" font-weight="900">Graphite: Slippery layers + mobile electrons → Conducts!</text>`;
-          } else if (mode === "fullerene") {
-            s += `<circle cx="280" cy="115" r="58" fill="#DFD6F8" stroke="#6C4BA0" stroke-width="3" stroke-dasharray="10 6"/><polygon points="280,80 308,100 296,134 264,134 252,100" fill="#FFF7DE" stroke="#2F203D" stroke-width="2"/><text x="280" y="28" text-anchor="middle" font-size="14" font-weight="900">Fullerene (C₆₀): Hollow spherical football cage</text>`;
-          } else {
-            s += `<rect x="200" y="65" width="160" height="120" rx="14" fill="${lime ? "#F5F5F0" : "#EAF7FD"}" stroke="#2F203D" stroke-width="2.6"/><text x="280" y="130" text-anchor="middle" font-size="15" font-weight="900">${lime ? "MILKY CaCO₃↓!" : "Clear Ca(OH)₂"}</text><text x="280" y="34" text-anchor="middle" font-size="13" font-weight="900">Ca(OH)₂ + CO₂ → CaCO₃↓ + H₂O</text>`;
-          }
-          svg.innerHTML = s;
-          host.querySelector("#l7-d").classList.toggle("btn-sky", mode === "diamond");
-          host.querySelector("#l7-g").classList.toggle("btn-sky", mode === "graphite");
-          host.querySelector("#l7-f").classList.toggle("btn-sky", mode === "fullerene");
-          host.querySelector("#l7-co2").classList.toggle("btn-mint", mode === "co2");
-        }
-        host.querySelector("#l7-d").onclick = () => { mode = "diamond"; draw(); };
-        host.querySelector("#l7-g").onclick = () => { mode = "graphite"; markMission(1); draw(); };
-        host.querySelector("#l7-f").onclick = () => { mode = "fullerene"; markMission(2); draw(); };
-        host.querySelector("#l7-co2").onclick = () => { mode = "co2"; lime = true; markMission(3); draw(); };
-        draw();
-      },
-    },
-
-    8: {
-      missions: [
+      ] },
+    8: { missions: [
         { text: "Build Propane (n=3, single bonds)" },
         { text: "Switch to Double bond (-ene) to build an Alkene" },
         { text: "Switch to Triple bond (-yne) to build an Alkyne" },
-      ],
-      mount(host, { markMission }) {
-        let n = 2, type = 1;
-        host.innerHTML = `<div class="lab-canvas-wrap"><svg id="l8-svg" viewBox="0 0 560 205"></svg></div>
-          <div class="widget-controls" style="margin-top:0.5rem;">
-            <div class="ctrl-group"><label class="ctrl-label"><span>Carbon Chain Length (n)</span><span class="val" id="l8-vn">2</span></label><input type="range" id="l8-n" min="2" max="5" step="1" value="2"></div>
-            <div class="ctrl-group"><label class="ctrl-label"><span>Bond Type</span><span class="val" id="l8-vt">Single (-ane)</span></label><input type="range" id="l8-t" min="1" max="3" step="1" value="1"></div>
-          </div>`;
-        const svg = host.querySelector("#l8-svg");
-        function draw() {
-          const roots = ["", "", "Eth", "Prop", "But", "Pent"];
-          const suf = type === 1 ? "ane" : type === 2 ? "ene" : "yne";
-          const h = type === 1 ? 2 * n + 2 : type === 2 ? 2 * n : 2 * n - 2;
-          let s = `<rect width="560" height="205" rx="12" fill="#FFFEFA"/>`;
-          const step = 95, startX = 280 - ((n - 1) * step) / 2;
-          for (let i = 0; i < n - 1; i++) {
-            const x1 = startX + i * step, x2 = x1 + step;
-            const b = i === 0 ? type : 1;
-            for (let k = 0; k < b; k++) {
-              const off = (k - (b - 1) / 2) * 8;
-              s += `<line x1="${x1}" y1="${112 + off}" x2="${x2}" y2="${112 + off}" stroke="${b > 1 ? "#D9534F" : "#2F203D"}" stroke-width="3.2"/>`;
-            }
-          }
-          for (let i = 0; i < n; i++) {
-            const x = startX + i * step;
-            s += `<circle cx="${x}" cy="112" r="20" fill="#2F203D"/><text x="${x}" y="118" text-anchor="middle" font-size="14" font-weight="900" fill="#FFF">C</text>`;
-          }
-          s += `<text x="280" y="34" text-anchor="middle" font-size="17" font-weight="900">${roots[n]}${suf}  —  C${n}H${h}</text>`;
-          s += `<text x="280" y="178" text-anchor="middle" font-size="12" font-weight="700" fill="#594B66">${type === 1 ? "Saturated (CₙH₂ₙ₊₂)" : type === 2 ? "Unsaturated Alkene (CₙH₂ₙ)" : "Unsaturated Alkyne (CₙH₂ₙ₋₂)"}</text>`;
-          svg.innerHTML = s;
-          if (n === 3 && type === 1) markMission(1);
-          if (type === 2) markMission(2);
-          if (type === 3) markMission(3);
-        }
-        host.querySelector("#l8-n").oninput = e => { n = +e.target.value; host.querySelector("#l8-vn").textContent = n; draw(); };
-        host.querySelector("#l8-t").oninput = e => { type = +e.target.value; host.querySelector("#l8-vt").textContent = type === 1 ? "Single (-ane)" : type === 2 ? "Double (-ene)" : "Triple (-yne)"; draw(); };
-        draw();
-      },
-    },
-  };
-
-  window.MS.registerLabs(LABS);
+      ] },
+  });
 })();
 
 
 /* ===== interactive_play.js ===== */
-(() => {
-  "use strict";
-  const { fmt, pick } = window.MS;
-
-  const PLAY = {
-    /* UNIT 1: Build the Atom by Adding Protons/Shells */
-    1() {
-      const target = pick([[6, "Carbon", [2, 4]], [8, "Oxygen", [2, 6]], [11, "Sodium", [2, 8, 1]], [12, "Magnesium", [2, 8, 2]], [17, "Chlorine", [2, 8, 7]]]);
-      const [gz, gname, gsh] = target;
-      return {
-        subtopic: "Build a Bohr Atom Shell Model",
-        prompt: `<strong>Adjust protons/electrons (Z)</strong> until you construct <strong>${gname}</strong> with shell config <span class="math">${gsh.join(", ")}</span>!`,
-        mlPrompt: `ഷെൽ വിന്യാസം ${gsh.join(", ")} ആയ ${gname} ആറ്റം നിർമ്മിക്കൂ!`,
-        hint: `Sum the electrons across shells: ${gsh.join(" + ")} = ${gz}!`,
-        why: `Total electrons = protons = <strong>Z = ${gz}</strong>, filling K=2, L=${gsh[1]}${gsh[2] ? `, M=${gsh[2]}` : ""} ⇒ <strong>${gname}</strong>.`,
-        mount(host, api) {
-          let z = 3;
-          host.innerHTML = `<div class="iplay-canvas-wrap"><svg id="ip-svg" viewBox="0 0 460 225"></svg></div>
-            <div class="ctrl-group" style="margin-top:0.5rem;"><label class="ctrl-label"><span>Atomic Number Z</span><span class="val" id="ip-vz">3</span></label><input type="range" id="ip-z" min="1" max="18" step="1" value="3"></div>
-            <div class="iplay-actions"><button class="btn btn-sm btn-mint" id="ip-check">✓ Check Atom</button></div>`;
-          const svg = host.querySelector("#ip-svg");
-          function cfg(n) {
-            const s = [];
-            let rem = n;
-            for (const c of [2, 8, 8]) { if (rem <= 0) break; const take = Math.min(c, rem); s.push(take); rem -= take; }
-            return s;
-          }
-          function draw() {
-            const sh = cfg(z), cx = 230, cy = 115;
-            let s = `<rect width="460" height="225" rx="12" fill="#FFFEFA"/>`;
-            sh.forEach((cnt, idx) => {
-              const r = 30 + idx * 26;
-              s += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#1E82B8" stroke-width="1.8" stroke-dasharray="5 3"/>`;
-              for (let i = 0; i < cnt; i++) {
-                const a = (i / Math.max(1, cnt)) * Math.PI * 2 - Math.PI / 2;
-                s += `<circle cx="${(cx + r * Math.cos(a)).toFixed(1)}" cy="${(cy + r * Math.sin(a)).toFixed(1)}" r="5.5" fill="#FFC93C" stroke="#2F203D" stroke-width="1.5"/>`;
-              }
-            });
-            s += `<circle cx="${cx}" cy="${cy}" r="18" fill="#FFD9BF" stroke="#2F203D" stroke-width="2.2"/><text x="${cx}" y="${cy + 5}" text-anchor="middle" font-size="11" font-weight="900">+${z}</text>`;
-            s += `<text x="230" y="212" text-anchor="middle" font-size="12" font-weight="900" fill="${z === gz ? "#1E7550" : "#2F203D"}">Shells: ${sh.join(", ")} (Goal: ${gsh.join(", ")})</text>`;
-            svg.innerHTML = s;
-          }
-          host.querySelector("#ip-z").oninput = e => { z = +e.target.value; host.querySelector("#ip-vz").textContent = z; draw(); };
-          host.querySelector("#ip-check").onclick = () => {
-            if (z === gz) api.onSolved(`Built ${gname}! Z = ${gz} gives shells (${gsh.join(", ")}).`);
-            else api.onWrong(`Right now Z = ${z} (${cfg(z).join(", ")}) — need ${gsh.join(", ")}!`);
-          };
-          api.onReveal(() => { z = gz; host.querySelector("#ip-z").value = z; host.querySelector("#ip-vz").textContent = z; draw(); });
-          draw();
-        },
-      };
-    },
-
-    /* UNIT 2: Tap the Smallest or Largest Atom in Period 2/3 */
-    2() {
-      const items = [{ sym: "Li", z: 3, r: 44 }, { sym: "B", z: 5, r: 36 }, { sym: "N", z: 7, r: 28 }, { sym: "F", z: 9, r: 20 }];
-      const wantSmall = pick([true, false]);
-      const goal = wantSmall ? "F" : "Li";
-      return {
-        subtopic: "Periodic Trend: Atomic Size",
-        prompt: `<strong>Tap the ${wantSmall ? "SMALLEST" : "LARGEST"} atom</strong> in Period 2 below (and watch why nuclear pull shrinks atoms left → right)!`,
-        mlPrompt: `ആവർത്തനപ്പട്ടികയിലെ രണ്ടാം പിരിയഡിൽ ഏറ്റവും ${wantSmall ? "ചെറിയ" : "വലിയ"} ആറ്റം തൊട്ട് തിരഞ്ഞെടുക്കൂ!`,
-        hint: wantSmall ? "Strongest nuclear charge sits at the RIGHT end of a period." : "Fewest protons (weakest pull on the 2 shells) sits at the LEFT end.",
-        why: `Across Period 2, all atoms share 2 shells while nuclear charge climbs +3 → +9. Thus <strong>Li is largest</strong> and <strong>F is smallest</strong>!`,
-        mount(host, api) {
-          host.innerHTML = `<div class="iplay-canvas-wrap"><svg id="ip-svg" viewBox="0 0 460 190"></svg></div>`;
-          const svg = host.querySelector("#ip-svg");
-          function draw(reveal = false) {
-            let s = `<rect width="460" height="190" rx="12" fill="#FFFEFA"/>`;
-            items.forEach((it, i) => {
-              const x = 80 + i * 100;
-              s += `<g data-s="${it.sym}" style="cursor:pointer;">
-                <circle cx="${x}" cy="95" r="${it.r}" fill="${reveal && it.sym === goal ? "#CDEBD3" : "#C6E7F6"}" stroke="${reveal && it.sym === goal ? "#2D9E6E" : "#1E82B8"}" stroke-width="2.6"/>
-                <text x="${x}" y="100" text-anchor="middle" font-size="14" font-weight="900">${it.sym}</text>
-                <text x="${x}" y="166" text-anchor="middle" font-size="11" font-weight="800" fill="#594B66">Z = ${it.z} (2 shells)</text>
-              </g>`;
-            });
-            svg.innerHTML = s;
-            svg.querySelectorAll("[data-s]").forEach(el => {
-              el.onclick = () => {
-                if (el.dataset.s === goal) { draw(true); api.onSolved(`Correct! ${goal} is the ${wantSmall ? "smallest" : "largest"} atom in Period 2.`); }
-                else api.onWrong(`Not ${el.dataset.s} — compare nuclear pull (+3 vs +9) across Period 2!`);
-              };
-            });
-          }
-          api.onReveal(() => draw(true));
-          draw();
-        },
-      };
-    },
-
-    /* UNIT 3: Tune ΔEN or Build Ionic Bond Charge Balance */
-    3() {
-      const [cSym, cVal, aSym, aVal] = pick([["Mg", 2, "Cl", 1], ["Al", 3, "O", 2], ["Na", 1, "O", 2], ["Ca", 2, "Cl", 1]]);
-      return {
-        subtopic: "Balance Ionic Charge to Zero",
-        prompt: `<strong>Adjust ion counts</strong> of <span class="math">${cSym}<sup>${cVal}+</sup></span> and <span class="math">${aSym}<sup>${aVal}−</sup></span> so total charge equals exactly <strong>0</strong>!`,
-        mlPrompt: `ആകെ ചാർജ്ജ് പൂജ്യമാകുന്ന തരത്തിൽ ${cSym} ഉം ${aSym} ഉം അയോണുകളുടെ എണ്ണം ക്രമീകരിക്കൂ!`,
-        hint: `Set counts so (${cVal} × #${cSym}) − (${aVal} × #${aSym}) = 0!`,
-        why: `Balanced neutral formula uses <strong>${aVal} ${cSym}</strong> and <strong>${cVal} ${aSym}</strong> because +${cVal * aVal} and −${cVal * aVal} cancel to zero!`,
-        mount(host, api) {
-          let x = 1, y = 1;
-          host.innerHTML = `<div class="iplay-canvas-wrap" style="padding:1.1rem;text-align:center;">
-              <div id="ip-eq" style="font-size:1.8rem;font-weight:900;font-family:var(--font-mono);"></div>
-              <div id="ip-chg" style="font-size:1rem;font-weight:800;margin-top:0.35rem;"></div>
-            </div>
-            <div class="widget-controls" style="margin-top:0.5rem;">
-              <div class="ctrl-group"><label class="ctrl-label"><span>${cSym}${cVal}+ count</span><span class="val" id="ip-vx">1</span></label><input type="range" id="ip-x" min="1" max="3" value="1"></div>
-              <div class="ctrl-group"><label class="ctrl-label"><span>${aSym}${aVal}− count</span><span class="val" id="ip-vy">1</span></label><input type="range" id="ip-y" min="1" max="3" value="1"></div>
-            </div>
-            <div class="iplay-actions"><button class="btn btn-sm btn-mint" id="ip-check">✓ Check Formula</button></div>`;
-          const sub = n => n === 1 ? "" : n === 2 ? "₂" : "₃";
-          function draw() {
-            const net = x * cVal - y * aVal;
-            host.querySelector("#ip-eq").textContent = `${cSym}${sub(x)}${aSym}${sub(y)}`;
-            host.querySelector("#ip-chg").textContent = `Net Charge: (+${x * cVal}) + (−${y * aVal}) = ${net > 0 ? "+" : ""}${net}`;
-          }
-          host.querySelector("#ip-x").oninput = e => { x = +e.target.value; host.querySelector("#ip-vx").textContent = x; draw(); };
-          host.querySelector("#ip-y").oninput = e => { y = +e.target.value; host.querySelector("#ip-vy").textContent = y; draw(); };
-          host.querySelector("#ip-check").onclick = () => {
-            if (x * cVal - y * aVal === 0) api.onSolved(`Neutral compound formed: ${cSym}${sub(x)}${aSym}${sub(y)}!`);
-            else api.onWrong(`Net charge is not zero yet! Balance positives and negatives.`);
-          };
-          api.onReveal(() => { x = aVal; y = cVal; host.querySelector("#ip-x").value = x; host.querySelector("#ip-y").value = y; host.querySelector("#ip-vx").textContent = x; host.querySelector("#ip-vy").textContent = y; draw(); });
-          draw();
-        },
-      };
-    },
-
-    /* UNIT 4: Balance Chemical Equation Coefficients Live */
-    4() {
-      const isH2O = pick([true, false]);
-      const goal = isH2O ? [2, 1, 2] : [1, 3, 2];
-      return {
-        subtopic: "Balance Chemical Equation Live",
-        prompt: `<strong>Tune coefficients (a, b, c)</strong> to balance <span class="math">${isH2O ? "a H₂ + b O₂ → c H₂O" : "a N₂ + b H₂ → c NH₃"}</span>!`,
-        mlPrompt: `ഇരുവശത്തും ആറ്റങ്ങളുടെ എണ്ണം തുല്യമാകാൻ a, b, c ഗുണകങ്ങൾ ക്രമീകരിക്കൂ!`,
-        hint: `Keep atom counts identical on left and right without changing subscripts.`,
-        why: isH2O ? `<strong>2H₂ + O₂ → 2H₂O</strong> balances 4 H and 2 O on both sides!` : `<strong>N₂ + 3H₂ → 2NH₃</strong> balances 2 N and 6 H on both sides!`,
-        mount(host, api) {
-          let a = 1, b = 1, c = 1;
-          host.innerHTML = `<div class="iplay-canvas-wrap" style="padding:1.1rem;text-align:center;">
-              <div id="ip-eq" style="font-size:1.45rem;font-weight:900;font-family:var(--font-mono);"></div>
-              <div id="ip-cnt" style="font-size:0.95rem;font-weight:800;margin-top:0.35rem;"></div>
-            </div>
-            <div class="widget-controls" style="margin-top:0.5rem;">
-              <div class="ctrl-group"><label class="ctrl-label"><span>a</span><span class="val" id="ip-va">1</span></label><input type="range" id="ip-a" min="1" max="4" value="1"></div>
-              <div class="ctrl-group"><label class="ctrl-label"><span>b</span><span class="val" id="ip-vb">1</span></label><input type="range" id="ip-b" min="1" max="4" value="1"></div>
-              <div class="ctrl-group"><label class="ctrl-label"><span>c</span><span class="val" id="ip-vc">1</span></label><input type="range" id="ip-c" min="1" max="4" value="1"></div>
-            </div>
-            <div class="iplay-actions"><button class="btn btn-sm btn-mint" id="ip-check">✓ Check Balance</button></div>`;
-          function ok() { return isH2O ? (2 * a === 2 * c && 2 * b === c) : (2 * a === c && 2 * b === 3 * c); }
-          function draw() {
-            host.querySelector("#ip-eq").textContent = isH2O ? `${a}H₂ + ${b}O₂ → ${c}H₂O` : `${a}N₂ + ${b}H₂ → ${c}NH₃`;
-            host.querySelector("#ip-cnt").textContent = isH2O ? `H: ${2 * a} | ${2 * c}   ·   O: ${2 * b} | ${c}` : `N: ${2 * a} | ${c}   ·   H: ${2 * b} | ${3 * c}`;
-          }
-          for (const k of ["a", "b", "c"]) {
-            host.querySelector(`#ip-${k}`).oninput = e => {
-              if (k === "a") a = +e.target.value; else if (k === "b") b = +e.target.value; else c = +e.target.value;
-              host.querySelector(`#ip-v${k}`).textContent = e.target.value; draw();
-            };
-          }
-          host.querySelector("#ip-check").onclick = () => {
-            if (ok()) api.onSolved("Balanced! Conservation of mass strictly obeyed!");
-            else api.onWrong("Atom counts on left and right don't match yet — keep adjusting!");
-          };
-          api.onReveal(() => { [a, b, c] = goal; ["a", "b", "c"].forEach((k, i) => { host.querySelector(`#ip-${k}`).value = goal[i]; host.querySelector(`#ip-v${k}`).textContent = goal[i]; }); draw(); });
-          draw();
-        },
-      };
-    },
-
-    /* UNIT 5: Raise Collision Energy to Clear Threshold Barrier */
-    5() {
-      const thresh = pick([55, 65, 75]);
-      return {
-        subtopic: "Threshold Energy & Catalyst Shortcut",
-        prompt: `<strong>Boost particle energy OR flip the Catalyst ON</strong> so reactant molecules cross the <span class="math">${thresh} kJ</span> reaction threshold!`,
-        mlPrompt: `തന്മാത്രകൾ ${thresh} kJ ത്രെഷോൾഡ് ഊർജ്ജം മറികടക്കാൻ ഊർജ്ജം കൂട്ടുക അല്ലെങ്കിൽ ഉൽപ്രേരകം ഓൺ ചെയ്യൂ!`,
-        hint: `A positive catalyst lowers the required barrier by 25 kJ!`,
-        why: `Reactions only succeed when collision energy ≥ threshold energy. A <strong>catalyst</strong> creates an easier lower-barrier path without being consumed!`,
-        mount(host, api) {
-          let e = 30, cat = false;
-          host.innerHTML = `<div class="iplay-canvas-wrap"><svg id="ip-svg" viewBox="0 0 460 175"></svg></div>
-            <div class="ctrl-group" style="margin-top:0.5rem;"><label class="ctrl-label"><span>Collision Energy</span><span class="val" id="ip-ve">30 kJ</span></label><input type="range" id="ip-e" min="20" max="90" step="5" value="30"></div>
-            <div class="iplay-actions"><button class="btn btn-sm btn-sky" id="ip-cat">Catalyst: OFF</button><button class="btn btn-sm btn-mint" id="ip-check">✓ Collide!</button></div>`;
-          const svg = host.querySelector("#ip-svg");
-          function draw() {
-            const need = cat ? thresh - 25 : thresh;
-            const pass = e >= need;
-            svg.innerHTML = `<rect width="460" height="175" rx="12" fill="#FFFEFA"/>
-              <path d="M35,145 Q190,${145 - need * 1.45} 425,145" fill="none" stroke="${cat ? "#2D9E6E" : "#D9534F"}" stroke-width="4" stroke-dasharray="6 4"/>
-              <circle cx="130" cy="${145 - e * 1.3}" r="14" fill="${pass ? "#2D9E6E" : "#FFC93C"}" stroke="#2F203D" stroke-width="2.4"/>
-              <text x="230" y="28" text-anchor="middle" font-size="13" font-weight="900">${pass ? "✓ Clears barrier (" + need + " kJ)!" : "Barrier: " + need + " kJ  |  Energy: " + e + " kJ"}</text>`;
-          }
-          host.querySelector("#ip-e").oninput = ev => { e = +ev.target.value; host.querySelector("#ip-ve").textContent = `${e} kJ`; draw(); };
-          host.querySelector("#ip-cat").onclick = ev => { cat = !cat; ev.target.textContent = `Catalyst: ${cat ? "ON (−25 kJ)" : "OFF"}`; draw(); };
-          host.querySelector("#ip-check").onclick = () => {
-            const need = cat ? thresh - 25 : thresh;
-            if (e >= need) api.onSolved(`Effective collision! ${e} kJ cleared the ${need} kJ barrier.`);
-            else api.onWrong(`Too low (${e} kJ < ${need} kJ). Raise energy or turn on the Catalyst!`);
-          };
-          api.onReveal(() => { cat = true; e = thresh - 20; host.querySelector("#ip-e").value = e; host.querySelector("#ip-ve").textContent = `${e} kJ`; draw(); });
-          draw();
-        },
-      };
-    },
-
-    /* UNIT 6: Dial Solute Mass for Target Mass % Solution */
-    6() {
-      const targetPct = pick([10, 20, 25]);
-      const goalSol = targetPct === 10 ? 10 : targetPct === 20 ? 25 : 30;
-      const solvent = targetPct === 10 ? 90 : targetPct === 20 ? 100 : 90;
-      return {
-        subtopic: "Prepare Exact Mass % Solution",
-        prompt: `You have <span class="math">${solvent} g</span> of water. <strong>Add solute</strong> until concentration hits exactly <span class="math">${targetPct}%</span> by mass!`,
-        mlPrompt: `${solvent} ഗ്രാം വെള്ളത്തിൽ ${targetPct}% സാന്ദ്രതയുള്ള ലായനി ഉണ്ടാക്കാൻ വേണ്ട ലീനം ചേർക്കൂ!`,
-        hint: `Remember Mass % = [solute ÷ (solute + ${solvent})] × 100!`,
-        why: `At <strong>${goalSol} g</strong> solute, total mass = ${goalSol + solvent} g ⇒ (${goalSol}/${goalSol + solvent}) × 100 = <strong>${targetPct}%</strong>.`,
-        mount(host, api) {
-          let s = 5;
-          host.innerHTML = `<div class="iplay-canvas-wrap" style="padding:1.1rem;text-align:center;">
-              <div id="ip-pct" style="font-size:1.9rem;font-weight:900;font-family:var(--font-mono);"></div>
-              <div style="font-size:0.88rem;color:var(--ink-soft);margin-top:0.3rem;">Water = ${solvent} g · Goal = ${targetPct}%</div>
-            </div>
-            <div class="ctrl-group" style="margin-top:0.5rem;"><label class="ctrl-label"><span>Solute added (g)</span><span class="val" id="ip-vs">5 g</span></label><input type="range" id="ip-s" min="5" max="45" step="5" value="5"></div>
-            <div class="iplay-actions"><button class="btn btn-sm btn-mint" id="ip-check">✓ Mix &amp; Check</button></div>`;
-          function draw() {
-            const p = (s / (s + solvent)) * 100;
-            host.querySelector("#ip-pct").textContent = `${fmt(p, 1)}%`;
-          }
-          host.querySelector("#ip-s").oninput = e => { s = +e.target.value; host.querySelector("#ip-vs").textContent = `${s} g`; draw(); };
-          host.querySelector("#ip-check").onclick = () => {
-            const p = (s / (s + solvent)) * 100;
-            if (Math.abs(p - targetPct) < 0.2) api.onSolved(`Mixed cleanly! ${s}/(${s}+${solvent}) = ${targetPct}%.`);
-            else api.onWrong(`Currently ${fmt(p, 1)}% — adjust solute mass toward ${goalSol} g.`);
-          };
-          api.onReveal(() => { s = goalSol; host.querySelector("#ip-s").value = s; host.querySelector("#ip-vs").textContent = `${s} g`; draw(); });
-          draw();
-        },
-      };
-    },
-
-    /* UNIT 7: Live Interactive Carbon Bond & Allotrope Builder (ZERO quiz buttons!) */
-    7() {
-      const target = pick([
-        [4, 0, "Diamond", "4 covalent bonds in a rigid 3D lattice → hardest natural substance, insulator."],
-        [3, 1, "Graphite", "3 bonds per C in slippery sheets + 1 free electron → conducts electricity!"],
-        [3, 2, "Graphene", "Single 1-atom-thick hexagonal sheet → 200× stronger than steel!"],
-        [3, 3, "Fullerene C₆₀", "Hollow spherical cage of 60 carbons (pentagons & hexagons)."],
-      ]);
-      const [gBonds, gGeom, gName, gWhy] = target;
-      const geoms = ["3D Lattice", "Stacked Sheets", "1-Atom Sheet", "Hollow Sphere"];
-      return {
-        subtopic: "Build Carbon Allotrope Bonding",
-        prompt: `<strong>Set Bonds per Carbon &amp; Geometry</strong> to construct <strong>${gName}</strong> and watch conductivity &amp; hardness react live!`,
-        mlPrompt: `${gName} നിർമ്മിക്കാൻ കാർബണിന്റെ ബന്ധനങ്ങളുടെ എണ്ണവും ഘടനയും ക്രമീകരിക്കൂ!`,
-        hint: `Diamond locks all 4 valence electrons; Graphite, Graphene & Fullerene bond only 3 and leave 1 mobile electron!`,
-        why: `<strong>${gName}:</strong> ${gWhy}`,
-        mount(host, api) {
-          let bonds = 4, geom = 0;
-          host.innerHTML = `<div class="iplay-canvas-wrap"><svg id="ip-svg" viewBox="0 0 460 190"></svg></div>
-            <div class="widget-controls" style="margin-top:0.5rem;">
-              <div class="ctrl-group"><label class="ctrl-label"><span>Bonds per Carbon</span><span class="val" id="ip-vb">4</span></label><input type="range" id="ip-b" min="3" max="4" step="1" value="4"></div>
-              <div class="ctrl-group"><label class="ctrl-label"><span>Geometry</span><span class="val" id="ip-vg">3D Lattice</span></label><input type="range" id="ip-g" min="0" max="3" step="1" value="0"></div>
-            </div>
-            <div class="iplay-actions"><button class="btn btn-sm btn-mint" id="ip-check">✓ Check Allotrope</button></div>`;
-          const svg = host.querySelector("#ip-svg");
-          function draw() {
-            const cond = bonds === 3;
-            let shape = "";
-            if (geom === 0) shape = `<polygon points="150,42 205,95 150,148 95,95" fill="#DFF1FA" stroke="#1E82B8" stroke-width="2.6"/><line x1="150" y1="42" x2="150" y2="148" stroke="#1E82B8" stroke-width="2"/><line x1="95" y1="95" x2="205" y2="95" stroke="#1E82B8" stroke-width="2"/>`;
-            else if (geom === 1) shape = `<polyline points="80,72 120,58 160,72 200,58 220,72" fill="none" stroke="#2F203D" stroke-width="3"/><polyline points="80,126 120,112 160,126 200,112 220,126" fill="none" stroke="#2F203D" stroke-width="3"/>${cond ? `<circle cx="135" cy="96" r="6" fill="#FFC93C" stroke="#2F203D"/><circle cx="182" cy="96" r="6" fill="#FFC93C" stroke="#2F203D"/>` : ""}`;
-            else if (geom === 2) shape = `<polygon points="105,65 135,50 165,65 165,98 135,113 105,98" fill="#CDEBD3" stroke="#2D9E6E" stroke-width="2.6"/><polygon points="165,65 195,50 225,65 225,98 195,113 165,98" fill="#CDEBD3" stroke="#2D9E6E" stroke-width="2.6"/>`;
-            else shape = `<circle cx="150" cy="95" r="50" fill="#DFD6F8" stroke="#6C4BA0" stroke-width="3" stroke-dasharray="8 5"/><polygon points="150,66 175,84 166,114 134,114 125,84" fill="#FFF7DE" stroke="#2F203D" stroke-width="2"/>`;
-            svg.innerHTML = `<rect width="460" height="190" rx="12" fill="#FFFEFA"/>${shape}
-              <text x="270" y="66" font-size="14" font-weight="900" fill="#2F203D">Free e⁻: ${cond ? "1 (Conducts ⚡)" : "0 (Insulator)"}</text>
-              <text x="270" y="96" font-size="13" font-weight="800" fill="#1E82B8">Shape: ${geoms[geom]}</text>
-              <text x="270" y="124" font-size="12" font-weight="700" fill="#594B66">Goal: ${gName}</text>`;
-          }
-          host.querySelector("#ip-b").oninput = e => { bonds = +e.target.value; host.querySelector("#ip-vb").textContent = bonds; draw(); };
-          host.querySelector("#ip-g").oninput = e => { geom = +e.target.value; host.querySelector("#ip-vg").textContent = geoms[geom]; draw(); };
-          host.querySelector("#ip-check").onclick = () => {
-            if (bonds === gBonds && geom === gGeom) api.onSolved(`Constructed ${gName}!`);
-            else api.onWrong(`Try matching ${gName}'s bond count (${gBonds}) and geometry (${geoms[gGeom]})!`);
-          };
-          api.onReveal(() => { bonds = gBonds; geom = gGeom; host.querySelector("#ip-b").value = bonds; host.querySelector("#ip-g").value = geom; host.querySelector("#ip-vb").textContent = bonds; host.querySelector("#ip-vg").textContent = geoms[geom]; draw(); });
-          draw();
-        },
-      };
-    },
-
-    /* UNIT 8: Construct Exact Hydrocarbon Name & Formula */
-    8() {
-      const target = pick([
-        [3, 1, "Propane", "C₃H₈"],
-        [2, 2, "Ethene", "C₂H₄"],
-        [3, 2, "Propene", "C₃H₆"],
-        [2, 3, "Ethyne", "C₂H₂"],
-        [4, 1, "Butane", "C₄H₁₀"],
-      ]);
-      const [gn, gt, gname, gform] = target;
-      return {
-        subtopic: "Build a Hydrocarbon Molecule",
-        prompt: `<strong>Set Carbon count (n) and Bond type</strong> to build <strong>${gname} (${gform})</strong>!`,
-        mlPrompt: `${gname} (${gform}) നിർമ്മിക്കാൻ കാർബൺ എണ്ണവും ബന്ധനവും ക്രമീകരിക്കൂ!`,
-        hint: `${gname} uses ${gn} carbon atoms and ${gt === 1 ? "single (-ane)" : gt === 2 ? "double (-ene)" : "triple (-yne)"} bond!`,
-        why: `With n = ${gn} and ${gt === 1 ? "CₙH₂ₙ₊₂" : gt === 2 ? "CₙH₂ₙ" : "CₙH₂ₙ₋₂"}, you get <strong>${gname} (${gform})</strong>!`,
-        mount(host, api) {
-          let n = 2, t = 1;
-          host.innerHTML = `<div class="iplay-canvas-wrap"><svg id="ip-svg" viewBox="0 0 460 155"></svg></div>
-            <div class="widget-controls" style="margin-top:0.5rem;">
-              <div class="ctrl-group"><label class="ctrl-label"><span>Carbons n</span><span class="val" id="ip-vn">2</span></label><input type="range" id="ip-n" min="2" max="5" value="2"></div>
-              <div class="ctrl-group"><label class="ctrl-label"><span>Bond Type</span><span class="val" id="ip-vt">Single</span></label><input type="range" id="ip-t" min="1" max="3" value="1"></div>
-            </div>
-            <div class="iplay-actions"><button class="btn btn-sm btn-mint" id="ip-check">✓ Check Molecule</button></div>`;
-          const svg = host.querySelector("#ip-svg");
-          function draw() {
-            const roots = ["", "", "Eth", "Prop", "But", "Pent"];
-            const h = t === 1 ? 2 * n + 2 : t === 2 ? 2 * n : 2 * n - 2;
-            const suf = t === 1 ? "ane" : t === 2 ? "ene" : "yne";
-            let s = `<rect width="460" height="155" rx="12" fill="#FFFEFA"/>`;
-            const step = 80, sx = 230 - ((n - 1) * step) / 2;
-            for (let i = 0; i < n - 1; i++) {
-              const b = i === 0 ? t : 1;
-              for (let k = 0; k < b; k++) {
-                const off = (k - (b - 1) / 2) * 7;
-                s += `<line x1="${sx + i * step}" y1="${92 + off}" x2="${sx + (i + 1) * step}" y2="${92 + off}" stroke="${b > 1 ? "#D9534F" : "#2F203D"}" stroke-width="3"/>`;
-              }
-            }
-            for (let i = 0; i < n; i++) s += `<circle cx="${sx + i * step}" cy="92" r="18" fill="#2F203D"/><text x="${sx + i * step}" y="97" text-anchor="middle" font-size="13" font-weight="900" fill="#FFF">C</text>`;
-            s += `<text x="230" y="32" text-anchor="middle" font-size="15" font-weight="900">${roots[n]}${suf} (C${n}H${h})</text>`;
-            svg.innerHTML = s;
-          }
-          host.querySelector("#ip-n").oninput = e => { n = +e.target.value; host.querySelector("#ip-vn").textContent = n; draw(); };
-          host.querySelector("#ip-t").oninput = e => { t = +e.target.value; host.querySelector("#ip-vt").textContent = t === 1 ? "Single" : t === 2 ? "Double" : "Triple"; draw(); };
-          host.querySelector("#ip-check").onclick = () => {
-            if (n === gn && t === gt) api.onSolved(`Molecule built: ${gname} (${gform})!`);
-            else api.onWrong(`Match n = ${gn} carbons and ${gt === 1 ? "single" : gt === 2 ? "double" : "triple"} bond!`);
-          };
-          api.onReveal(() => { n = gn; t = gt; host.querySelector("#ip-n").value = n; host.querySelector("#ip-t").value = t; host.querySelector("#ip-vn").textContent = n; host.querySelector("#ip-vt").textContent = t === 1 ? "Single" : t === 2 ? "Double" : "Triple"; draw(); });
-          draw();
-        },
-      };
-    },
-  };
-
-  window.INTERACTIVE_PLAY = PLAY;
-})();
+/* The hands-on stages of the Play tab. Each scenes_ch<N>.js fills in its own six stages with MS.registerPlay. */
+window.INTERACTIVE_PLAY = {};
 
 
 /* ===== scenes_00lab.js ===== */
@@ -7959,7 +7207,7 @@ window.ML_FULL = {
   /* n sticks between two points */
   const sticks = (k, x1, y1, x2, y2, n = 1, w = 3, col = "#6B6474") => { const L = Math.hypot(x2 - x1, y2 - y1) || 1, nx = -(y2 - y1) / L, ny = (x2 - x1) / L; for (let i = 0; i < n; i++) { const d = (i - (n - 1) / 2) * (w + 2.2); k.line(x1 + nx * d, y1 + ny * d, x2 + nx * d, y2 + ny * d, col, w); } };
   /* small molecules as touching balls */
-  const MOL = { H2: [["H", -0.62, 0], ["H", 0.62, 0]], O2: [["O", -0.8, 0], ["O", 0.8, 0]], N2: [["N", -0.8, 0], ["N", 0.8, 0]], Cl2: [["Cl", -1, 0], ["Cl", 1, 0]], H2O: [["H", -0.95, 0.62], ["H", 0.95, 0.62], ["O", 0, 0]], CO2: [["O", -1.5, 0], ["O", 1.5, 0], ["C", 0, 0]], CO: [["C", -0.8, 0], ["O", 0.8, 0]], NH3: [["H", -1.1, 0.5], ["H", 1.1, 0.5], ["H", 0, 1.15], ["N", 0, 0]], HCl: [["H", -1.05, 0], ["Cl", 0.4, 0]], O3: [["O", -1.3, 0.55], ["O", 1.3, 0.55], ["O", 0, -0.1]], MgO: [["Mg", -0.9, 0], ["O", 0.9, 0]], H2O2: [["H", -1.6, -0.6], ["H", 1.6, 0.6], ["O", -0.75, 0], ["O", 0.75, 0]], C: [["C", 0, 0]], Mg: [["Mg", 0, 0]] };
+  const MOL = { H2: [["H", -0.62, 0], ["H", 0.62, 0]], O2: [["O", -0.8, 0], ["O", 0.8, 0]], N2: [["N", -0.8, 0], ["N", 0.8, 0]], Cl2: [["Cl", -1, 0], ["Cl", 1, 0]], H2O: [["H", -0.95, 0.62], ["H", 0.95, 0.62], ["O", 0, 0]], CO2: [["O", -1.5, 0], ["O", 1.5, 0], ["C", 0, 0]], CO: [["C", -0.8, 0], ["O", 0.8, 0]], NH3: [["H", -1.1, 0.5], ["H", 1.1, 0.5], ["H", 0, 1.15], ["N", 0, 0]], HCl: [["H", -1.05, 0], ["Cl", 0.4, 0]], HI: [["H", -1.2, 0], ["I", 0.4, 0]], O3: [["O", -1.3, 0.55], ["O", 1.3, 0.55], ["O", 0, -0.1]], MgO: [["Mg", -0.9, 0], ["O", 0.9, 0]], H2O2: [["H", -1.6, -0.6], ["H", 1.6, 0.6], ["O", -0.75, 0], ["O", 0.75, 0]], C: [["C", 0, 0]], Mg: [["Mg", 0, 0]] };
   const mol = (k, name, x, y, r = 9, rot = 0, o = {}) => k.at(x, y, 0, () => { const c = Math.cos(rot), s = Math.sin(rot); (MOL[name] || []).forEach(([e, a, b]) => ball(k, (a * c - b * s) * r, (a * s + b * c) * r, r, e, { lab: r < 7 ? false : undefined, w: r < 7 ? 1 : 1.5, ...o })); });
 
   /* the first twenty elements */
@@ -8070,7 +7318,7 @@ window.ML_FULL = {
   function spiral(k, u) {
     k.bg("#EEF7FB", P.paper); const f = seg(u, 0.05, 0.8), c1 = [92, 140], c2 = [268, 140], t = k.s * 3.2, r = 62 * Math.sqrt(Math.max(0, 1 - f)); k.text("If it lost energy", 92, 30, { size: 13.5, c: P.coralD }); k.text("Bohr: fixed shell", 268, 30, { size: 13.5, c: P.mintD }); const tr = []; for (let i = 0; i < 120; i++) { const g = (f * i) / 119, tt = (t * i) / 119, rr = 62 * Math.sqrt(1 - g); tr.push([c1[0] + Math.cos(tt) * rr, c1[1] + Math.sin(tt) * rr]); } k.poly(tr, { s: "rgba(217,83,79,0.45)", w: 1.8, close: false });
     [c1, c2].forEach(c => { k.circ(c[0], c[1], 13, { f: PCOL, s: P.ink, w: 1.8 }); k.text("+", c[0], c[1], { size: 15, c: "#FFF", halo: false }); }); if (f < 1) { k.circ(c1[0] + Math.cos(t) * r, c1[1] + Math.sin(t) * r, 6, { f: P.gold, s: P.ink, w: 1.6 }); } else k.text("collapsed!", 92, 172, { size: 13.5, c: P.coralD }); k.circ(c2[0], c2[1], 62, { s: P.sky, w: 2.4 }); k.circ(c2[0] + Math.cos(k.s * 2.2) * 62, c2[1] + Math.sin(k.s * 2.2) * 62, 6, { f: P.gold, s: P.ink, w: 1.6 });
-    k.bar(30, 284, 124, 0, 0, P.coral); [["energy", 1 - f, P.coral, 92], ["energy", 1, P.mint, 268]].forEach(([n, q, c, x]) => { k.text(n, x, 224, { size: 12 }); k.rect(x - 60, 234, 120, 16, { f: "#EFE8DC", s: P.ink, w: 1.4, r: 6 }); k.rect(x - 60, 234, 120 * q, 16, { f: c, r: 6 }); }); k.text(f < 1 ? "It should lose energy and fall in" : "Real atoms last, so the shells must be fixed", 180, 280, { size: 13.5, c: P.plum });
+    [["energy", 1 - f, P.coral, 92], ["energy", 1, P.mint, 268]].forEach(([n, q, c, x]) => { k.text(n, x, 224, { size: 12 }); k.rect(x - 60, 234, 120, 16, { f: "#EFE8DC", s: P.ink, w: 1.4, r: 6 }); k.rect(x - 60, 234, 120 * q, 16, { f: c, r: 6 }); }); k.text(f < 1 ? "It should lose energy and fall in" : "Real atoms last, so the shells must be fixed", 180, 280, { size: 13.5, c: P.plum });
   }
   const ISO = [["H", 1, 1], ["H", 1, 2], ["H", 1, 3]];
   function nuclides(k, u, v) {
@@ -8580,6 +7828,520 @@ window.ML_FULL = {
     () => { const [el, a, d] = pick([["Mn", 7, -5], ["Fe", 2, 1], ["Cu", 2, -2], ["Mg", 0, 2], ["Cl", 0, -1], ["Al", 0, 3], ["S", 4, 2], ["N", 5, -3]]), b = a + d, up = d > 0, n = Math.abs(d); return T({ subtopic: "Oxidation & Reduction", scene: "4-4", start: { s1: a, s2: a }, sol: { s2: b }, goal: v => v.s2 === b, controls: [{ id: "s2", label: "New oxidation number", min: -3, max: 7, step: 1 }], prompt: `${el} stands at ${L.sg(a)} and <strong>${up ? "loses" : "gains"} ${n} electron${n > 1 ? "s" : ""}</strong>. Move it to its new place.`, ml: `${el} ${L.sg(a)}-ൽ ആണ്. ${n} ഇലക്ട്രോൺ ${up ? "നഷ്ടപ്പെട്ടാൽ" : "കിട്ടിയാൽ"} എവിടെ എത്തും?`, hint: "Losing electrons goes up, gaining goes down.", hintMl: "ഇലക്ട്രോൺ നഷ്ടമായാൽ മുകളിലേക്ക്, കിട്ടിയാൽ താഴേക്ക്.", why: `${L.sg(a)} ${up ? "+" : "−"} ${n} = <strong>${L.sg(b)}</strong>: ${up ? "oxidation" : "reduction"}.`, whyMl: `${L.sg(a)} ${up ? "+" : "−"} ${n} = ${L.sg(b)}: ${up ? "ഓക്സീകരണം" : "നിരോക്സീകരണം"}.`, ok: () => `${L.sg(a)} → ${L.sg(b)}: ${up ? "oxidation" : "reduction"}.`, bad: v => (v.s2 === a ? "It has not moved yet." : `That is a change of ${L.sg(v.s2 - a)}. You need ${L.sg(d)}.`) }); },
     () => { const ox = pick([true, false]), w = ox ? "Cu" : "Zn"; return T({ subtopic: "Oxidising & Reducing Agents", scene: "4-4", start: { zn: 1 }, choices: [["Zn", "Zn"], ["Cu", "Cu²⁺"], ["S", "SO₄²⁻"]].map(([h, l]) => ({ label: l, vals: { zn: 1, hi: h }, ok: h === w, why: { Zn: "Zn gives electrons away, so it is the reducing agent.", Cu: "Cu²⁺ takes electrons, so it is the oxidising agent.", S: "SO₄²⁻ takes no part." }[h] })), prompt: `Zinc stands in copper sulphate. Which one is the <strong>${ox ? "oxidising" : "reducing"} agent</strong>?`, ml: `കോപ്പർ സൾഫേറ്റിൽ സിങ്ക്. ${ox ? "ഓക്സീകാരി" : "നിരോക്സീകാരി"} ഏതാണ്?`, hint: ox ? "The oxidising agent takes electrons." : "The reducing agent gives electrons.", hintMl: ox ? "ഓക്സീകാരി ഇലക്ട്രോൺ വാങ്ങുന്നു." : "നിരോക്സീകാരി ഇലക്ട്രോൺ കൊടുക്കുന്നു.", why: ox ? "<strong>Cu²⁺</strong> takes 2 electrons and is reduced to copper." : "<strong>Zn</strong> gives 2 electrons and is oxidised to Zn²⁺.", whyMl: ox ? "Cu²⁺ 2 ഇലക്ട്രോൺ വാങ്ങി ചെമ്പാകുന്നു." : "Zn 2 ഇലക്ട്രോൺ കൊടുത്ത് Zn²⁺ ആകുന്നു.", ok: () => (ox ? "Cu²⁺ takes electrons." : "Zn gives electrons.") }); },
     () => { const [M, d, I, t] = pick([["Al", 3, "Cu²⁺", 2], ["Zn", 2, "Ag⁺", 1], ["Mg", 2, "Fe³⁺", 3], ["Al", 3, "Ag⁺", 1]]), g = (a, b) => (b ? g(b, a % b) : a), q = g(d, t), X = t / q, Y = d / q; return T({ subtopic: "Full Redox Balance", scene: "4-4", start: { swap: 1, M, d, I, t, x: 1, y: X === 1 && Y === 1 ? 2 : 1 }, sol: { x: X, y: Y }, goal: v => v.x === X && v.y === Y, controls: [{ id: "x", label: `${M} atoms`, min: 1, max: 3, step: 1 }, { id: "y", label: `${I} ions`, min: 1, max: 3, step: 1 }], prompt: `${M} gives ${d} electron${d > 1 ? "s" : ""}, ${I} takes ${t}. Choose the smallest numbers so that <strong>given = taken</strong>.`, ml: `${M} ${d} ഇലക്ട്രോൺ കൊടുക്കും, ${I} ${t} വാങ്ങും. രണ്ടും തുല്യമാക്കൂ.`, hint: `${d} × ? = ${t} × ?`, hintMl: `${d} × ? = ${t} × ?`, why: `${X} × ${d} = ${Y} × ${t} = <strong>${X * d} electrons</strong>.`, whyMl: `${X} × ${d} = ${Y} × ${t} = ${X * d} ഇലക്ട്രോൺ.`, ok: () => `${X * d} given, ${Y * t} taken.`, bad: v => (v.x * d === v.y * t ? "Equal, but smaller numbers also work." : `${v.x * d} given and ${v.y * t} taken.`) }); },
+  ]);
+})();
+
+
+/* ===== scenes_ch5.js ===== */
+/* Chapter 5, Chemical Kinetics: burning ribbon, heated carbonates, hot and cold beakers, collisions, gas collected in a syringe. */
+(() => {
+  "use strict";
+  const { P, clamp, lerp, ease, seg, num, rnd, TAU, W } = window.MS.motion, L = window.MS.lab;
+  const rgb = (a, b, t) => `rgb(${a.map((q, i) => Math.round(lerp(q, b[i], clamp(t)))).join(",")})`;
+  /* pattern strip under every reaction: coloured blocks regroup */
+  const strip = (k, y, f, kind, eq) => {
+    const A = P.sky, B = P.gold, C = P.mint, blk = (x, t, c, yy = y) => { k.rect(x - 15, yy - 13, 30, 26, { f: c, s: P.ink, w: 1.8, r: 5 }); k.text(t, x, yy, { size: 13, c: c === B ? P.ink : "#FFF", halo: false }); }, g = ease(f);
+    if (kind === 0) { blk(lerp(110, 165, g), "A", A); blk(lerp(250, 195, g), "B", B); } else if (kind === 1) { blk(lerp(165, 110, g), "A", A); blk(lerp(195, 250, g), "B", B); } else if (kind === 2) { const up = Math.sin(g * Math.PI) * 20; blk(lerp(90, 200, g), "A", A, y - up); blk(lerp(200, 90, g), "B", B, y + up * 0.6); blk(230, "C", C); } else { const up = Math.sin(g * Math.PI) * 18; blk(96, "A", A); blk(lerp(126, 264, g), "B", B, y - up); blk(234, "C", C); blk(lerp(264, 126, g), "D", P.coral, y + up); }
+    k.text(eq, 180, y + 28, { size: 13, c: P.plum });
+  };
+  const NAMES = ["Combination: two become one", "Decomposition: one breaks into more", "Displacement: one takes another's place", "Neutralisation: partners change"];
+  function burnMg(k, u) {
+    k.rect(0, 0, W, 210, { f: "#33405A" }); k.rect(0, 198, W, 12, { f: "#C99F6B" }); const lit = seg(u, 0.12, 0.18), b = seg(u, 0.18, 0.8), on = lit * (1 - seg(u, 0.8, 0.86)), fl = 0.85 + 0.15 * Math.sin(k.s * 27); L.burner(k, 98, 198, 1 - seg(u, 0.16, 0.22), { h: 54 }); const len = 92 * (1 - b * 0.9), hx = 212, hy = 92, tx = hx - len, ty = hy + len * 0.12; k.line(300, 62, hx, hy - 4, "#B9B4C4", 5); k.line(300, 74, hx, hy + 3, "#B9B4C4", 5); k.line(hx, hy, tx, ty, "#C9D0DA", 6); if (on > 0) { k.alpha(on * fl, () => { [92, 54, 24].forEach((r, i) => k.circ(tx, ty, r, { f: `rgba(255,255,255,${[0.12, 0.3, 0.95][i]})` })); }); L.puffs(k, tx, ty - 14, 24, -70, 7, "#FFF", { a: 0.5, r: 11 }); }
+    k.poly([[128, 180], [232, 180], [220, 196], [140, 196]], { f: "#F4F1EA", s: P.ink, w: 1.8 }); k.poly([[150, 181], [182, 181 - 15 * b], [212, 181]], { f: "#FFF", s: P.mute, w: 1 }); k.text(b <= 0 ? "magnesium ribbon" : b < 1 ? "a dazzling white flame" : "white magnesium oxide", 180, 24, { size: 13.5 }); if (b > 0 && b < 1) for (let i = 0; i < 5; i++) { const f = (k.s * 0.7 + i / 5) % 1; L.mol(k, "O2", lerp(30, tx, f), lerp(40 + i * 24, ty, f), 6, i, { lab: false }); }
+    strip(k, 236, seg(u, 0.35, 0.7), 0, "2Mg + O₂ → 2MgO");
+  }
+  function airbag(k, u) {
+    k.bg("#EAF4F6", P.paper); k.rect(0, 198, W, 12, { f: "#C99F6B" }); const sp = seg(u, 0.18, 0.22), b = ease(seg(u, 0.22, 0.5)); k.rect(38, 118, 60, 60, { f: "#8B8798", s: P.ink, w: 2.4, r: 8 }); k.rect(48, 178, 40, 20, { f: "#5B5567" }); k.text("NaN₃", 68, 134, { size: 13, c: "#FFF", halo: false }); for (let i = 0; i < 10; i++) if (i / 10 >= b * 0.95) k.circ(54 + (i % 5) * 7, 156 + Math.floor(i / 5) * 8, 3.4, { f: "#FFF", s: P.ink, w: 0.8 }); if (sp > 0 && b < 0.4) { k.circ(68, 148, 18, { f: "rgba(255,170,40,0.7)" }); for (let i = 0; i < 8; i++) { const a = (i * TAU) / 8; k.line(68 + Math.cos(a) * 12, 148 + Math.sin(a) * 12, 68 + Math.cos(a) * 28, 148 + Math.sin(a) * 28, P.gold, 3); } }
+    const rx = 14 + 92 * b, ry = 12 + 62 * b, cx = 98 + rx; k.oval(cx, 116, rx, ry, { f: "#FBFBFD", s: P.ink, w: 2.4 }); k.clip(98, 116 - ry, rx * 2, ry * 2, () => { const n = Math.round(26 * b); for (let i = 0; i < n; i++) { const a = i * 2.4 + k.s * 0.6, R = Math.sqrt((i + 0.5) / 26); L.mol(k, "N2", cx + Math.cos(a) * R * (rx - 14), 116 + Math.sin(a) * R * (ry - 12), 5.4, a, { lab: false }); } }); const hx = 330 - 12 * ease(seg(u, 0.55, 0.7)); k.circ(hx, 112, 17, { f: "#F2C39A", s: P.ink, w: 2 }); k.line(hx + 8, 128, hx + 16, 196, P.sky, 14); k.text(u < 0.2 ? "A spark starts it" : b < 1 ? "Nitrogen gas fills the bag" : "The airbag is full in a blink", 180, 24, { size: 13.5 });
+    strip(k, 236, seg(u, 0.25, 0.6), 1, "2NaN₃ → 2Na + 3N₂↑");
+  }
+  function heat(k, u, v) {
+    const cu = v.heat === "cu", f = ease(seg(u, 0.18, 0.86)), g = f > 0 && f < 1, m = ease(seg(u, 0.4, 0.92)); L.room(k, 218); L.stand(k, 24, 218, 176, [[96, 60]]); L.burner(k, 122, 218, 1, { h: 42 }); const pts = [[52, 92], [52, 62], [236, 62], [236, 176]]; L.tube(k, 150, 138, 104, { rot: -1.75, w: 30, in: () => { for (let i = 0; i < 20; i++) k.circ(-8 + (i % 4) * 5.4, -8 - Math.floor(i / 4) * 8, 4.2, { f: cu ? rgb([88, 184, 130], [42, 38, 46], f) : rgb([236, 232, 222], [255, 255, 255], f), s: P.ink, w: 0.8 }); } }); L.pipe(k, pts); L.gasRun(k, pts, 12, g ? 1 : 0); k.rect(42, 88, 14, 24, { f: "#8A5A3C", s: P.ink, w: 1.3, r: 3 });
+    L.tube(k, 236, 212, 86, { w: 38, lv: 56, col: `rgba(${Math.round(lerp(200, 246, m))},${Math.round(lerp(230, 248, m))},${Math.round(lerp(244, 250, m))},${0.7 + 0.28 * m})`, in: () => { if (g) L.bubbles(k, 0, -8, -54, 9, 22); } }); k.text(m > 0.6 ? "limewater turns milky" : "clear limewater", 276, 108, { size: 12 }); k.text(cu ? (f < 0.5 ? "green CuCO₃" : "black CuO") : f < 1 ? "white CaCO₃" : "white CaO", 118, 42, { size: 13 }); k.text("CO₂ →", 170, 78, { size: 11.5, c: P.skyD }); k.text(u < 0.18 ? "Heat one single substance" : u < 0.86 ? "It breaks up and a gas leaves" : "One became two: decomposition", 180, 18, { size: 13.5, c: P.mintD });
+    strip(k, 250, seg(u, 0.35, 0.75), 1, cu ? "CuCO₃ → CuO + CO₂↑" : "CaCO₃ → CaO + CO₂↑");
+  }
+  function displace(k, u) {
+    k.bg("#EAF4F6", P.paper); const f = ease(seg(u, 0.1, 0.9)); k.at(0, -62, 0, () => { k.rect(0, 268, W, 12, { f: "#C99F6B" }); k.at(90, 0, 0, () => L.zincBeaker(k, f)); }); k.text("Zinc pushes copper out of the solution", 180, 14, { size: 13 }); for (let i = 0; i < 3; i++) { const q = ease(seg(u, 0.2 + i * 0.2, 0.42 + i * 0.2)), y = 70 + i * 46; L.ball(k, lerp(262, 330, q), y, 13, "Zn", { size: 9.5, lab: q > 0.5 ? "Zn²⁺" : "Zn", f: q > 0.5 ? "#C9D9E4" : undefined }); L.ball(k, lerp(330, 262, q), y + 20 * Math.sin(q * Math.PI), 13, "Cu", { size: 9.5, lab: q > 0.5 ? "Cu" : "Cu²⁺", f: q > 0.5 ? "#B4592E" : "#4F9BD9" }); } strip(k, 246, seg(u, 0.35, 0.7), 2, "Zn + CuSO₄ → ZnSO₄ + Cu");
+  }
+  function neutral(k, u) {
+    const f = seg(u, 0.08, 0.8), drops = Math.floor(f * 24), end = f >= 1, flash = end ? 1 : 0.25 * (Math.sin(k.s * 7) > 0.7 && f > 0.6 ? 1 : 0); L.room(k, 212); L.stand(k, 60, 212, 196, [[50, 120]]); const lv = 104 - 62 * f; k.rect(122, 10, 16, 112, { f: "rgba(230,240,246,0.8)", s: "#6E93A6", w: 2 }); k.rect(123, 118 - lv, 14, lv, { f: "rgba(159,216,244,0.9)" }); for (let i = 1; i < 8; i++) k.line(131, 12 + i * 13, 137, 12 + i * 13, P.mute, 1); k.rect(118, 120, 24, 7, { f: P.coral, s: P.ink, w: 1.3, r: 2 }); k.poly([[127, 127], [133, 127], [130, 137]], { f: "#D6ECF5", s: "#6E93A6", w: 1.4 }); if (f > 0 && f < 1) { const q = (k.s * 1.6) % 1; L.drop(k, 130, lerp(140, 176, q * q), "#6BBBE4"); }
+    L.conical(k, 130, 210, 92, 82, { lv: 30 + 8 * f, col: rgb([214, 236, 245], [244, 143, 190], flash) }); k.text("NaOH", 164, 60, { size: 12.5 }); k.text("HCl + phenolphthalein", 106, 226, { size: 11, halo: false }); k.text(end ? "pale pink stays: all the acid is used" : "drop by drop…", 252, 20, { size: 11.5, c: P.mintD }); const x0 = 252; for (let i = 0; i < 6; i++) { const q = ease(clamp(f * 6.6 - i)), y = 52 + i * 26; L.ball(k, lerp(x0 - 36, x0 - 3, q), y, 11, "H", { lab: q < 1 ? "H⁺" : "H", size: 9 }); L.ball(k, lerp(x0 + 62, x0 + 19, q), y, 12, "O", { lab: q < 1 ? "OH⁻" : "OH", size: 9 }); if (q >= 1) k.text("H₂O", x0 + 64, y, { size: 12, c: P.skyD }); }
+    strip(k, 250, seg(u, 0.35, 0.7), 3, "HCl + NaOH → NaCl + H₂O");
+  }
+
+  /* temperature of the water in the beaker */
+  const Tx = (i, u) => (i === 0 ? 28 + 58 * (1 - Math.exp(-4.4 * seg(u, 0.24, 1))) : 28 - 13 * (1 - Math.exp(-4.4 * seg(u, 0.24, 1))));
+  function thermal(k, u, i) {
+    const t = Tx(i, u), on = seg(u, 0.24, 0.34), fall = seg(u, 0.06, 0.22); L.room(k, 268, { top: i ? "#E6F1FA" : "#FBF1E6" }); const x = 96; if (on > 0) for (let q = 0; q < 8; q++) { const a = Math.PI + (q / 7) * Math.PI, g = (k.s * 0.8 + q * 0.13) % 1, r1 = 74 + 22 * (i ? 1 - g : g), cx = x + Math.cos(a) * r1, cy = 206 + Math.sin(a) * r1 * 0.95, d = i ? -1 : 1; k.alpha(on * Math.sin(g * Math.PI), () => k.arrow(cx, cy, cx + Math.cos(a) * 16 * d, cy + Math.sin(a) * 16 * d, i ? P.sky : P.coral, 3.6)); }
+    L.beaker(k, x, 268, 104, 108, { lv: 66 + 5 * fall, col: i ? "rgba(178,216,240,0.85)" : on ? `rgba(236,240,240,0.92)` : "rgba(159,216,244,0.75)", in: () => { for (let q = 0; q < 14; q++) { const f = clamp(fall * 1.5 - q * 0.035), y = lerp(120, 262 - rnd(q * 3) * 12, f), left = i ? 1 - ease(seg(u, 0.26, 0.8)) : 1 - 0.6 * ease(seg(u, 0.26, 0.9)); if (f > 0 && y > 160) k.rect(x - 36 + rnd(q * 7) * 66, y - 6 * left, (i ? 5 : 9) * left + 1, (i ? 5 : 8) * left + 1, { f: "#FFF", s: P.mute, w: 0.9, r: i ? 0 : 2 }); } if (on && !i) L.bubbles(k, x, 262, 204, 16, 84, { on }); } }); if (fall > 0 && fall < 1) for (let q = 0; q < 6; q++) k.rect(x - 22 + ((q * 17) % 44), lerp(60, 158, clamp(fall * 1.4 - q * 0.06)), i ? 5 : 9, i ? 5 : 8, { f: "#FFF", s: P.mute, w: 1, r: 2 }); if (!i && on) L.puffs(k, x, 192, 6, -70, 7, "#FFF", { a: 0.75, r: 11, spread: 60, on: seg(t, 50, 70) }); if (i && t < 22) k.alpha(seg(-t, -22, -16), () => { for (let q = 0; q < 16; q++) k.text("❄", 46 + ((q * 31) % 100), 210 + ((q * 17) % 50), { size: 9, c: "#8DB9DA", halo: false }); });
+    L.thermo(k, x + 26, 238, 128, t / 100, `${num(t, 0)} °C`, { dx: 9, dy: 8 }); k.text(i ? "ammonium chloride" : "quicklime, CaO", x - 12, 46, { size: 12.5 }); const g = k.graph({ x: 220, y: 74, w: 122, h: 126, xr: [0, 100], yr: [0, 100], xt: false, xl: "time", yl: "water (°C)", ys: 25 }); const q0 = [], n = Math.round(u * 60); for (let j = 0; j <= n; j++) q0.push([(j / 60) * 100, Tx(i, j / 60)]); g.path(q0, i ? P.sky : P.coral, 3.4); g.dot(u * 100, t, P.gold);
+    k.text(u < 0.24 ? "Add it to water at 28 °C" : i ? "Heat goes in: the beaker turns cold" : "Heat comes out: the beaker turns hot", 180, 18, { size: 13.5, c: i ? P.skyD : P.coralD }); k.text(i ? "endothermic: heat is taken from the water" : "CaO + H₂O → Ca(OH)₂ + heat", 180, 288, { size: 13, c: P.plum, halo: false });
+  }
+  function photo(k, u) {
+    const lamp = u > 0.26 && u < 0.74 ? 1 : 0, lit = seg(u, 0.26, 0.3) * (1 - seg(u, 0.74, 0.78)), gas = seg(u, 0.32, 0.76); k.bg(rgb([206, 220, 230], [250, 249, 232], lit), P.paper); k.rect(0, 262, W, 46, { f: "#E3C49A" }); k.rect(0, 262, W, 7, { f: "#C99F6B" }); k.at(300, 66, 0, () => { k.line(26, 0, 26, 196, "#5B5567", 5); k.poly([[-26, 18], [-8, -16], [16, -10], [2, 30]], { f: P.coral, s: P.ink, w: 2 }); k.circ(-14, 22, 9, { f: lamp ? "#FFF3A8" : "#D9D4C4", s: P.ink, w: 1.4 }); if (lit > 0) k.alpha(lit * 0.32, () => k.poly([[-22, 18], [-8, 32], [-110, 190], [-196, 110]], { f: "#FFE45C" })); });
+    L.beaker(k, 128, 262, 156, 152, { lv: 122, marks: false, in: () => { for (let j = 0; j < 4; j++) { const x = 104 + j * 16; k.poly([[128, 258], [x, 226 - (j % 2) * 8], [x + (j - 1.5) * 4, 196 - (j % 2) * 8]], { s: "#3E8E57", w: 3, close: false }); for (let q = 0; q < 6; q++) k.oval(x + (j - 1.5) * q * 0.7 + (q % 2 ? 6 : -6), 238 - q * 8 - (j % 2) * 6, 7, 2.6, { f: "#62B06D" }, q % 2 ? -0.5 : 0.5); } } }); k.poly([[82, 236], [120, 178], [120, 156], [136, 156], [136, 178], [174, 236]], { s: "#6E93A6", w: 2.6, close: false }); const h = 34 * gas; k.rect(113, 84, 30, 92, { f: "rgba(159,216,244,0.8)", r: 13 }); k.clip(113, 80, 30, 6 + h, () => k.rect(113, 84, 30, 92, { f: "#FFFFFF", r: 13 })); k.rect(113, 84, 30, 92, { s: "#6E93A6", w: 2.4, r: 13 }); if (lit > 0) L.bubbles(k, 128, 224, 92 + h, 18, 10, { on: lit, r: 2.8 });
+    k.text(`oxygen: ${num(5 * gas, 1)} mL`, 218, 96, { size: 12.5, c: P.skyD }); k.text("water plant", 128, 278, { size: 12, halo: false }); k.text(u < 0.26 ? "Lamp off: no bubbles" : lamp ? "Lamp on: bubbles of oxygen rise" : "Lamp off again: the bubbles stop", 180, 20, { size: 14, c: lamp ? P.mintD : P.ink }); k.text("Light drives it: a photochemical reaction", 180, 44, { size: 12.5, c: P.plum }); k.text("CO₂ + water + light → glucose + oxygen", 180, 298, { size: 12, halo: false });
+  }
+  function electro(k, u) {
+    const f = seg(u, 0.15, 0.95); L.room(k, 250); k.rect(80, 118, 200, 132, { f: "rgba(214,236,245,0.4)" }); k.rect(80, 146, 200, 104, { f: "rgba(159,216,244,0.7)" }); k.rect(80, 118, 200, 132, { s: "#6E93A6", w: 2.6, r: 4 }); [[130, "H₂", 2, P.skyD, "cathode −"], [230, "O₂", 1, P.coralD, "anode +"]].forEach(([x, n, q, c, e]) => { const h = 58 * f * q * 0.5; k.rect(x - 17, 52, 34, 160, { f: "rgba(159,216,244,0.75)", r: 12 }); k.clip(x - 17, 48, 34, 6 + h * 1.6, () => k.rect(x - 17, 52, 34, 160, { f: "#FFF", r: 12 })); k.rect(x - 17, 52, 34, 160, { s: "#6E93A6", w: 2.4, r: 12 }); k.rect(x - 4, 180, 8, 60, { f: "#5B5567" }); if (f > 0 && f < 1) L.bubbles(k, x, 180, 66 + h * 1.6, q === 2 ? 18 : 9, 18); k.text(`${n}: ${num(10 * f * q, 0)} mL`, x, 38, { size: 13, c }); k.text(e, x + (x < 180 ? -78 : 78), 200, { size: 11.5 }); }); k.poly([[130, 240], [130, 268], [156, 268]], { s: P.sky, w: 3, close: false }); k.poly([[230, 240], [230, 268], [204, 268]], { s: P.coral, w: 3, close: false }); L.cell(k, 182, 268, "12 V"); k.text("Electricity splits water: 2 parts H₂, 1 part O₂", 180, 16, { size: 13, c: P.plum }); k.text("2H₂O → 2H₂ + O₂", 180, 294, { size: 13, halo: false });
+  }
+
+  /* two molecules meet; energy hill below */
+  const TH = 60;
+  function collide(k, u, v) {
+    if (v.many) return crowd(k, u); const two = v.wrong, part = two ? (u < 0.5 ? 0 : 1) : 1, w = two ? (u < 0.5 ? u * 2 : u * 2 - 1) : u, ke = two ? 80 : v.ke, th = v.th || TH, ok = ke >= th && (!two || part === 1); k.bg("#EEF7FB", P.paper); k.rect(14, 38, 332, 112, { f: P.white, s: P.line, r: 12 }); const hit = 0.42, a = seg(w, 0, hit), b = seg(w, hit, 1), shake = Math.max(0, 1 - Math.abs(w - hit) * 14), cy = 88;
+    const sp = 0.4 + 0.6 * (ke / 100), D = lerp(118, 21, a); if (w < hit || !ok) { const back = b * 118 * sp, d = w < hit ? D : 21 + back, ra = two && part === 0 ? 0 : Math.PI / 2, wob = w < hit ? 0 : b * 3 * sp; L.mol(k, "H2", 180 - d, cy, 15, ra + wob); k.at(180 + d, cy, 0, () => { const r = Math.PI / 2 - wob, c = Math.cos(r), s = Math.sin(r); L.ball(k, c * 14, s * 14, 13, "I"); L.ball(k, -c * 14, -s * 14, 13, "I"); }); } else { const d = 18 + b * 96; [[-1, 1], [1, -1]].forEach(([s]) => { const y = cy + s * (8 + 13 * b); L.sticks(k, 180 - 13, y, 180 + 13, y, 1, 4); L.ball(k, 180 - 17, y, 15, "H"); L.ball(k, 180 + 10, y, 13, "I"); }); }
+    if (shake > 0) for (let i = 0; i < 10; i++) { const q = (i * TAU) / 10; k.line(180 + Math.cos(q) * 26, cy + Math.sin(q) * 26, 180 + Math.cos(q) * (26 + 20 * shake), cy + Math.sin(q) * (26 + 20 * shake), ok ? P.mint : P.coral, 3); } k.text("H₂", 48, 56, { size: 12.5 }); k.text("I₂", 312, 56, { size: 12.5 }); if (w > hit + 0.08) k.text(ok ? "2HI: a new substance" : two ? "wrong side: they bounce off" : "too gentle: they bounce off", 180, 139, { size: 13, c: ok ? P.mintD : P.coralD });
+    /* hill: height = energy */
+    const gx = 60, gw = 270, base = 262, U = e => base - e * 1.12, hill = x => 8 + (th - 8) * Math.exp(-(((x - 0.5) / 0.16) ** 2)) - 6 * ease(seg(x, 0.55, 0.85)); const pts = []; for (let i = 0; i <= 60; i++) pts.push([gx + (i / 60) * gw, U(hill(i / 60))]); k.poly([[gx, base + 6], ...pts, [gx + gw, base + 6]], { f: "#E3EFDC" }); k.poly(pts, { s: P.mintD, w: 3, close: false }); k.line(gx, U(th), gx + gw, U(th), P.coral, 1.8, [5, 4]); k.text(`threshold ${th} kJ`, gx + gw, U(th) - 9, { size: 11.5, a: "right", c: P.coralD }); k.line(gx, U(100), gx, base + 6, P.ink, 2); k.line(gx, U(ke), gx + 26, U(ke), P.sky, 3); k.text(`${ke} kJ`, gx - 5, U(ke), { size: 12, a: "right", c: P.skyD }); const top = (() => { for (let x = 0; x <= 0.5; x += 0.005) if (hill(x) >= ke) return x; return 0.5; })(); const xb = ok ? w * 1 : w < hit ? lerp(0.02, top, ease(a)) : lerp(top, 0.02, ease(b)); if (two && part === 0) k.text("energy is enough, direction is not", 190, 172, { size: 11.5, c: P.coralD }); const X = two && part === 0 ? (w < hit ? lerp(0.02, 0.42, ease(a)) : lerp(0.42, 0.02, ease(b))) : xb; k.circ(gx + X * gw, U(hill(X)) - 8, 8, { f: P.gold, s: P.ink, w: 2 });
+    k.text(two ? (part ? "Try 2: right side forward" : "Try 1: wrong side forward") : "Do they have enough energy?", 180, 20, { size: 14 }); k.text(w < hit ? "before" : w < hit + 0.08 ? "hit!" : ok ? "effective collision" : "not effective", 180, 288, { size: 13.5, c: ok && w > hit ? P.mintD : P.plum });
+  }
+  const HITS = { cold: [0.4, 0.82], hot: [0.14, 0.24, 0.33, 0.41, 0.5, 0.58, 0.66, 0.75, 0.84, 0.93] };
+  function crowd(k, u) {
+    k.bg("#EEF7FB", P.paper); k.text("Same gas, two temperatures", 180, 20, { size: 14 }); [["cold", 14, 0.9, P.skyD, "25 °C"], ["hot", 188, 2.4, P.coralD, "80 °C"]].forEach(([key, x0, sp, col, t]) => { k.rect(x0, 40, 158, 158, { f: key === "hot" ? "#FFF3EC" : "#EFF7FC", s: P.ink, w: 2, r: 8 }); const done = HITS[key].filter(q => u >= q).length; for (let i = 0; i < 22; i++) { const px = (rnd(i) * 2 + k.s * sp * (0.14 + rnd(i + 7) * 0.12)) % 2, py = (rnd(i + 31) * 2 + k.s * sp * (0.12 + rnd(i + 3) * 0.14)) % 2, x = x0 + 12 + 134 * (px > 1 ? 2 - px : px), y = 52 + 134 * (py > 1 ? 2 - py : py); if (i < done * 2) L.mol(k, "HI", x, y, 6, i, { lab: false }); else k.circ(x, y, 6, { f: i % 2 ? "#F4F7FA" : "#7A4FA3", s: P.ink, w: 1.3 }); } HITS[key].forEach((q, i) => { const f = (u - q) / 0.07; if (f > 0 && f < 1) k.circ(x0 + 30 + ((i * 47) % 100), 70 + ((i * 61) % 100), 10 + 16 * f, { s: P.mint, w: 3 }); }); k.text(t, x0 + 79, 214, { size: 14, c: col }); k.text(`effective hits: ${done}`, x0 + 79, 234, { size: 13 }); k.rect(x0 + 9, 246, 140, 14, { f: "#EFE8DC", s: P.ink, w: 1.4, r: 5 }); k.rect(x0 + 9, 246, 140 * (done / 10), 14, { f: P.mint, r: 5 }); }); k.text("More effective hits: a faster reaction", 180, 284, { size: 13, c: P.mintD });
+  }
+
+  /* gas from hydrogen peroxide pushed into a syringe */
+  const rate = v => v.conc * Math.pow(1.4, (v.temp - 10) / 20) * (v.cat ? 2.4 : 1), VOL = (r, t) => 60 * (1 - Math.exp(-0.062 * r * t));
+  function peroxide(k, u, v) {
+    const r = rate(v), t = u * 10, V = VOL(r, t), act = u > 0 && u < 1 ? clamp((60 - V) / 60 + 0.1) : 0; L.room(k, 208); k.rect(44, 154, 108, 54, { f: `rgba(${Math.round(lerp(150, 240, (v.temp - 10) / 80))},${Math.round(lerp(205, 170, (v.temp - 10) / 80))},${Math.round(lerp(240, 150, (v.temp - 10) / 80))},0.5)`, s: "#6E93A6", w: 2, r: 5 }); L.conical(k, 98, 202, 80, 102, { lv: 34, bung: 1, col: `rgba(150,205,240,${0.25 + v.conc * 0.13})`, in: () => { const n = 3 + v.conc * 3; for (let i = 0; i < n; i++) { const a = k.s * (0.6 + v.temp / 40) + i * 1.9; k.circ(68 + ((i * 23) % 62) + Math.sin(a) * 3, 176 + ((i * 11) % 22) + Math.cos(a * 1.3) * 2, 2.4, { f: P.sky }); } if (v.cat) for (let i = 0; i < 16; i++) k.circ(64 + ((i * 19) % 68), 199 - (i % 2) * 3, 2.6, { f: P.ink }); L.bubbles(k, 98, 198, 166, Math.round(clamp(r * act * 2.2, 0, 34)), 66, { speed: 1.4 }); } }); L.thermo(k, 146, 190, 82, v.temp / 100, `${v.temp} °C`, { dx: -4, dy: -10, a: "center" });
+    const pts = [[98, 100], [98, 58], [186, 58]]; L.pipe(k, pts); L.gasRun(k, pts, 8, act > 0 ? 1 : 0); const sx = 186, sw = 122, px = sx + (V / 60) * (sw - 10); k.rect(sx, 42, sw, 32, { f: "rgba(255,255,255,0.85)", s: "#6E93A6", w: 2.2, r: 3 }); for (let i = 1; i < 6; i++) k.line(sx + (i / 6) * (sw - 10), 42, sx + (i / 6) * (sw - 10), 50, P.mute, 1.2); k.rect(px, 44, 8, 28, { f: "#5B5567" }); k.line(px + 8, 58, px + 46, 58, "#8B8798", 5); k.line(px + 46, 46, px + 46, 70, "#8B8798", 5); for (let i = 0; i < Math.round(V / 4); i++) L.mol(k, "O2", sx + 8 + rnd(i) * Math.max(0, px - sx - 16), 50 + rnd(i + 9) * 18, 3, i, { lab: false }); k.text(`oxygen ${num(V, 0)} mL`, 246, 30, { size: 12.5, c: P.coralD }); if (v.cat) k.text("MnO₂", 38, 146, { size: 12 }); k.text("H₂O₂", 34, 126, { size: 12.5 });
+    const g = k.graph({ x: 214, y: 104, w: 122, h: 70, xr: [0, 10], yr: [0, 70], xs: 5, ys: 30, xl: "", yl: "gas (mL)" }); g.line(q => VOL(rate({ temp: 30, conc: 1, cat: 0 }), q), 0, 10, "rgba(124,110,138,0.35)", 2, [4, 4]); g.line(q => VOL(r, q), 0, t, P.coral, 3.4); g.dot(t, V, P.gold); k.text("minutes", 346, 199, { size: 11, a: "right", halo: false }); k.text("rate", 40, 238, { size: 13 }); k.rect(66, 230, 200, 16, { f: "#F6EFE2", s: P.ink, w: 1.6, r: 6 }); k.rect(66, 230, 200 * clamp(r / 40), 16, { f: P.mint, r: 6 }); k.text(`${num(r, 1)}×`, 300, 238, { size: 15, c: P.mintD }); k.text(v.cat ? "MnO₂ opens an easier path" : "2H₂O₂ → 2H₂O + O₂", 180, 270, { size: 13, c: P.plum, halo: false });
+  }
+  function marble(k, u, v) {
+    const t = u * 10, A = [["one marble chip", 0.8, 0], ["powdered marble", 3.6, 1]]; L.room(k, 214); A.forEach(([n, r, pw], i) => { const x = 92 + i * 176, V = VOL(r, t), dim = v.only !== undefined && v.only !== i, R = 9 + 27 * Math.cbrt(V / 60), act = u > 0 && u < 1 ? clamp((60 - V) / 55) : 0; k.alpha(dim ? 0.25 : 1, () => { k.oval(x, 112 - R * 1.05, R, R * 1.12, { f: "#F0A58F", s: P.ink, w: 2 }); k.circ(x - R * 0.35, 112 - R * 1.4, R * 0.18, { f: "rgba(255,255,255,0.6)" }); L.conical(k, x, 212, 86, 100, { lv: 34, in: () => { if (pw) for (let q = 0; q < 40; q++) { if (q / 40 < V / 66) continue; k.circ(x - 34 + ((q * 17) % 68), 209 - (q % 4) * 3, 1.8, { f: "#FFF", s: P.mute, w: 0.7 }); } else k.rect(x - 13 * (1 - V / 260), 208 - 20 * (1 - V / 200), 26 * (1 - V / 260), 20 * (1 - V / 200), { f: "#FFF", s: P.mute, w: 1.6, r: 5 }); L.bubbles(k, x, 204, 180, Math.round((pw ? 26 : 7) * act), pw ? 70 : 24, { speed: 1.2 }); } }); k.text(n, x, 228, { size: 12.5, halo: false }); }); });
+    const g = k.graph({ x: 62, y: 250, w: 266, h: 42, xr: [0, 10], yr: [0, 65], xs: 2, ys: 30, xl: "", yl: "CO₂ (mL)" }); g.line(q => VOL(3.6, q), 0, t, P.coral, 3.2); g.line(q => VOL(0.8, q), 0, t, P.sky, 3.2); k.text("powder", 300, 262, { size: 11.5, c: P.coralD }); k.text("chip", 300, 282, { size: 11.5, c: P.skyD }); k.text("minutes", 340, 309, { size: 11, a: "right", halo: false }); k.text(u < 0.1 ? "Same mass, same acid" : "Powder shows more surface to the acid", 180, 16, { size: 13.5, c: P.mintD });
+  }
+
+  window.MS.registerScenes({
+    "5-1": {
+      h: 288, dur: 7,
+      cap: ["Watch the reaction in the lab, and below it how the pieces regroup.",
+        "ലാബിലെ രാസപ്രവർത്തനം കാണൂ. താഴെ ഘടകങ്ങൾ എങ്ങനെ മാറിച്ചേരുന്നു എന്നും നോക്കൂ."],
+      ex: { heat: "ca" }, c: [{ heat: "cu" }, { i: 3 }],
+      clock: u => `${Math.round(u * 100)}%`,
+      read(u, v) { if (v.heat) return [["Start", v.heat === "cu" ? "CuCO₃" : "CaCO₃"], ["Becomes", v.heat === "cu" ? "CuO + CO₂" : "CaO + CO₂"], ["Type", "decomposition"]]; return [["Type", ["combination", "decomposition", "displacement", "neutralisation"][v.i]], ["Pattern", ["A + B → AB", "AB → A + B", "A + BC → AC + B", "AB + CD → AD + CB"][v.i]]]; },
+      draw(k, u, v) { if (v.heat) heat(k, u, v); else { k.bg("#EAF4F6", P.paper); [burnMg, airbag, displace, neutral][v.i](k, u); } },
+    },
+    "5-2": {
+      h: 308, dur: 7,
+      cap: ["Read the thermometer. Heat that leaves warms the water, heat that is taken in cools it.",
+        "തെർമോമീറ്റർ നോക്കൂ. പുറത്തുവരുന്ന താപം വെള്ളം ചൂടാക്കും, ഉള്ളിലേക്ക് എടുക്കുന്ന താപം തണുപ്പിക്കും."],
+      ex: { i: 0 }, c: [{ i: 2 }, { i: 0 }],
+      clock: u => `${Math.round(u * 100)}%`,
+      read(u, v) { if (v.i === 3) return [["Driver", "electricity"], ["H₂ : O₂", "2 : 1"]]; if (v.i === 2) return [["Lamp", u > 0.26 && u < 0.74 ? "on" : "off"], ["Oxygen", `${num(5 * seg(u, 0.32, 0.76), 1)} mL`], ["Driver", "light"]]; return [["Water", `${num(Tx(v.i, u), 0)} °C`], ["Heat goes", v.i ? "in" : "out"], ["Type", v.i ? "endothermic" : "exothermic"]]; },
+      draw(k, u, v) { if (v.i === 2) photo(k, u); else if (v.i === 3) electro(k, u); else thermal(k, u, v.i); },
+    },
+    "5-3": {
+      h: 302, dur: v => (v.wrong || v.many ? 7 : 4.5),
+      cap: ["Only a hit with enough energy and the right side forward makes something new.",
+        "ആവശ്യത്തിന് ഊർജവും ശരിയായ ദിശയും ഉള്ള കൂട്ടിയിടി മാത്രമേ പുതിയ പദാർഥം ഉണ്ടാക്കൂ."],
+      ex: { wrong: 1 }, c: [{ ke: 60 }, { many: 1 }],
+      clock: u => `${Math.round(u * 100)}%`,
+      read(u, v) { if (v.many) return [["Cold: hits", String(HITS.cold.filter(q => u >= q).length)], ["Hot: hits", String(HITS.hot.filter(q => u >= q).length)]]; if (v.wrong) return [["Energy", "80 kJ"], ["Side", u < 0.5 ? "wrong" : "right"], ["Result", u < 0.5 ? "bounces" : "reacts"]]; const th = v.th || TH; return [["Energy", `${v.ke} kJ`], ["Threshold", `${th} kJ`], ["Result", v.ke >= th ? "reacts" : "bounces off"]]; },
+      draw: collide,
+    },
+    "5-4": {
+      h: 316, dur: 7,
+      cap: ["The gas pushes the syringe out. A steeper line means a faster reaction.",
+        "വാതകം സിറിഞ്ചിനെ പുറത്തേക്ക് തള്ളുന്നു. ഗ്രാഫ് കുത്തനെ ഉയർന്നാൽ പ്രവർത്തനം വേഗത്തിലാണ്."],
+      ex: { marble: 1 }, c: [{ temp: 30, conc: 2, cat: 1 }, { marble: 1 }],
+      clock: u => `${num(u * 10)} min`,
+      read(u, v) { if (v.marble) return [["Chip", `${num(VOL(0.8, u * 10), 0)} mL`], ["Powder", `${num(VOL(3.6, u * 10), 0)} mL`]]; return [["Rate", `${num(rate(v), 1)}×`], ["Gas", `${num(VOL(rate(v), u * 10), 0)} mL`], ["Catalyst", v.cat ? "MnO₂" : "none"]]; },
+      draw(k, u, v) { if (v.marble) marble(k, u, v); else peroxide(k, u, v); },
+    },
+  });
+
+  /* ---- Visual Lab ---- */
+  const rc = [{ id: "temp", label: "Temperature", min: 10, max: 90, step: 5, unit: "°C" }, { id: "conc", label: "Concentration", min: 1, max: 5, step: 1 }, { id: "cat", label: "Catalyst MnO₂ (0 = off, 1 = on)", min: 0, max: 1, step: 1 }];
+  window.MS.registerLabs({
+    5: window.MS.sceneLab({
+      missions: window.MS.labs[5].missions,
+      tabs: [{ label: "Gas syringe", scene: "5-4", vals: { temp: 25, conc: 2, cat: 0 }, controls: rc }, { label: "Chip or powder", scene: "5-4", vals: { marble: 1 } }, { label: "Hot or cold", scene: "5-2", vals: { i: 0 } }, { label: "Splitting water", scene: "5-2", vals: { i: 3 } }],
+      check(v, tab, mark, u) { if (tab || u < 1) return; if (v.temp >= 70) mark(1); if (v.cat) mark(2); if (rate(v) >= 4) mark(3); },
+    }),
+  });
+
+  /* ---- Six stages ---- */
+  const { pick } = window.MS, T = window.MS.sceneTask;
+  window.MS.registerPlay(5, [
+    () => { const Q = [["2Mg + O₂ → 2MgO", 0], ["CuCO₃ → CuO + CO₂", 1], ["Zn + CuSO₄ → ZnSO₄ + Cu", 2], ["HCl + NaOH → NaCl + H₂O", 3]], [eq, w] = pick(Q), N = ["Combination", "Decomposition", "Displacement", "Neutralisation"], WHY = ["Two substances join into one.", "One substance breaks into two.", "A stronger metal takes the place of a weaker one.", "An acid and a base give salt and water."], WM = ["രണ്ട് പദാർഥങ്ങൾ ചേർന്ന് ഒന്നാകുന്നു.", "ഒരു പദാർഥം രണ്ടായി വിഘടിക്കുന്നു.", "ക്രിയാശീലം കൂടിയ ലോഹം കുറഞ്ഞതിന്റെ സ്ഥാനം എടുക്കുന്നു.", "ആസിഡും ആൽക്കലിയും ചേർന്ന് ലവണവും ജലവും."]; return T({ subtopic: "Types of Reactions", scene: "5-1", start: { i: w === 0 ? 2 : 0 }, choices: N.map((n, i) => ({ label: n, vals: i === 1 ? { heat: "cu" } : { i }, ok: i === w, why: `${n}: ${WHY[i]}` })), prompt: `What type of reaction is <strong>${eq}</strong>? Choose and watch.`, ml: `${eq}: ഇത് ഏതുതരം പ്രവർത്തനം?`, hint: "Count the substances before and after the arrow.", hintMl: "അമ്പടയാളത്തിന് മുമ്പും ശേഷവും എത്ര പദാർഥങ്ങളെന്ന് എണ്ണൂ.", why: `${WHY[w]} That is <strong>${N[w].toLowerCase()}</strong>.`, whyMl: WM[w], ok: () => N[w] }); },
+    () => { const [w, en, ml, why, whyMl] = pick([[0, "makes the water <strong>hot</strong>", "വെള്ളം ചൂടാക്കുന്ന", "Quicklime and water give out heat: exothermic.", "കുമ്മായവും വെള്ളവും താപം പുറത്തുവിടുന്നു: താപമോചകം."], [1, "makes the water <strong>cold</strong>", "വെള്ളം തണുപ്പിക്കുന്ന", "Ammonium chloride takes heat from the water: endothermic.", "അമോണിയം ക്ലോറൈഡ് വെള്ളത്തിൽ നിന്ന് താപം എടുക്കുന്നു: താപശോഷകം."], [2, "works only while there is <strong>light</strong>", "പ്രകാശം ഉള്ളപ്പോൾ മാത്രം നടക്കുന്ന", "The plant gives oxygen only in light: photochemical.", "പ്രകാശത്തിൽ മാത്രം ഓക്സിജൻ വരുന്നു: പ്രകാശരാസപ്രവർത്തനം."]]), N = ["Quicklime in water", "Ammonium chloride in water", "Water plant and lamp"]; return T({ subtopic: "Exothermic or Endothermic", scene: "5-2", start: { i: w === 0 ? 1 : 0 }, choices: N.map((n, i) => ({ label: n, vals: { i }, ok: i === w, why: ["This one gets hot.", "This one gets cold.", "This one needs light."][i] })), prompt: `Which experiment ${en}?`, ml: `${ml} പരീക്ഷണം ഏത്?`, hint: "Watch the thermometer, or the lamp.", hintMl: "തെർമോമീറ്റർ അല്ലെങ്കിൽ വിളക്ക് നോക്കൂ.", why, whyMl, ok: () => N[w] }); },
+    () => { const th = pick([40, 55, 70, 85]); return T({ subtopic: "Threshold Energy", scene: "5-3", start: { ke: 20, th }, sol: { ke: th }, goal: v => v.ke >= th && v.ke <= th + 10, controls: [{ id: "ke", label: "Collision energy", min: 10, max: 100, step: 5, unit: "kJ" }], prompt: `The hill is <strong>${th} kJ</strong> high. Give the molecules just enough energy, not more than 10 kJ extra.`, ml: `കടക്കേണ്ട ഊർജം ${th} kJ. ആവശ്യത്തിന് മാത്രം ഊർജം കൊടുക്കൂ (10 kJ-ൽ കൂടുതൽ അധികം വേണ്ട).`, hint: `At least ${th} kJ.`, hintMl: `കുറഞ്ഞത് ${th} kJ.`, why: `A collision works only when its energy reaches the <strong>threshold energy</strong>, ${th} kJ.`, whyMl: `കൂട്ടിയിടിയുടെ ഊർജം ${th} kJ എത്തിയാൽ മാത്രമേ ഫലമുള്ളൂ.`, ok: v => `${v.ke} kJ clears the ${th} kJ hill.`, bad: v => (v.ke < th ? `${v.ke} kJ is below ${th} kJ: they bounce off.` : "It works, but you used far too much energy.") }); },
+    () => { const fast = pick([true, false]); return T({ subtopic: "Surface Area", scene: "5-4", start: { marble: 1, only: fast ? 0 : 1 }, choices: [["One marble chip", 0], ["Powdered marble", 1]].map(([l, i]) => ({ label: l, vals: { marble: 1, only: i }, ok: (i === 1) === fast, why: i ? "Powder fizzes fast: much surface." : "The chip fizzes slowly: little surface." })), prompt: `Same mass, same acid. Which one fills the balloon <strong>${fast ? "faster" : "more slowly"}</strong>?`, ml: `ഒരേ മാസ്, ഒരേ ആസിഡ്. ബലൂൺ ${fast ? "വേഗത്തിൽ" : "പതുക്കെ"} വീർപ്പിക്കുന്നത് ഏത്?`, hint: "The acid can only touch the outside.", hintMl: "ആസിഡിന് പുറംഭാഗത്ത് മാത്രമേ തൊടാൻ കഴിയൂ.", why: "Crushing gives more <strong>surface area</strong>, so more collisions every second.", whyMl: "പൊടിച്ചാൽ ഉപരിതലവിസ്തീർണം കൂടും, കൂട്ടിയിടികളും കൂടും.", ok: () => (fast ? "Powder wins." : "The single chip is slower.") }); },
+    () => { const tg = pick([4, 5, 6]); const base = { temp: 30, conc: tg === 4 ? 2 : 3, cat: 0 }; const need = rate({ ...base, cat: 1 }); return T({ subtopic: "Catalysts", scene: "5-4", start: base, sol: { cat: 1 }, goal: v => !!v.cat, controls: [{ id: "cat", label: "Pinch of MnO₂ (0 = no, 1 = yes)", min: 0, max: 1, step: 1 }], prompt: `Do not heat it and do not add more H₂O₂. Bring the rate to <strong>${num(need, 1)}×</strong>.`, ml: `ചൂടാക്കാതെ, കൂടുതൽ H₂O₂ ചേർക്കാതെ വേഗം ${num(need, 1)}× ആക്കൂ.`, hint: "Something that opens an easier path and is not used up.", hintMl: "എളുപ്പവഴി തുറക്കുന്ന, തീർന്നുപോകാത്ത ഒന്ന്.", why: "<strong>MnO₂</strong> is a catalyst: it lowers the threshold energy and is still there at the end.", whyMl: "MnO₂ ഉൽപ്രേരകമാണ്: ത്രെഷോൾഡ് ഊർജം കുറയ്ക്കുന്നു, അവസാനം മാറാതെ ബാക്കിയാകുന്നു.", ok: () => `${num(rate(base), 1)}× became ${num(need, 1)}×.`, bad: () => `Still ${num(rate(base), 1)}×.` }); },
+    () => { const tg = pick([5, 6, 8, 10]); const sol = (() => { for (let t = 10; t <= 90; t += 10) for (let c = 1; c <= 5; c++) if (rate({ temp: t, conc: c, cat: 0 }) >= tg) return { temp: t, conc: c }; return { temp: 90, conc: 5 }; })(); return T({ subtopic: "Raise the Rate", scene: "5-4", start: { temp: 20, conc: 1, cat: 0 }, sol, goal: v => rate(v) >= tg, controls: rc.slice(0, 2).map(c => (c.id === "temp" ? { ...c, step: 10 } : c)), prompt: `There is no catalyst today. Reach a rate of at least <strong>${tg}×</strong> with heat and concentration.`, ml: `ഇന്ന് ഉൽപ്രേരകം ഇല്ല. താപനിലയും ഗാഢതയും കൂട്ടി വേഗം കുറഞ്ഞത് ${tg}× ആക്കൂ.`, hint: "Hotter means faster particles. More concentrated means more of them.", hintMl: "ചൂട് കൂടിയാൽ കണികകൾ വേഗത്തിലാകും. ഗാഢത കൂടിയാൽ എണ്ണം കൂടും.", why: "Both give <strong>more effective collisions</strong> every second.", whyMl: "രണ്ടും ഫലപ്രദമായ കൂട്ടിയിടികൾ കൂട്ടുന്നു.", ok: v => `${num(rate(v), 1)}× at ${v.temp} °C.`, bad: v => `Only ${num(rate(v), 1)}×. You need ${tg}×.` }); },
+  ]);
+})();
+
+
+/* ===== scenes_ch6.js ===== */
+/* Chapter 6, Solutions: weighing, dissolving, growing a crystal, warming, and a laser through three beakers. */
+(() => {
+  "use strict";
+  const { P, clamp, lerp, ease, seg, num, rnd, TAU, W } = window.MS.motion, L = window.MS.lab, sol = t => window.MS.solubility(t);
+  const pc = (s, w) => (100 * s) / (s + w);
+  /* a hundred small squares, some of them filled */
+  const hundred = (k, x, y, s, f, col, back = "#D9EDF8") => { for (let i = 0; i < 100; i++) { const c = i % 10, r = Math.floor(i / 10), on = clamp(f - i); k.rect(x + c * s, y + r * s, s - 1.6, s - 1.6, { f: back, r: 2 }); if (on > 0) k.alpha(on, () => k.rect(x + c * s, y + r * s, s - 1.6, s - 1.6, { f: col, s: P.ink, w: 0.8, r: 2 })); } };
+
+  function mix(k, u, v) {
+    const { s, w } = v, pour = seg(u, 0.05, 0.3), add = seg(u, 0.36, 0.56), stir = seg(u, 0.58, 0.9), m = w * pour + s * add; L.room(k, 268); L.balance(k, 108, 268, `${num(m, 0)} g`, 150); const lv = 14 + (w / 200) * 74, x = 108, by = 243, now = lv * pour + add * (s / 60) * 9;
+    L.beaker(k, x, by, 116, 122, { lv: now, col: "rgba(159,216,244,0.72)", in: () => { const n = Math.round(s * 0.9); for (let i = 0; i < n; i++) { const f = clamp(add * 1.4 - (i / n) * 0.4), d = ease(clamp(stir * 1.5 - rnd(i) * 0.5)); if (f <= 0) continue; const x0 = x - 40 + rnd(i * 3) * 80, y0 = lerp(118, by - 5 - rnd(i * 5) * 9, f), x1 = x - 50 + rnd(i * 7) * 100, y1 = by - 6 - rnd(i * 11) * (now - 14), sw = stir > 0 && stir < 1 ? Math.sin(k.s * 7 + i) * 6 * (1 - d) : 0; if (y0 < 130) continue; k.rect(lerp(x0, x1, d) - 2 + sw + Math.sin(k.s + i) * d, lerp(y0, y1, d) - 2 + Math.cos(k.s * 0.9 + i) * d, lerp(5.4, 3, d), lerp(5.4, 3, d), { f: d > 0.6 ? P.peach : "#FFFFFF", s: P.goldD, w: 0.8, r: d * 2 }); } } });
+    if (pour > 0 && pour < 1) { k.poly([[34, 62], [82, 62], [96, 76], [82, 104], [40, 104]], { f: "rgba(190,226,244,0.95)", s: "#6E93A6", w: 2 }); k.line(97, 78, 100, by - now, "#7CC4E8", 5); } if (add > 0 && add < 1) { k.line(200, 76, 128, 98, "#8B8798", 5); k.oval(126, 98, 15, 6, { f: "#C9C4D2", s: P.ink, w: 1.5 }, -0.2); for (let i = 0; i < 8; i++) { const f = (k.s * 1.6 + i / 8) % 1; k.rect(118 + rnd(i) * 14, lerp(104, by - now, f), 4, 4, { f: "#FFF", s: P.goldD, w: 0.8 }); } } if (stir > 0 && stir < 1) { const q = Math.sin(k.s * 8) * 26; k.line(x + q + 8, 74, x + q * 0.8, by - 10, "#8FB0BF", 5); }
+    k.text(u < 0.34 ? `Pour ${w} g of water: the solvent` : u < 0.58 ? `Add ${s} g of sugar: the solute` : u < 0.92 ? "Stir until nothing is seen" : `${s} out of ${s + w} g is solute`, 180, 20, { size: 13.5, c: P.mintD }); const p = pc(s, w); hundred(k, 210, 62, 13.4, p * stir, P.peach); k.text("100 parts of solution", 277, 48, { size: 12 }); k.text(`${num(p * stir, 1)}%`, 277, 216, { size: 21, c: P.peach }); k.text(`${s} ÷ ${s + w} × 100`, 277, 240, { size: 12.5, c: P.soft }); k.text("mass of solution = solute + solvent", 180, 288, { size: 12.5, halo: false });
+  }
+  /* 100 particles in a jar, counted */
+  const JARS = { air: { n: "air", p: [["N₂", 78, "#5B8DDB"], ["O₂", 21, "#E8655F"], ["others", 1, P.gold]] }, soda: { n: "soda water", p: [["water", 99, "#8CCBEA"], ["CO₂", 1, "#5A5263"]] }, brass: { n: "brass", p: [["copper", 70, "#D98A4B"], ["zinc", 30, "#AEB9C4"]] }, vin: { n: "vinegar", p: [["water", 95, "#8CCBEA"], ["acetic acid", 5, "#E2B53C"]] } };
+  function jarmix(k, u, v) {
+    const J = JARS[v.jar], f = seg(u, 0.05, 0.7) * 100; L.room(k, 262); const solid = v.jar === "brass"; const pos = i => { const a = solid ? 0 : k.s * (0.7 + rnd(i) * 0.6) + i; const c = i % 10, r = Math.floor(i / 10); return [44 + c * 15.4 + (solid ? 0 : (rnd(i * 3) - 0.5) * 9 + Math.sin(a) * 4), 82 + r * 17 + (solid ? 0 : (rnd(i * 5) - 0.5) * 9 + Math.cos(a * 1.1) * 4)]; }; const kindAt = i => { const q = (i * 37) % 100; let c = 0; for (let j = 0; j < J.p.length; j++) { c += J.p[j][1]; if (q < c) return j; } return 0; };
+    if (solid) k.rect(30, 70, 168, 186, { f: "#F0D9A8", s: P.ink, w: 2.6, r: 8 }); else L.jar(k, 114, 262, 172, 196, { lid: 1, gas: v.jar === "air" ? "rgba(226,238,246,0.5)" : "rgba(190,226,244,0.5)" }); const cnt = J.p.map(() => 0); for (let i = 0; i < 100; i++) { const g = clamp(f - i); if (g <= 0) continue; const j = kindAt(i); cnt[j]++; const [x, y] = pos(i), dim = v.hi && J.p[j][0] !== v.hi; k.alpha(dim ? 0.2 : 1, () => k.circ(x, y, 6.2, { f: J.p[j][2], s: P.ink, w: 1.1 })); }
+    k.text(`100 parts of ${J.n}`, 114, 34, { size: 14 }); const top = J.p.reduce((a, b) => (b[1] > a[1] ? b : a)); J.p.forEach(([n, , c], j) => { const y = 92 + j * 46; k.circ(222, y, 8, { f: c, s: P.ink, w: 1.5 }); k.text(n, 238, y, { size: 13, a: "left" }); k.text(String(cnt[j]), 344, y, { size: 16, a: "right" }); k.rect(222, y + 13, 122, 9, { f: "#EFE8DC", r: 4 }); k.rect(222, y + 13, 1.22 * cnt[j], 9, { f: c, r: 4 }); if (u > 0.75 && n === top[0]) k.text("solvent", 282, y - 20, { size: 11.5, c: P.mintD }); }); if (u > 0.75) k.text(v.hi ? (v.hi === top[0] ? `${top[0]} is the largest part: the solvent` : `${v.hi} is the smaller part: a solute`) : `The largest part is the solvent: ${top[0]}`, 180, 288, { size: 13.5, c: v.hi && v.hi !== top[0] ? P.coralD : P.mintD, halo: false });
+  }
+
+  function saturate(k, u, v) {
+    const wt = v.w || 100, lim = Math.round(0.36 * wt), g = v.g, put = seg(u, 0.05, 0.8) * g, dis = Math.min(lim, put * (u >= 1 ? 1 : 0.985)), rest = Math.max(0, put - lim); L.room(k, 262); const x = 112, by = 262, lv = 52 + 38 * (wt / 100 - 0.5) + dis * 0.12;
+    L.beaker(k, x, by, 150, 150, { lv, col: "rgba(172,220,243,0.72)", in: () => { const n = Math.round(dis * (100 / wt) * 1.5); for (let i = 0; i < n; i++) { const a = k.s * (0.8 + rnd(i) * 0.5) + i, cx = x - 64 + rnd(i * 7) * 128 + Math.sin(a) * 4, cy = by - 8 - rnd(i * 11) * (lv - 18) + Math.cos(a) * 3; k.circ(cx, cy, 3.4, { f: i % 2 ? "#A98BE0" : "#58B87A", s: P.ink, w: 0.8 }); } const p = Math.round(rest * 3); for (let i = 0; i < p; i++) { const row = Math.floor(Math.sqrt(i / 1.6)), w0 = 60 - row * 6; k.rect(x - w0 + rnd(i * 3) * w0 * 2, by - 7 - row * 4, 5, 5, { f: "#FFF", s: P.mute, w: 0.9 }); } } });
+    if (u > 0.04 && u < 0.82) { k.line(218, 62, 132, 88, "#8B8798", 5); k.oval(128, 90, 17, 7, { f: "#C9C4D2", s: P.ink, w: 1.5 }, -0.25); for (let i = 0; i < 7; i++) { const f = (k.s * 1.4 + i / 7) % 1; k.rect(118 + rnd(i) * 16, lerp(96, by - lv, f), 4.4, 4.4, { f: "#FFF", s: P.mute, w: 0.9 }); } const q = Math.sin(k.s * 7) * 30; k.line(x + q - 20, 92, x + q * 0.8 - 14, by - 12, "#8FB0BF", 4.4); }
+    k.text(`${wt} g water, 20 °C`, 112, 278, { size: 12.5, halo: false }); const bx = 262, hM = 170, top = Math.max(50, lim * 1.4), Y = q => 236 - (q / top) * hM; k.rect(bx, Y(top), 44, hM, { f: "#F6EFE2", s: P.ink, w: 1.8, r: 4 }); k.rect(bx, Y(dis), 44, 236 - Y(dis), { f: "#8CCBEA", r: 3 }); if (rest > 0) k.rect(bx, Y(put), 44, Y(dis) - Y(put), { f: "#FFFFFF", s: P.coral, w: 2 }); k.line(bx - 12, Y(lim), bx + 60, Y(lim), P.coral, 2.4, [5, 4]); k.text(`limit ${lim} g`, bx + 22, Y(lim) - 11, { size: 12.5, c: P.coralD }); k.text("salt added", bx + 22, 48, { size: 12 }); k.text(`${num(put, 0)} g`, bx + 22, 252, { size: 15, halo: false });
+    k.text(put < lim - 0.4 ? "Unsaturated: it still dissolves" : rest < 0.5 ? "Saturated: the water can take no more" : `Saturated: ${num(rest, 0)} g stays at the bottom`, 170, 22, { size: 13.5, c: rest < 0.5 ? P.mintD : P.coralD });
+  }
+  function seed(k, u) {
+    const drop = ease(seg(u, 0.06, 0.2)), g = ease(seg(u, 0.24, 0.92)); L.room(k, 268); const x = 128, by = 268, col = (a, b) => Math.round(lerp(a, b, g)); L.beaker(k, x, by, 178, 178, { lv: 138, col: `rgba(${col(58, 128)},${col(134, 184)},${col(214, 232)},0.82)`, in: () => { const n = 90; for (let i = 0; i < n; i++) { const a0 = rnd(i) * TAU, R0 = 26 + rnd(i * 3) * 66, take = i / n < g * 0.55, f = take ? ease(clamp(g * 2.2 - (i / n) * 2.2)) : 0, cx = x + Math.cos(a0 + k.s * 0.12) * R0, cy = 202 + Math.sin(a0 + k.s * 0.12) * R0 * 0.62; if (f >= 1) continue; k.circ(lerp(cx, x, f), lerp(cy, 206, f), 2.6, { f: "#1E5FA8" }); } } });
+    const cy = lerp(60, 206, drop), s = 5 + 30 * g; k.line(x, 40, x, cy - s * 0.6, "#8B8798", 1.8); k.rect(x - 110, 34, 220, 7, { f: P.wood, s: P.ink, w: 1.4, r: 3 }); k.poly([[x - s * 0.5, cy - s], [x + s * 0.62, cy - s * 0.8], [x + s * 0.85, cy + s * 0.35], [x + s * 0.3, cy + s], [x - s * 0.75, cy + s * 0.7], [x - s * 0.9, cy - s * 0.2]], { f: "#2C7FD0", s: "#123E70", w: 2 }); k.poly([[x - s * 0.5, cy - s], [x - s * 0.05, cy - s * 0.1], [x - s * 0.75, cy + s * 0.7]], { s: "#8FC3F0", w: 1.6, close: false }); k.line(x - s * 0.05, cy - s * 0.1, x + s * 0.85, cy + s * 0.35, "#8FC3F0", 1.6);
+    k.text(u < 0.22 ? "Too much is dissolved: supersaturated" : u < 0.92 ? "The extra copper sulphate builds on the seed" : "Now it is just saturated", 180, 18, { size: 13.5, c: P.mintD }); k.text("extra solute", 292, 82, { size: 12.5 }); k.bar(272, 224, 40, 112, 1 - g, "#2C7FD0", "", `${num(100 * (1 - g), 0)}%`); k.text("seed crystal", 292, 250, { size: 12.5 }); k.text("Crystallisation", 180, 288, { size: 13.5, c: P.plum, halo: false });
+  }
+
+  function warm(k, u, v) {
+    const T0 = 10, t = lerp(T0, v.t, seg(u, 0.08, 0.86)), S = sol(t), put = v.g || Math.max(sol(v.t).kno3, 62), left = Math.max(0, put - S.kno3); L.room(k, 268); L.tripod(k, 84, 268, 108, 66); L.burner(k, 84, 268, v.t > 10 && u > 0.04 ? 1 : 0, { h: 36, s: 0.75 }); const x = 84, by = 199; L.beaker(k, x, by, 112, 116, { lv: 74, col: "rgba(172,220,243,0.75)", in: () => { const d = Math.min(put, S.kno3), n = Math.round(d * 0.5); for (let i = 0; i < n; i++) { const a = k.s * (0.7 + t / 60) + i; k.circ(x - 48 + rnd(i * 7) * 96 + Math.sin(a) * 3, by - 7 - rnd(i * 11) * 60 + Math.cos(a) * 3, 2.8, { f: i % 2 ? "#8A5CC9" : "#5B8DDB" }); } const p = Math.round(left * 1.1); for (let i = 0; i < p; i++) { const row = Math.floor(Math.sqrt(i / 1.5)); k.rect(x - 46 + row * 3 + rnd(i * 3) * (88 - row * 6), by - 7 - row * 4, 5, 5, { f: "#FFF", s: P.mute, w: 0.9 }); } } }); L.thermo(k, 116, 178, 116, t / 100, `${num(t, 0)} °C`, { dx: -28, dy: -10, a: "center" }); k.text("KNO₃ in 100 g water", 84, 18, { size: 12.5 }); k.text(left > 0.5 ? `${num(left, 0)} g not dissolved` : "all dissolved", 84, 36, { size: 12, c: left > 0.5 ? P.coralD : P.mintD });
+    const g = k.graph({ x: 198, y: 38, w: 144, h: 162, xr: [0, 80], yr: [0, 170], xs: 20, ys: 40, xl: "temperature (°C)", yl: "g in 100 g water" }); g.line(q => sol(q).kno3, 0, 80, "rgba(108,75,160,0.25)", 2.4); g.line(q => sol(q).nacl, 0, 80, "rgba(45,158,110,0.3)", 2.4); g.line(q => sol(q).kno3, 0, t, P.plum, 3.4); g.line(q => sol(q).nacl, 0, t, P.mint, 3.4); g.dot(t, S.kno3, P.gold); g.dot(t, S.nacl, P.mintL, "", { r: 4 }); k.text("KNO₃", 292, 64, { size: 12, c: P.plum }); k.text("NaCl", 318, 178, { size: 12, c: P.mintD });
+    k.text("CO₂ gas", 238, 242, { size: 12 }); k.rect(268, 234, 74, 14, { f: "#F6EFE2", s: P.ink, w: 1.4, r: 5 }); k.rect(268, 234, 74 * clamp(S.co2 / 0.24), 14, { f: P.sky, r: 5 }); k.text(`Salt: ${S.kno3} g dissolve.   Gas: only ${num(S.co2, 2)} g`, 180, 290, { size: 13, c: P.plum, halo: false });
+  }
+  function soda(k, u, v) {
+    const G = v.t === undefined || v.pairT ? [[5, "from the fridge"], [40, "left in the sun"]] : [[v.t, "your glass"]]; L.room(k, 236); G.forEach(([T, n], i) => { const x = G.length > 1 ? 96 + i * 168 : 130, c0 = 0.335, keep = sol(T).co2, c = lerp(c0, keep, 1 - Math.exp(-3.6 * u)) * (u > 0 ? 1 : 1), out = u > 0 && u < 1 ? (c - keep) / c0 + 0.03 : 0; k.poly([[x - 34, 92], [x + 34, 92], [x + 26, 234], [x - 26, 234]], { f: "rgba(214,236,245,0.45)" }); k.poly([[x - 32, 112], [x + 32, 112], [x + 26, 233], [x - 26, 233]], { f: "rgba(240,170,60,0.6)" }); const n0 = Math.round(48 * (c / c0)); for (let q = 0; q < n0; q++) k.circ(x - 23 + rnd(q * 7) * 46 + Math.sin(k.s + q) * 2, 122 + rnd(q * 3) * 104, 2.5, { f: "#5A5263" }); L.bubbles(k, x, 230, 112, Math.round(40 * out + (T > 25 ? 4 : 1)), 46, { speed: 0.6 + T / 60 }); L.puffs(k, x, 108, 0, -40, 5, "#FFFFFF", { a: 0.7, r: 6, on: out * 1.6, spread: 50 }); k.poly([[x - 34, 92], [x - 26, 234], [x + 26, 234], [x + 34, 92]], { s: "#6E93A6", w: 2.6, close: false }); L.thermo(k, x + 48, 214, 92, T / 60, `${T} °C`, { dx: -2, dy: -12, a: "center", }); k.text(n, x, 254, { size: 12.5, halo: false }); if (G.length > 1) k.text(`${num(c, 2)} g CO₂ left`, x, 78, { size: 13, c: i ? P.coralD : P.mintD }); else { const g = k.graph({ x: 236, y: 62, w: 108, h: 130, xr: [0, 60], yr: [0, 0.36], xs: 20, ys: 0.1, xl: "°C", yl: "CO₂ (g)" }); g.line(q => sol(q).co2, 0, 60, P.sky, 3); g.dot(T, sol(T).co2, P.gold); k.text(`${num(c, 2)} g CO₂ left`, x, 78, { size: 13.5, c: P.plum }); } });
+    k.text("The bottle is opened: which one goes flat?", 180, 22, { size: 13.5 }); k.text(u > 0.7 ? "Warm water holds less gas" : "Watch the dark dots leave", 180, 282, { size: 14, c: P.mintD, halo: false });
+  }
+  function per(k, u) {
+    const j = ease(seg(u, 0.4, 0.62)), p = seg(u, 0.05, 0.3); L.room(k, 254); const B = (x, w, s, h, lab) => { L.beaker(k, x, 254, h * 0.9, h, { lv: (h * 0.72 * w) / (h > 120 ? 100 : 50), marks: false, in: () => { for (let i = 0; i < s; i++) k.circ(x - h * 0.36 + rnd(i * 7) * h * 0.72 + Math.sin(k.s + i) * 2, 246 - rnd(i * 3) * h * 0.6 * (w / (h > 120 ? 100 : 50)), 3, { f: "#8A5CC9" }); } }); k.text(lab, x, 254 - h - 14, { size: 12.5 }); }; if (j < 0.5) k.alpha(1 - j * 2, () => { B(98, 50, Math.round(30 * p), 104, `50 g water + ${Math.round(30 * p)} g salt`); if (u > 0.3) k.alpha(seg(u, 0.3, 0.36), () => B(268, 50, 30, 104, "take it twice")); }); else k.alpha(j * 2 - 1, () => B(180, 100, 60, 150, "100 g water + 60 g salt")); k.text(u < 0.36 ? "30 g saturates 50 g of water" : "Double both", 180, 26, { size: 14, c: P.plum }); if (j >= 1) k.text("Solubility = 60 g in 100 g of water", 180, 50, { size: 14.5, c: P.mintD }); k.text("solubility is always counted for 100 g of solvent", 180, 280, { size: 12.5, halo: false });
+  }
+
+  const TY = [["salt solution", "rgba(196,228,243,0.6)", 0, 0], ["milk in water", "rgba(236,240,244,0.82)", 1, 0], ["chalk in water", "rgba(226,232,232,0.78)", 1, 1]];
+  const laser = (k, x, y) => { k.rect(x, y - 9, 46, 18, { f: "#4A4453", s: P.ink, w: 2, r: 4 }); k.rect(x + 46, y - 4, 6, 8, { f: P.coral, s: P.ink, w: 1.2 }); };
+  function vessel(k, x, by, w, h, i, on, settle, beamY) {
+    const [, col, scat, sink] = TY[i], lv = h * 0.78, clear = sink ? settle : 0; L.beaker(k, x, by, w, h, { lv, marks: false, col: sink ? `rgba(226,234,236,${0.78 - 0.45 * clear})` : col, in: () => { const n = i === 0 ? 40 : i === 1 ? 70 : 46; for (let q = 0; q < n; q++) { const a = k.s * 0.8 + q, x0 = x - w / 2 + 6 + rnd(q * 7) * (w - 12) + Math.sin(a) * 2, y0 = by - 6 - rnd(q * 11) * (lv - 12) + Math.cos(a) * 2, y = sink ? lerp(y0, by - 4 - rnd(q * 5) * 8, clamp(settle * 1.5 - rnd(q) * 0.5)) : y0; k.circ(x0, y, [0.9, 1.9, 3.6][i], { f: i === 0 ? "rgba(90,130,170,0.7)" : i === 1 ? "#FFFFFF" : "#FFFFFF", s: i ? "rgba(120,110,130,0.5)" : undefined, w: 0.6 }); } if (sink && settle > 0) k.rect(x - w / 2, by - 10 * settle, w, 12, { f: "#F7F4EC", s: "#C9C4B4", w: 1 }); if (on > 0 && scat) { const b = on * (1 - clear * 0.75); k.alpha(b, () => { k.rect(x - w / 2, beamY - 5, w, 10, { f: "rgba(255,60,50,0.35)" }); k.rect(x - w / 2, beamY - 2, w, 4, { f: "rgba(255,70,60,0.9)" }); for (let q = 0; q < 26; q++) { const f = (k.s * 0.9 + rnd(q)) % 1, xx = x - w / 2 + rnd(q * 3) * w, d = q % 2 ? 1 : -1; k.line(xx, beamY + d * 5 * f, xx + 5 * f, beamY + d * (7 + 26 * f), `rgba(255,80,70,${0.5 * (1 - f)})`, 1.6); } }); } } });
+  }
+  function tyndall(k, u, v) {
+    const i = v.i, on = seg(u, 0.1, 0.16), settle = TY[i][3] ? ease(seg(u, 0.5, 0.95)) : 0, by = 236, y = 170, x = 176; k.bg("#262B45", "#3B4060"); k.rect(0, 236, W, 70, { f: "#6B5038" }); k.rect(0, 236, W, 6, { f: "#8C6B4A" }); k.rect(6, y + 9, 46, by - y - 9, { f: "#5B5567" }); laser(k, 8, y); k.rect(326, 108, 10, 128, { f: "#E8E4EE", s: P.ink, w: 1.6 }); if (on > 0) { const thru = i === 0 ? 1 : i === 1 ? 0.25 : 0.2 + 0.7 * settle; k.alpha(thru, () => { k.circ(330, y, 11, { f: "rgba(255,60,50,0.4)" }); k.circ(330, y, 5, { f: "#FF5A4D" }); }); }
+    vessel(k, x, by, 124, 132, i, on, settle, y); k.text(TY[i][0], x, 254, { size: 13.5, halo: false, c: "#FFF" }); k.text("laser", 32, y - 20, { size: 12 }); k.text("screen", 331, 96, { size: 11.5 }); /* magnifier */ k.circ(292, 50, 38, { f: "#F6FAFC", s: "#C9C4D2", w: 4 }); k.line(268, 80, 236, 128, "#C9C4D2", 5); const [r, n] = [[1.6, 26], [4.6, 13], [10, 5]][i]; for (let q = 0; q < n; q++) { const a = q * 2.4 + k.s * 0.4, R = 30 * Math.sqrt((q + 0.5) / n); k.circ(292 + Math.cos(a) * R * 0.86, 50 + Math.sin(a) * R * 0.86, r, { f: i ? "#E9E2D2" : P.sky, s: P.ink, w: 0.8 }); } k.text(["< 1 nm", "1–1000 nm", "> 1000 nm"][i], 216, 32, { size: 12.5 }); k.text("particles", 216, 48, { size: 11.5 });
+    k.text(u < 0.12 ? "Switch the laser on" : i === 0 ? "No beam is seen: the particles are too small" : i === 1 ? "The beam is seen, and nothing settles" : settle > 0.3 ? "Left alone, the chalk settles down" : "The beam is seen: the particles scatter it", 180, 282, { size: 13.5, c: "#FFEBAD", halo: false });
+  }
+  function both(k, u) {
+    const on = seg(u, 0.15, 0.22), y = 168; k.bg("#262B45", "#3B4060"); k.rect(0, 236, W, 70, { f: "#6B5038" }); k.rect(0, 236, W, 6, { f: "#8C6B4A" }); k.rect(6, y + 9, 40, 236 - y - 9, { f: "#5B5567" }); laser(k, 6, y); vessel(k, 122, 236, 104, 122, 0, on, 0, y); vessel(k, 262, 236, 104, 122, 1, on, 0, y); if (on > 0) k.circ(60, y, 3, { f: "#FF5A4D" }); k.text("salt water", 122, 254, { size: 13, halo: false, c: "#FFF" }); k.text("milk in water", 262, 254, { size: 13, halo: false, c: "#FFF" }); k.text("One laser goes through both beakers", 180, 28, { size: 14 }); if (u > 0.4) { k.text("path not seen", 122, 92, { size: 12.5 }); k.text("path glows", 262, 92, { size: 12.5, c: P.coralD }); } k.text(u > 0.6 ? "Bigger particles scatter light: Tyndall effect" : "Where can you see its path?", 180, 284, { size: 13.5, c: "#FFEBAD", halo: false });
+  }
+
+  window.MS.registerScenes({
+    "6-1": {
+      h: 304, dur: 7,
+      cap: ["Weigh the water, weigh the sugar, stir. The balance shows solute and solvent together.",
+        "വെള്ളം തൂക്കൂ, പഞ്ചസാര തൂക്കൂ, ഇളക്കൂ. ത്രാസ് ലീനവും ലായകവും ചേർന്ന മാസ് കാണിക്കുന്നു."],
+      ex: { s: 20, w: 180 }, c: [{ s: 10, w: 90 }, { jar: "air" }],
+      clock: u => `${Math.round(u * 100)}%`,
+      read(u, v) { if (v.jar) { const J = JARS[v.jar]; return J.p.slice(0, 2).map(([n, q]) => [n, `${Math.round(q * seg(u, 0.05, 0.7))}`]); } return [["Solute", `${num(v.s * seg(u, 0.36, 0.56), 0)} g`], ["Solution", `${num(v.w * seg(u, 0.05, 0.3) + v.s * seg(u, 0.36, 0.56), 0)} g`], ["Mass %", u > 0.9 ? `${num(pc(v.s, v.w), 1)}%` : "?"]]; },
+      draw(k, u, v) { if (v.jar) jarmix(k, u, v); else mix(k, u, v); },
+    },
+    "6-2": {
+      h: 304, dur: v => (v.seed ? 6.5 : 6),
+      cap: ["Keep adding salt. Up to the limit it disappears, after that it stays on the bottom.",
+        "ഉപ്പ് ചേർത്തുകൊണ്ടിരിക്കൂ. പരിധി വരെ അത് ലയിക്കും, പിന്നെ അടിയിൽ കിടക്കും."],
+      ex: { seed: 1 }, c: [{ g: 36 }, { seed: 1 }],
+      clock: u => `${Math.round(u * 100)}%`,
+      read(u, v) { if (v.seed) return [["Before", "supersaturated"], ["After", u > 0.92 ? "saturated" : "…"]]; const l = Math.round(0.36 * (v.w || 100)), p = seg(u, 0.05, 0.8) * v.g; return [["Added", `${num(p, 0)} g`], ["Dissolved", `${num(Math.min(p, l), 0)} g`], ["Left over", `${num(Math.max(0, p - l), 0)} g`]]; },
+      draw(k, u, v) { if (v.seed) seed(k, u); else saturate(k, u, v); },
+    },
+    "6-3": {
+      h: 304, dur: v => (v.soda ? 6 : v.per ? 5.5 : 3.5 + v.t / 25),
+      cap: ["Warm water dissolves more potassium nitrate, but it lets go of the gas.",
+        "ചൂടുവെള്ളം കൂടുതൽ പൊട്ടാസ്യം നൈട്രേറ്റ് ലയിപ്പിക്കും, പക്ഷേ വാതകത്തെ വിട്ടുകളയും."],
+      ex: { per: 1 }, c: [{ soda: 1, pairT: 1 }, { per: 1 }],
+      clock: (u, v) => (v.soda || v.per ? `${Math.round(u * 100)}%` : `${num(lerp(10, v.t, seg(u, 0.08, 0.86)), 0)} °C`),
+      read(u, v) { if (v.per) return [["In 50 g", "30 g"], ["In 100 g", u > 0.6 ? "60 g" : "?"]]; if (v.soda) return v.pairT ? [["5 °C holds", `${num(sol(5).co2, 2)} g`], ["40 °C holds", `${num(sol(40).co2, 2)} g`]] : [["Water", `${v.t} °C`], ["CO₂ it holds", `${num(sol(v.t).co2, 2)} g`]]; const s = sol(lerp(10, v.t, seg(u, 0.08, 0.86))); return [["KNO₃", `${s.kno3} g`], ["NaCl", `${s.nacl} g`], ["CO₂", `${num(s.co2, 2)} g`]]; },
+      draw(k, u, v) { if (v.per) per(k, u); else if (v.soda) soda(k, u, v); else warm(k, u, v); },
+    },
+    "6-4": {
+      h: 304, dur: v => (v.i === 2 ? 7 : 5),
+      cap: ["Shine a laser through each beaker. Big particles light up its path, and the biggest ones settle.",
+        "ഓരോ ബീക്കറിലൂടെയും ലേസർ കടത്തൂ. വലിയ കണികകൾ അതിന്റെ പാത തെളിയിക്കും, ഏറ്റവും വലുത് അടിയും."],
+      ex: { pair: 1 }, c: [{ i: 1 }, { i: 2 }],
+      clock: u => `${Math.round(u * 100)}%`,
+      read(u, v) { if (v.pair) return [["Salt water", "no path"], ["Milk", u > 0.22 ? "path glows" : "…"]]; return [["Mixture", ["true solution", "colloid", "suspension"][v.i]], ["Beam seen?", u < 0.16 ? "…" : TY[v.i][2] ? "yes" : "no"], ["Settles?", v.i === 2 ? (u > 0.6 ? "yes" : "wait") : "no"]]; },
+      draw(k, u, v) { if (v.pair) both(k, u); else tyndall(k, u, v); },
+    },
+  });
+
+  /* ---- Visual Lab ---- */
+  window.MS.registerLabs({
+    6: window.MS.sceneLab({
+      missions: window.MS.labs[6].missions,
+      tabs: [{ label: "Salt solution", scene: "6-4", vals: { i: 0 } }, { label: "Milk", scene: "6-4", vals: { i: 1 } }, { label: "Chalk", scene: "6-4", vals: { i: 2 } }, { label: "Dissolve salt", scene: "6-2", vals: { g: 20 }, controls: [{ id: "g", label: "Salt", min: 10, max: 50, step: 2, unit: "g" }] }, { label: "Grow a crystal", scene: "6-2", vals: { seed: 1 } }],
+      check(v, tab, mark, u) { if (u >= 1 && tab < 3) mark(tab + 1); },
+    }),
+  });
+
+  /* ---- Six stages ---- */
+  const { pick } = window.MS, T = window.MS.sceneTask;
+  window.MS.registerPlay(6, [
+    () => { const j = pick(Object.keys(JARS)), J = JARS[j], q = J.p.slice(0, 2), sv = pick([true, false]), w = sv ? q[0][0] : q[1][0]; return T({ subtopic: "Solute & Solvent", scene: "6-1", start: { jar: j }, choices: q.map(([n]) => ({ label: n, vals: { jar: j, hi: n }, ok: n === w, why: `${n} is ${n === q[0][0] ? "the largest part: the solvent" : "a smaller part: the solute"}.` })), prompt: `Which one is the <strong>${sv ? "solvent" : "solute"}</strong> in ${J.n}? Count the parts.`, ml: `ഈ മിശ്രിതത്തിൽ (${J.n}) ${sv ? "ലായകം" : "ലീനം"} ഏത്? എണ്ണിനോക്കൂ.`, hint: "The solvent is the part there is most of.", hintMl: "ഏറ്റവും കൂടുതലുള്ളതാണ് ലായകം.", why: `${q[0][0]}: ${q[0][1]} parts, ${q[1][0]}: ${q[1][1]} parts. So <strong>${w}</strong> is the ${sv ? "solvent" : "solute"}.`, whyMl: `${q[0][0]} ${q[0][1]}, ${q[1][0]} ${q[1][1]}. ${sv ? "ലായകം" : "ലീനം"}: ${w}.`, ok: () => `${w} is the ${sv ? "solvent" : "solute"}.` }); },
+    () => { const [p, w, s] = pick([[10, 90, 10], [20, 80, 20], [25, 60, 20], [20, 200, 50], [10, 180, 20], [5, 190, 10], [20, 100, 25]]); return T({ subtopic: "Mass Percentage", scene: "6-1", start: { s: s === 5 ? 10 : 5, w }, sol: { s }, goal: v => v.s === s, controls: [{ id: "s", label: "Sugar", min: 5, max: 60, step: 5, unit: "g" }], prompt: `There are ${w} g of water. How much sugar makes a <strong>${p}%</strong> solution?`, ml: `${w} g വെള്ളമുണ്ട്. ${p}% ലായനി ആകാൻ എത്ര ഗ്രാം പഞ്ചസാര വേണം?`, hint: "Mass of solution = sugar + water.", hintMl: "ലായനിയുടെ മാസ് = പഞ്ചസാര + വെള്ളം.", why: `${s} ÷ (${s} + ${w}) × 100 = <strong>${p}%</strong>.`, whyMl: `${s} ÷ ${s + w} × 100 = ${p}%.`, ok: () => `${s} g in ${s + w} g is ${p}%.`, bad: v => `${v.s} ÷ ${v.s + w} gives ${num(pc(v.s, w), 1)}%. You need ${p}%.` }); },
+    () => { const w = pick([50, 100]), l = 0.36 * w; return T({ subtopic: "Saturation Point", scene: "6-2", start: { g: 8, w }, sol: { g: l }, goal: v => v.g === l, controls: [{ id: "g", label: "Salt", min: 2, max: 50, step: 2, unit: "g" }], prompt: `100 g of water at 20 °C can hold 36 g of salt. Make <strong>${w} g</strong> of water exactly saturated, with nothing on the bottom.`, ml: `20 °C-ൽ 100 g വെള്ളത്തിൽ 36 g ഉപ്പ് ലയിക്കും. ${w} g വെള്ളം കൃത്യമായി പൂരിതമാക്കൂ, അടിയിൽ ഒന്നും ബാക്കി വരരുത്.`, hint: w === 100 ? "The limit itself." : "Half the water, half the salt.", hintMl: w === 100 ? "പരിധി തന്നെ." : "പകുതി വെള്ളം, പകുതി ഉപ്പ്.", why: `36 × ${w} ÷ 100 = <strong>${l} g</strong>.`, whyMl: `36 × ${w} ÷ 100 = ${l} g.`, ok: () => `${l} g: exactly saturated.`, bad: v => (v.g < l ? "Unsaturated: it can take more." : `${v.g - l} g stays on the bottom.`) }); },
+    () => { const [t, g] = pick([[20, 32], [40, 62], [60, 106]]); return T({ subtopic: "Solubility Curve", scene: "6-3", start: { t: 10, g }, sol: { t }, goal: v => v.t === t, controls: [{ id: "t", label: "Water temperature", min: 10, max: 70, step: 10, unit: "°C" }], prompt: `${g} g of KNO₃ is in 100 g of water. Find the <strong>lowest temperature</strong> at which all of it dissolves.`, ml: `100 g വെള്ളത്തിൽ ${g} g KNO₃ ഉണ്ട്. മുഴുവനും ലയിക്കുന്ന ഏറ്റവും കുറഞ്ഞ താപനില കണ്ടെത്തൂ.`, hint: `Follow the purple curve up to ${g} g.`, hintMl: `വയലറ്റ് വക്രത്തിൽ ${g} g വരെ പോകൂ.`, why: `The curve reaches ${g} g at <strong>${t} °C</strong>.`, whyMl: `വക്രം ${g} g എത്തുന്നത് ${t} °C-ൽ.`, ok: () => `At ${t} °C, ${g} g just dissolves.`, bad: v => (v.t < t ? `At ${v.t} °C only ${sol(v.t).kno3} g dissolves.` : "It all dissolves, but a lower temperature is enough.") }); },
+    () => { const [lim, t] = pick([[0.2, 10], [0.15, 20], [0.12, 30]]); return T({ subtopic: "Gas & Temperature", scene: "6-3", start: { soda: 1, t: 50 }, sol: { t }, goal: v => sol(v.t).co2 >= lim, controls: [{ id: "t", label: "Temperature of the soda", min: 0, max: 60, step: 5, unit: "°C" }], prompt: `Keep the drink fizzy: at least <strong>${lim} g CO₂</strong> must stay in 100 g.`, ml: `സോഡയിൽ കുറഞ്ഞത് ${lim} g CO₂ നിൽക്കണം. ഏത് താപനിലയിൽ വെക്കണം?`, hint: "Colder water holds more gas.", hintMl: "തണുത്ത വെള്ളത്തിൽ കൂടുതൽ വാതകം ലയിക്കും.", why: "For gases, solubility <strong>falls</strong> when the temperature rises.", whyMl: "താപനില കൂടുമ്പോൾ വാതകങ്ങളുടെ ലേയത്വം കുറയുന്നു.", ok: v => `At ${v.t} °C it holds ${num(sol(v.t).co2, 2)} g.`, bad: v => `At ${v.t} °C it holds only ${num(sol(v.t).co2, 2)} g.` }); },
+    () => { const [w, en, ml, why, whyMl] = pick([[0, "shows <strong>no beam</strong> at all", "ലേസർ പാത കാണാത്ത", "A true solution has particles below 1 nm, too small to scatter light.", "യഥാർഥ ലായനിയിലെ കണികകൾ 1 nm-ൽ താഴെ. പ്രകാശം വിസരിക്കില്ല."], [1, "shows the beam and <strong>never settles</strong>", "ലേസർ പാത കാണുന്ന, അടിയാത്ത", "A colloid scatters light but its particles stay up.", "കൊളോയിഡ് പ്രകാശം വിസരിക്കും, പക്ഷേ അടിയില്ല."], [2, "shows the beam and then <strong>settles</strong>", "ലേസർ പാത കാണുന്ന, പിന്നെ അടിയുന്ന", "A suspension has heavy particles that sink.", "സസ്പെൻഷനിലെ ഭാരമുള്ള കണികകൾ അടിയും."]]), N = ["Salt in water", "Milk in water", "Chalk in water"]; return T({ subtopic: "Tyndall Effect", scene: "6-4", start: { i: w === 0 ? 1 : 0 }, choices: N.map((n, i) => ({ label: n, vals: { i }, ok: i === w, why: ["No beam here: a true solution.", "Beam seen, nothing settles: a colloid.", "Beam seen, then it settles: a suspension."][i] })), prompt: `Which mixture ${en}?`, ml: `${ml} മിശ്രിതം ഏത്?`, hint: "Think of the size of the particles.", hintMl: "കണികകളുടെ വലുപ്പം ഓർക്കൂ.", why, whyMl, ok: () => N[w] }); },
+  ]);
+})();
+
+
+/* ===== scenes_ch7.js ===== */
+/* Chapter 7, Non Metals: hydrogen from zinc, fuels under a can, crystal models in a circuit, limewater, chlorine and a wet cloth. */
+(() => {
+  "use strict";
+  const { P, clamp, lerp, ease, seg, num, rnd, TAU, W } = window.MS.motion, L = window.MS.lab;
+
+  /* one gram of fuel under a can with one kilogram of water */
+  const FUEL = [["Hydrogen", 150, "pale", "water only"], ["LPG", 55, "blue", "CO₂ + water"], ["Petrol", 45, "yellow", "CO₂ + soot"]], rise = q => q / 4.2;
+  function can(k, u, v) {
+    const [n, q, col, ex] = FUEL[v.i], f = ease(seg(u, 0.12, 0.88)), on = seg(u, 0.08, 0.14) * (1 - seg(u, 0.88, 0.94)), t = 25 + rise(q) * f; L.room(k, 268); L.stand(k, 30, 268, 236, [[92, 66]]); k.rect(62, 70, 104, 96, { f: "#C9CFD8", s: P.ink, w: 2.4, r: 6 }); k.rect(68, 88, 92, 74, { f: "rgba(159,216,244,0.95)", r: 4 }); if (t > 45) L.bubbles(k, 114, 156, 94, 8, 70); L.thermo(k, 114, 142, 94, (t - 20) / 50, `${num(t, 0)} °C`, { dx: 10, dy: 6 }); k.text("1 kg water", 114, 156, { size: 11.5 });
+    k.rect(92, 244, 44, 24, { f: v.i === 0 ? P.skyL : v.i === 1 ? "#B5DDC4" : "#F2C9A0", s: P.ink, w: 2, r: 5 }); k.rect(108, 232, 12, 12, { f: "#8B8798", s: P.ink, w: 1.4 }); k.text("1 g", 114, 256, { size: 12, halo: false }); L.flame(k, 114, 232, 1.35 * on, col); if (on > 0 && v.i === 2) L.puffs(k, 150, 206, 26, -110, 8, "#3B3340", { a: 0.6, r: 7, on }); if (on > 0 && v.i === 1) L.puffs(k, 150, 206, 20, -100, 5, "#CFC8D8", { a: 0.4, r: 7, on }); if (v.i !== 2) for (let i = 0; i < 5; i++) if (i / 5 < f) L.drop(k, 172 + (i % 2) * 9, 92 + i * 16 + ((k.s * 6 + i * 5) % 8), "#7CC4E8", 3.2); if (v.i === 2 && f > 0.3) k.alpha(f, () => k.rect(66, 160, 96, 7, { f: "#3B3340" }));
+    k.text("heat from 1 g of fuel (kJ)", 270, 48, { size: 12 }); FUEL.forEach(([m, h], i) => { const x = 210 + i * 48, now = i === v.i ? h * f : u >= 1 ? h : 0, on2 = i === v.i; k.alpha(on2 || u >= 1 ? 1 : 0.4, () => { k.rect(x, 74, 34, 150, { f: "#F6EFE2", s: P.ink, w: 1.6, r: 4 }); k.rect(x, 224 - now, 34, now, { f: on2 ? P.coral : "#D9CFC4", r: 3 }); if (now > 0) k.text(num(now, 0), x + 17, 216 - now, { size: 12.5 }); }); k.text(m, x + 17, 238, { size: 11 }); }); k.text(`Burning ${n === "LPG" ? n : n.toLowerCase()} leaves ${ex}`, 180, 288, { size: 13.5, c: v.i === 0 ? P.mintD : P.coralD, halo: false }); k.text(u < 0.12 ? "Burn one gram of each fuel" : `The water warmed by ${num(rise(q) * f, 0)} degrees`, 180, 20, { size: 13.5 });
+  }
+  const METAL = { Zn: ["zinc", "#9AA7B4", 1, "ZnCl₂"], Cu: ["copper", "#C9773A", 0, ""], Mg: ["magnesium", "#D3DAE2", 2.2, "MgCl₂"] };
+  function prep(k, u, v) {
+    const [nm, col, r] = METAL[v.m || "Zn"], fall = seg(u, 0.06, 0.16), run = seg(u, 0.18, 1), g = r ? clamp(run * (r > 1 ? 1.7 : 1.05)) : 0, act = r && u > 0.18 && g < 1 ? 1 : 0; L.room(k, 268); L.stand(k, 28, 268, 226, [[98, 78]]); const x = 92; L.tube(k, x, 226, 146, { w: 44, lv: 74, col: "rgba(190,226,244,0.8)", in: () => { for (let i = 0; i < 6; i++) { const f = clamp(fall * 1.5 - i * 0.1), y = lerp(-150, -8 - (i % 2) * 10, f), s = r ? 1 - 0.55 * run : 1; k.circ(-12 + i * 5, y, 5.5 * s, { f: col, s: P.ink, w: 1.2 }); } if (act) L.bubbles(k, 0, -10, -72, Math.round(16 * Math.min(2, r)), 32, { speed: 1.2 }); } }); k.rect(x - 15, 70, 30, 18, { f: "#8A5A3C", s: P.ink, w: 1.5, r: 3 }); const pts = [[x, 82], [x, 48], [176, 48], [176, 246], [246, 246], [246, 222]]; k.rect(172, 176, 172, 92, { f: "rgba(214,236,245,0.4)" }); k.rect(172, 200, 172, 68, { f: "rgba(159,216,244,0.75)" }); L.pipe(k, pts); L.gasRun(k, pts, 16, act); const h = 118 * g; k.rect(224, 92, 46, 134, { f: "rgba(159,216,244,0.85)", r: 8 }); k.clip(224, 90, 46, h + 2, () => k.rect(224, 92, 46, 134, { f: "#FFFFFF", r: 8 })); for (let i = 0; i < Math.round(12 * g); i++) L.mol(k, "H2", 232 + rnd(i) * 30, 100 + rnd(i * 3) * Math.max(4, h - 14), 3.4, i + k.s, { lab: false }); k.rect(224, 92, 46, 134, { s: "#6E93A6", w: 2.6, r: 8 }); if (act) L.bubbles(k, 246, 220, 94 + h, 8, 16); k.rect(172, 176, 172, 92, { s: "#6E93A6", w: 2.6, r: 4 });
+    k.text(`${nm} + dilute HCl`, 92, 286, { size: 12.5, halo: false }); k.text("hydrogen", 306, 108, { size: 13, c: P.skyD }); k.text(`${num(50 * g, 0)} mL`, 306, 128, { size: 14 }); k.text("collected over water", 268, 286, { size: 12, halo: false }); k.text(!r ? (u > 0.3 ? "No bubbles: copper does not push hydrogen out" : "Copper pieces go into the acid") : u < 0.18 ? `${nm[0].toUpperCase() + nm.slice(1)} pieces go into the acid` : v.m === "Mg" ? "Mg + 2HCl → MgCl₂ + H₂↑" : "Zn + 2HCl → ZnCl₂ + H₂↑", 180, 18, { size: 13.5, c: r ? P.mintD : P.coralD });
+  }
+  function pop(k, u) {
+    k.rect(0, 0, W, 268, { f: "#3A4560" }); k.rect(0, 256, W, 48, { f: "#E3C49A" }); k.rect(0, 256, W, 7, { f: "#C99F6B" }); const go = ease(seg(u, 0.08, 0.32)), t = seg(u, 0.34, 0.62); L.stand(k, 60, 256, 206, [[126, 118]]); const x = 140; L.tube(k, x, 232, 152, { w: 48, lv: 46, col: "rgba(190,226,244,0.75)", in: () => { for (let i = 0; i < 4; i++) k.circ(-10 + i * 7, -8, 5, { f: "#9AA7B4", s: P.ink, w: 1.1 }); L.bubbles(k, 0, -10, -46, 8, 30); if (t <= 0) for (let i = 0; i < 16; i++) L.mol(k, "H2", -16 + rnd(i) * 32, -54 - rnd(i * 3) * 92, 3.6, i + k.s, { lab: false }); } }); const tip = [lerp(300, x + 4, go), lerp(20, 74, go)]; if (t > 0 && t < 1) { k.alpha(1 - t, () => { [70, 44, 22].forEach((r, i) => k.circ(x, 74, r * (0.4 + t * 1.2), { f: ["rgba(150,200,255,0.35)", "rgba(190,225,255,0.6)", "#FFFFFF"][i] })); for (let i = 0; i < 12; i++) { const a = (i * TAU) / 12; k.line(x + Math.cos(a) * 60 * t, 74 + Math.sin(a) * 60 * t, x + Math.cos(a) * (60 * t + 24), 74 + Math.sin(a) * (60 * t + 24), P.gold, 3.4); } }); k.text("POP!", 252, 104, { size: 34 - 8 * t, c: P.coral }); } L.splint(k, tip[0], tip[1], 120, u < 0.34 ? 1 : 0.9, -0.5); if (u > 0.62) for (let i = 0; i < 7; i++) L.drop(k, x - 22 + (i % 2) * 44, 96 + i * 11, "#A7DBF5", 2.8);
+    k.text(u < 0.34 ? "Bring a burning splint to the mouth" : u < 0.62 ? "Hydrogen burns all at once" : "Only water drops are left", 180, 22, { size: 13.5 }); k.text("2H₂ + O₂ → 2H₂O", 180, 286, { size: 14, c: P.plum, halo: false });
+  }
+
+  /* ---- carbon models that turn, with a tester ---- */
+  const PHI = (1 + Math.sqrt(5)) / 2;
+  const C60 = (() => { const v = [], cyc = (a, b, c) => { v.push([a, b, c], [b, c, a], [c, a, b]); }; [1, -1].forEach(s => [1, -1].forEach(t => { cyc(0, s, t * 3 * PHI); })); [1, -1].forEach(a => [1, -1].forEach(b => [1, -1].forEach(c => { cyc(a, b * (2 + PHI), c * 2 * PHI); cyc(a * PHI, b * 2, c * (2 * PHI + 1)); }))); const e = []; for (let i = 0; i < v.length; i++) for (let j = i + 1; j < v.length; j++) if (Math.abs(Math.hypot(v[i][0] - v[j][0], v[i][1] - v[j][1], v[i][2] - v[j][2]) - 2) < 0.01) e.push([i, j]); return { v: v.map(p => p.map(q => q / 4.956)), e }; })();
+  const near = (v, d) => { const e = []; for (let i = 0; i < v.length; i++) for (let j = i + 1; j < v.length; j++) if (Math.abs(Math.hypot(v[i][0] - v[j][0], v[i][1] - v[j][1], v[i][2] - v[j][2]) - d) < d * 0.06) e.push([i, j]); return e; };
+  const DIA = (() => { const v = []; const b = [[0, 0, 0], [0, 2, 2], [2, 0, 2], [2, 2, 0]]; for (let x = 0; x < 2; x++) for (let y = 0; y < 2; y++) for (let z = 0; z < 2; z++) b.forEach(p => [[0, 0, 0], [1, 1, 1]].forEach(q => { const r = [p[0] + q[0] + 4 * x - 3.5, p[1] + q[1] + 4 * y - 3.5, p[2] + q[2] + 4 * z - 3.5]; if (Math.hypot(...r) < 4.4) v.push(r); })); const e = near(v, Math.sqrt(3)), deg = v.map((_, i) => e.filter(q => q.includes(i)).length), keep = v.map((_, i) => deg[i] > 1), id = []; let n = 0; keep.forEach((q, i) => (id[i] = q ? n++ : -1)); return { v: v.filter((_, i) => keep[i]).map(p => p.map(q => q / 4.4)), e: e.filter(([a, b]) => keep[a] && keep[b]).map(([a, b]) => [id[a], id[b]]) }; })();
+  const sheet = (y, R, sh = 0) => { const v = []; for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) [[0, 0], [0, 1]].forEach(([, q]) => { const x = Math.sqrt(3) * (a + b / 2) + sh, z = 1.5 * b + q - 0.5; if (Math.abs(x) < R && Math.abs(z) < R * 0.86) v.push([x, y, z]); }); return v; };
+  const GRA = (() => { const v = [...sheet(-2.7, 2.9), ...sheet(0, 2.9, 0.87), ...sheet(2.7, 2.9)], e = near(v, 1); return { v: v.map(p => p.map(q => q / 3.9)), e }; })(), GPH = (() => { const v = sheet(0, 4.4), e = near(v, 1); return { v: v.map(p => p.map(q => q / 4.6)), e }; })();
+  const MODEL = [DIA, GRA, GPH, C60], CN = [["Diamond", "4 bonds on every carbon", 0, "Hardest: no free electron, no current"], ["Graphite", "3 bonds, one free electron", 1, "Free electrons run along the layers"], ["Graphene", "a single layer of graphite", 1, "One atom thick, and it conducts"], ["Fullerene C₆₀", "60 carbons in a ball", 0.06, "A hollow ball: hardly any current"]];
+  function model(k, M, cx, cy, R, ry, rx, o = {}) {
+    const cs = Math.cos(ry), sn = Math.sin(ry), c2 = Math.cos(rx), s2 = Math.sin(rx), Q = M.v.map(([x, y, z]) => { const X = x * cs + z * sn, Z = -x * sn + z * cs, Y = y * c2 - Z * s2, Z2 = y * s2 + Z * c2, p = 1 / (1.9 - Z2 * 0.55) * 1.9; return [cx + X * R * p, cy + Y * R * p, Z2]; }); const items = [...M.e.map(([a, b]) => [(Q[a][2] + Q[b][2]) / 2 - 0.02, 0, a, b]), ...Q.map((q, i) => [q[2], 1, i])].sort((a, b) => a[0] - b[0]); const r = o.r || 5.5; items.forEach(([z, ty, a, b]) => { const f = clamp((z + 1) / 2), g = Math.round(lerp(196, 62, f)); if (ty) k.circ(Q[a][0], Q[a][1], r * (0.72 + 0.5 * f), { f: `rgb(${g},${g - 4},${g + 10})`, s: P.ink, w: 1 }); else k.line(Q[a][0], Q[a][1], Q[b][0], Q[b][1], `rgb(${g + 20},${g + 18},${g + 34})`, 1.6 + 1.6 * f); }); return Q;
+  }
+  function carbon(k, u, v) {
+    const i = v.i, [n, b, I, say] = CN[i], on = seg(u, 0.5, 0.58) * I, M = MODEL[i], build = seg(u, 0.02, 0.3); k.bg("#EEF7FB", P.paper); const ry = 0.5 + k.s * 0.55; k.alpha(0.25 + 0.75 * build, () => model(k, M, 116, i === 3 ? 110 : 116, (i === 3 ? 76 : 84) * (0.7 + 0.3 * ease(build)), ry, i === 0 ? 0.35 : i === 3 ? 0.3 : i === 1 ? 0.3 : 0.42, { r: i === 3 ? 4.6 : 5.6 })); if (I >= 1 && u > 0.2) for (let q = 0; q < (i === 1 ? 16 : 10); q++) { const f = (k.s * (on > 0 ? 0.5 : 0.08) + q / 10) % 1, y = i === 1 ? 116 + ((q % 3) - 1) * 56 : 116; k.circ(lerp(34, 198, f), y + Math.sin(q * 5 + f * 9) * 9 - 6, 3.4, { f: P.gold, s: P.ink, w: 1 }); }
+    k.text(n, 280, 40, { size: 16, c: P.plum }); k.text(b, 276, 62, { size: 11.5 }); /* tester circuit */
+    k.poly([[74, 246], [40, 246], [40, 288], [320, 288], [320, 246], [286, 246]], { s: P.ink, w: 3, close: false }); L.cell(k, 116, 288, "3 V"); L.bulb(k, 230, 288, on, 15); const pts = [[286, 246], [320, 246], [320, 288], [40, 288], [40, 246], [74, 246]]; if (on > 0.5) for (let q = 0; q < 16; q++) { const p = L.along(pts, ((k.s * 0.18 + q / 16) % 1)); k.circ(p[0], p[1], 3.4, { f: P.gold, s: P.goldD, w: 1 }); } const close = ease(seg(u, 0.36, 0.5)); [[74, 1], [286, -1]].forEach(([x, s]) => { k.poly([[x, 246], [x + s * (14 + 22 * close), 246]], { s: P.coral, w: 7, close: false }); k.circ(x + s * (14 + 22 * close), 246, 5, { f: P.coral, s: P.ink, w: 1.4 }); }); k.rect(110, 232, 140, 28, { f: ["#E3F3FA", "#4A4754", "#6A6676", "#5F5570"][i], s: P.ink, w: 2, r: i === 1 ? 14 : 6 }); k.text(["diamond", "graphite rod", "graphene strip", "C₆₀ solid"][i], 180, 246, { size: 12, halo: false, c: i ? "#FFF" : P.ink });
+    k.text(u < 0.36 ? "Look how the carbon atoms are joined" : u < 0.52 ? "Now clip it into a circuit" : say, 180, 212, { size: 13, c: u < 0.52 ? P.ink : I >= 1 ? P.mintD : P.coralD }); if (u > 0.6) k.text(I >= 1 ? "bulb on" : "bulb off", 290, 268, { size: 12, c: I >= 1 ? P.mintD : P.coralD }); if (i === 3 && u > 0.36) k.text("nicknamed buckyball", 276, 82, { size: 11.5, c: P.soft });
+  }
+
+  function limewater(k, u) {
+    const pour = seg(u, 0.06, 0.24), run = u > 0.2 ? 1 : 0, m = ease(seg(u, 0.36, 0.86)); L.room(k, 262); L.conical(k, 98, 260, 104, 122, { neck: 21, lv: 26 + 18 * pour, col: "rgba(200,228,240,0.8)", in: () => { for (let i = 0; i < 9; i++) k.poly([[62 + i * 8, 257], [65 + i * 8, 249 - (i % 3) * 3], [71 + i * 8, 251], [72 + i * 8, 258]], { f: "#FFF", s: P.mute, w: 1 }); if (run && u < 1) L.bubbles(k, 98, 252, 216, 24, 84, { speed: 1.2 }); } }); k.rect(76, 134, 44, 14, { f: "#8A5A3C", s: P.ink, w: 1.4, r: 3 }); k.line(86, 74, 86, 248, "#6E93A6", 6); k.line(86, 74, 86, 248, "#E4F1F6", 3); k.poly([[70, 40], [102, 40], [89, 74], [83, 74]], { f: "rgba(214,236,245,0.7)", s: "#6E93A6", w: 2 }); if (pour > 0 && pour < 1) { k.poly([[74, 46], [98, 46], [88, 70], [84, 70]], { f: "rgba(150,205,240,0.9)" }); L.drop(k, 86, 30 + ((k.s * 40) % 14), "#7CC4E8"); } const pts = [[110, 140], [110, 92], [252, 92], [252, 236]]; L.pipe(k, pts); if (run && u < 1) L.gasRun(k, pts, 16, 1, "#DADDE6"); const c = (a, b) => Math.round(lerp(a, b, m)); L.beaker(k, 252, 262, 100, 100, { lv: 66, col: `rgba(${c(196, 248)},${c(230, 250)},${c(244, 252)},${0.62 + 0.36 * m})`, in: () => { if (run && u < 1) L.bubbles(k, 252, 236, 198, 12, 28); if (m > 0) for (let i = 0; i < 40; i++) if (i / 40 < m) k.circ(208 + rnd(i) * 88 + Math.sin(k.s + i) * 2, 202 + rnd(i * 3) * 56, 2.6, { f: "#FFF", s: "rgba(150,150,170,0.6)", w: 0.7 }); } });
+    k.text("dilute HCl", 146, 50, { size: 12 }); k.text("CaCO₃ pieces", 98, 276, { size: 12, halo: false }); k.text(m < 0.5 ? "clear limewater" : "milky limewater", 252, 276, { size: 12.5, halo: false }); k.text("CO₂ →", 184, 78, { size: 12, c: P.skyD }); k.text(u < 0.22 ? "Pour acid through the thistle funnel" : m < 0.6 ? "The gas bubbles through limewater" : "It turned milky: the gas is CO₂", 180, 18, { size: 13.5, c: P.mintD }); k.text(m > 0.4 ? "Ca(OH)₂ + CO₂ → CaCO₃↓ + H₂O" : "CaCO₃ + 2HCl → CaCl₂ + H₂O + CO₂↑", 180, 295, { size: 12, c: P.plum, halo: false });
+  }
+  function monoxide(k, u) {
+    k.bg("#4B4152", "#6D6070"); const close = seg(u, 0.05, 0.2); k.rect(8, 28, 150, 150, { f: "#7E7183", s: "#C9C0CE", w: 3 }); k.rect(100, 44, 42, 50, { f: "#8FC3DE", s: "#C9C0CE", w: 3 }); k.rect(100, 44, 42, 50 * close, { f: "#9B7A56", s: "#C9C0CE", w: 2 }); k.poly([[40, 150], [96, 150], [88, 174], [48, 174]], { f: "#5B5567", s: P.ink, w: 2 }); for (let i = 0; i < 8; i++) k.circ(46 + i * 6.4, 148 - (i % 2) * 5, 6, { f: Math.sin(k.s * 4 + i) > 0 ? "#D9573A" : "#8E3424", s: P.ink, w: 1 }); const n = Math.round(10 * seg(u, 0.2, 0.7)); for (let i = 0; i < n; i++) L.mol(k, "CO", 26 + rnd(i) * 116 + Math.sin(k.s + i) * 5, 104 - rnd(i * 3) * 60, 5.4, i + k.s, { lab: false }); k.text("charcoal in a closed room", 84, 194, { size: 11.5 }); k.text("2C + O₂ → 2CO", 84, 212, { size: 12.5 });
+    /* haemoglobin with four seats */
+    const cx = 266, cy = 122; k.circ(cx, cy, 78, { f: "#E8908C", s: "#A93835", w: 3 }); k.text("haemoglobin", cx, 32, { size: 13 }); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b], i) => { const x = cx + a * 32, y = cy + b * 32, sw = ease(seg(u, 0.3 + i * 0.13, 0.42 + i * 0.13)); k.circ(x, y, 24, { f: "#C2504C", s: "#7D2624", w: 2 }); if (sw < 1) k.alpha(1 - sw, () => L.mol(k, "O2", x + a * 60 * sw, y + b * 50 * sw, 9, 0.4, { lab: false })); if (sw > 0) L.mol(k, "CO", lerp(150, x, sw), lerp(90 + i * 14, y, sw), 9, 0.4); }); const o = 4 - [0, 1, 2, 3].filter(i => u > 0.42 + i * 0.13).length; k.text(`seats left for oxygen: ${o}`, cx, 218, { size: 13, c: o ? P.ink : P.coralD }); k.rect(24, 244, 312, 40, { f: "#FFF3F2", s: P.coral, w: 2, r: 10 }); k.text(u < 0.3 ? "Too little air: charcoal makes CO" : o ? "CO takes the seats of oxygen" : "No seat for oxygen: never sleep there", 180, 264, { size: 13, c: P.coralD, halo: false });
+  }
+  function dryice(k, u) {
+    k.bg("#2F3B57", "#55637F"); k.rect(0, 244, W, 60, { f: "#8C6B4A" }); k.rect(0, 244, W, 6, { f: "#A9855C" }); const f = seg(u, 0.05, 0.95), s = 1 - 0.8 * f; [[98, "dry ice, solid CO₂", 0], [264, "ordinary ice", 1]].forEach(([x, n, ice]) => { k.poly([[x - 62, 222], [x + 62, 222], [x + 50, 242], [x - 50, 242]], { f: "#D9E4EC", s: P.ink, w: 2 }); const q = ice ? 1 - 0.45 * f : s, w = 66 * Math.cbrt(q), h = 58 * Math.cbrt(q); if (ice && f > 0.05) k.oval(x, 224, 22 + 32 * f, 5, { f: "#7CC4E8" }); k.rect(x - w / 2, 224 - h, w, h, { f: ice ? "#BFE6F7" : "#F6FAFD", s: ice ? "#6BA9C9" : "#B9C6D2", w: 2.4, r: 7 }); if (!ice && u > 0) L.puffs(k, x, 214, -58, 34, 9, "#FFFFFF", { a: 0.6, r: 13, spread: 60 }), L.puffs(k, x, 214, 58, 34, 9, "#FFFFFF", { a: 0.6, r: 13, spread: 60, speed: 0.3 }); k.text(n, x, 262, { size: 12.5, c: "#FFF", halo: false }); k.text(ice ? "melts to water" : "dish stays dry", x, 280, { size: 12, c: ice ? "#BFE6F7" : "#FFEBAD", halo: false }); }); L.thermo(k, 176, 216, 86, 0.08, "−78 °C", { dx: -2, dy: -14, a: "center" }); k.text("Dry ice goes straight from solid to gas", 180, 28, { size: 14 }); k.text("sublimation", 180, 52, { size: 13.5, c: P.plum });
+  }
+
+  function gases(k, u, v) {
+    const i = v.i; if (i === 1) return ozone(k, u); if (i === 3) return chlorine(k, u, v); const n2 = i === 2; k.rect(0, 0, W, 262, { f: "#3A4560" }); k.rect(0, 250, W, 54, { f: "#E3C49A" }); k.rect(0, 250, W, 7, { f: "#C99F6B" }); const go = ease(seg(u, 0.1, 0.34)), t = seg(u, 0.36, 1); L.jar(k, 132, 250, 104, 150, { lid: u < 0.06, gas: "rgba(214,232,244,0.22)", in: () => { for (let q = 0; q < 26; q++) L.mol(k, n2 ? "N2" : "O2", 90 + rnd(q) * 84 + Math.sin(k.s + q) * 4, 112 + rnd(q * 3) * 126 + Math.cos(k.s * 0.9 + q) * 4, 5, q + k.s * 0.4, { lab: false }); } }); const y = lerp(40, 190, go), lit = n2 ? 1 - seg(t, 0, 0.08) : go >= 1 ? 1.9 : 0; const x = 132; k.line(x + 6, y - 6, x + 70, y - 150, P.wood, 5); k.circ(x + 4, y - 2, 4, { f: "#D9573A" }); if (!n2 && lit === 0) k.circ(x + 4, y - 2, 8, { f: "rgba(255,120,60,0.5)" }); if (lit > 0) { if (!n2) k.circ(x + 4, y - 24, 52, { f: "rgba(255,214,90,0.22)" }); L.flame(k, x + 4, y, 0.8 * lit, "yellow"); } if (n2 && t > 0.08) L.puffs(k, x + 4, y - 4, 6, -70, 6, "#DAD8E0", { a: 0.5, r: 6 });
+    const f = seg(u, 0.4, 0.8); k.text(n2 ? "nitrogen N₂" : "oxygen O₂", 132, 268, { size: 13.5, halo: false }); k.rect(214, 84, 134, 150, { f: P.white, s: P.line, r: 12 }); k.text("100 parts of air", 281, 100, { size: 12 }); for (let q = 0; q < 100; q++) { const w = (q * 37) % 100, mine = n2 ? w < 78 : w >= 78 && w < 99, on = clamp(f * 100 - q); k.circ(228 + (q % 10) * 11.8, 116 + Math.floor(q / 10) * 9.6, 4, { f: mine && on > 0 ? (n2 ? "#5B8DDB" : "#E8655F") : "#EAE5DA" }); } k.text(n2 ? "78" : "21", 281, 222, { size: 17, c: n2 ? "#3565B5" : P.coralD }); k.text(u < 0.36 ? (n2 ? "A burning splint goes in" : "A glowing splint goes in") : n2 ? "It goes out: N₂ does not support burning" : "It bursts into flame: O₂ supports burning", 180, 22, { size: 13.5 }); k.text(n2 ? "N ≡ N: three bonds are hard to break" : "We breathe it, and fires need it", 180, 288, { size: 13, c: P.plum, halo: false });
+  }
+  function ozone(k, u) {
+    k.bg("#1B2748", "#8FC3DE"); k.circ(180, -22, 58, { f: "#FFD84A" }); const y0 = 122; k.alpha(0.5, () => k.rect(0, y0 - 24, W, 48, { f: "#8E7FD0" })); for (let i = 0; i < 26; i++) L.mol(k, "O3", 12 + ((i * 53) % 340), y0 - 16 + ((i * 17) % 34), 5.6, i * 0.5 + k.s * 0.4, { lab: false }); k.text("ozone layer, in the stratosphere", 180, y0 + 38, { size: 12.5 }); k.poly([[0, 262], [90, 246], [200, 256], [360, 242], [360, 304], [0, 304]], { f: "#6DBB78" }); k.person(262, 262, { sc: 1.1, col: P.coral }); k.tree(84, 258, 1.3); for (let i = 0; i < 9; i++) { const uv = i % 3 !== 1, f = (k.s * 0.33 + i / 9) % 1, x = 30 + i * 38, end = uv ? y0 - 16 : 240, y = lerp(30, end, f), pts = []; for (let q = 0; q <= 14; q++) pts.push([x + Math.sin(q * 1.6 + k.s * 8) * (uv ? 5 : 3), Math.max(26, y - 34 + (q / 14) * 34)]); k.poly(pts, { s: uv ? "#D79BFF" : "#FFE98A", w: 3, close: false }); if (uv && f > 0.92) { k.circ(x, end, 12 * ((f - 0.92) / 0.08), { s: "#E9C6FF", w: 2.4 }); } } k.tag("UV rays stop here", 262, 78, { c: P.plum, size: 12.5 }); k.tag("light gets through", 96, 196, { c: P.goldD, size: 12.5 }); k.text("O₃ takes in the harmful UV rays", 180, 288, { size: 14, halo: false });
+  }
+  function chlorine(k, u, v) {
+    const f = ease(seg(u, 0.3, 0.9)), g = "rgba(190,214,70,0.5)", dim = v.only; L.room(k, 250); k.text("Two jars of chlorine", 180, 18, { size: 14 }); [[96, "wet cloth", 1], [264, "dry cloth", 0]].forEach(([x, n, wet]) => k.alpha(dim === undefined || dim === wet ? 1 : 0.25, () => { L.jar(k, x, 250, 118, 172, { lid: 1, gas: g, in: () => { for (let q = 0; q < 14; q++) L.mol(k, "Cl2", x - 46 + rnd(q) * 92 + Math.sin(k.s + q) * 5, 92 + rnd(q * 3) * 148 + Math.cos(k.s * 0.8 + q) * 5, 4.4, q + k.s * 0.3, { lab: false }); } }); const drop = ease(seg(u, 0.04, 0.2)), y = lerp(30, 120, drop), c = wet ? f : 0, col = `rgb(${Math.round(lerp(217, 250, c))},${Math.round(lerp(60, 246, c))},${Math.round(lerp(96, 240, c))})`; k.line(x, y - 40, x, y, "#8B8798", 2); const wob = Math.sin(k.s * 2) * 2; k.poly([[x - 30, y], [x + 30, y], [x + 28 + wob, y + 70], [x + 10, y + 76], [x - 8 + wob, y + 70], [x - 28, y + 76]], { f: col, s: P.ink, w: 2 }); for (let q = 0; q < 6; q++) k.circ(x - 18 + (q % 3) * 18, y + 18 + Math.floor(q / 3) * 26, 5, { f: `rgba(255,255,255,${0.7 * (1 - c)})` }); if (wet) for (let q = 0; q < 6; q++) L.drop(k, x - 22 + q * 9, y + 78 + ((k.s * 26 + q * 13) % 40), "#7CC4E8", 2.6); if (wet && f > 0 && f < 1) for (let q = 0; q < 5; q++) { const t = (k.s * 0.8 + q / 5) % 1; k.alpha(1 - t, () => k.text("[O]", x - 40 + q * 20, y + 30 + (q % 2) * 24 - t * 18, { size: 11, c: P.coralD })); } k.text(n, x, 268, { size: 13, halo: false }); })); k.text(u < 0.3 ? "The same red cloth in both" : f < 0.95 ? "Water + Cl₂ makes HOCl, which gives [O]" : dim === 0 ? "Dry: the colour stays" : "Only the wet cloth lost its colour", 180, 42, { size: 13, c: P.mintD }); k.text("Cl₂ + H₂O → HCl + HOCl     HOCl → HCl + [O]", 180, 290, { size: 12.5, c: P.plum, halo: false });
+  }
+  function chips(k, u) {
+    const f = seg(u, 0.1, 0.95); L.room(k, 256); [[96, "air inside", 1], [264, "nitrogen inside", 0]].forEach(([x, n, air]) => { k.poly([[x - 56, 76], [x + 56, 76], [x + 62, 160], [x + 56, 254], [x - 56, 254], [x - 62, 160]], { f: air ? "#F6DFA6" : "#CDE3F6", s: P.ink, w: 2.6 }); for (let i = -5; i <= 5; i++) { k.line(x + i * 11, 70, x + i * 11, 80, P.ink, 1.4); } const c = air ? f : 0; for (let q = 0; q < 9; q++) k.oval(x - 34 + (q % 3) * 34, 170 + Math.floor(q / 3) * 26, 17, 10, { f: `rgb(${Math.round(lerp(246, 150, c))},${Math.round(lerp(201, 122, c))},${Math.round(lerp(76, 60, c))})`, s: P.goldD, w: 1.6 }, (q - 4) * 0.12); for (let q = 0; q < 14; q++) { const ox = air && q % 4 === 0, hit = ox ? (k.s * 0.5 + q * 0.2) % 1 : 0; L.mol(k, ox ? "O2" : "N2", x - 44 + rnd(q) * 88 + Math.sin(k.s + q) * 4, lerp(94 + rnd(q * 3) * 50, 172, hit), 5, q + k.s, { lab: false }); } k.text(n, x, 58, { size: 13 }); k.text(air ? (f > 0.6 ? "smells bad: rancid" : "oxygen attacks the fat") : "still fresh and crisp", x, 274, { size: 12.5, c: air ? P.coralD : P.mintD, halo: false }); }); k.text(`day ${Math.round(1 + 29 * f)}`, 180, 44, { size: 14, c: P.plum }); k.text("Which packet keeps the chips fresh?", 180, 24, { size: 14 });
+  }
+
+  window.MS.registerScenes({
+    "7-1": {
+      h: 304, dur: v => (v.pop ? 5.5 : v.prep ? 7 : 6),
+      cap: ["Burn one gram of each fuel under the same can of water and read the thermometer.",
+        "ഓരോ ഇന്ധനത്തിന്റെയും ഒരു ഗ്രാം ഒരേ പാത്രത്തിനടിയിൽ കത്തിച്ച് തെർമോമീറ്റർ നോക്കൂ."],
+      ex: { i: 0 }, c: [{ prep: 1 }, { pop: 1 }],
+      clock: u => `${Math.round(u * 100)}%`,
+      read(u, v) { if (v.pop) return [["Test", "burning splint"], ["Result", u > 0.36 ? "pop!" : "…"]]; if (v.prep) { const r = METAL[v.m || "Zn"][2]; return [["Metal", METAL[v.m || "Zn"][0]], ["Hydrogen", `${num(50 * (r ? clamp(seg(u, 0.18, 1) * (r > 1 ? 1.7 : 1.05)) : 0), 0)} mL`]]; } const F = FUEL[v.i], f = ease(seg(u, 0.12, 0.88)); return [["Heat given", `${num(F[1] * f, 0)} kJ`], ["Water", `${num(25 + rise(F[1]) * f, 0)} °C`], ["Leaves", F[3]]]; },
+      draw(k, u, v) { if (v.pop) pop(k, u); else if (v.prep) prep(k, u, v); else can(k, u, v); },
+    },
+    "7-2": {
+      h: 312, dur: 7,
+      cap: ["Turn the model, count the bonds, then clip the real thing into a circuit. Does the bulb glow?",
+        "മാതൃക തിരിക്കൂ, ബന്ധനങ്ങൾ എണ്ണൂ. പിന്നെ സർക്യൂട്ടിൽ ഘടിപ്പിക്കൂ. ബൾബ് തെളിയുന്നുണ്ടോ?"],
+      ex: { i: 1 }, c: [{ i: 1 }, { i: 3 }],
+      clock: u => `${Math.round(u * 100)}%`,
+      read(u, v) { return [["Bonds per C", ["4", "3", "3", "3"][v.i]], ["Shape", ["3D net", "layers", "one layer", "hollow ball"][v.i]], ["Conducts?", u < 0.58 ? "test it" : ["no", "yes", "yes", "hardly"][v.i]]]; },
+      draw: carbon,
+    },
+    "7-3": {
+      h: 304, dur: v => (v.dry ? 6 : 8),
+      cap: ["Carbon dioxide turns limewater milky. Carbon monoxide has no smell and takes the place of oxygen in the blood.",
+        "കാർബൺ ഡൈഓക്സൈഡ് ചുണ്ണാമ്പുവെള്ളത്തെ പാൽനിറമാക്കും. കാർബൺ മോണോക്സൈഡിന് മണമില്ല, രക്തത്തിൽ ഓക്സിജന്റെ സ്ഥാനം കവരും."],
+      ex: { i: 1 }, c: [{ i: 0 }, { dry: 1 }],
+      clock: u => `${Math.round(u * 100)}%`,
+      read(u, v) { if (v.dry) return [["Dry ice", "solid → gas"], ["Liquid seen", "none"]]; if (v.i === 1) return [["Gas", "CO"], ["Smell", "none"], ["Oxygen seats", String(4 - [0, 1, 2, 3].filter(i => u > 0.42 + i * 0.13).length)]]; return [["Gas", "CO₂"], ["Limewater", u > 0.61 ? "milky" : "clear"]]; },
+      draw(k, u, v) { if (v.dry) dryice(k, u); else if (v.i === 1) monoxide(k, u); else limewater(k, u); },
+    },
+    "7-4": {
+      h: 304, dur: 7,
+      cap: ["Each gas shows itself in its own test.",
+        "ഓരോ വാതകവും അതിന്റെ പരീക്ഷണത്തിൽ സ്വയം വെളിപ്പെടുത്തുന്നു."],
+      ex: { chips: 1 }, c: [{ i: 1 }, { i: 3 }],
+      clock: u => `${Math.round(u * 100)}%`,
+      read(u, v) { if (v.chips) return [["Air packet", u > 0.6 ? "rancid" : "…"], ["N₂ packet", "fresh"]]; return [[["Oxygen", "O₂"], ["Ozone", "O₃"], ["Nitrogen", "N₂"], ["Chlorine", "Cl₂"]][v.i], ["Test", ["glowing splint", "UV rays", "burning splint", "coloured cloth"][v.i]], ["Result", u < 0.4 ? "…" : ["bursts into flame", "stopped", "goes out", "wet one bleaches"][v.i]]]; },
+      draw(k, u, v) { if (v.chips) chips(k, u); else gases(k, u, v); },
+    },
+  });
+
+  /* ---- Visual Lab ---- */
+  window.MS.registerLabs({
+    7: window.MS.sceneLab({
+      missions: window.MS.labs[7].missions,
+      tabs: [{ label: "Diamond", scene: "7-2", vals: { i: 0 } }, { label: "Graphite", scene: "7-2", vals: { i: 1 } }, { label: "Fullerene C₆₀", scene: "7-2", vals: { i: 3 } }, { label: "Limewater test", scene: "7-3", vals: { i: 0 } }, { label: "Make hydrogen", scene: "7-1", vals: { prep: 1 } }, { label: "Bleaching", scene: "7-4", vals: { i: 3 } }],
+      check(v, tab, mark, u) { if (u >= 1 && tab >= 1 && tab <= 3) mark(tab); },
+    }),
+  });
+
+  /* ---- Six stages ---- */
+  const { pick } = window.MS, T = window.MS.sceneTask, set = (o, w, labels, vals, whys) => ({ ...o, choices: labels.map((l, i) => ({ label: l, vals: vals[i], ok: i === w, why: whys[i] })) });
+  window.MS.registerPlay(7, [
+    () => { const zn = pick([true, false]); return T(set({ subtopic: "Preparing Hydrogen", scene: "7-1", start: { prep: 1, m: zn ? "Cu" : "Zn" }, prompt: zn ? "Which metal gives <strong>hydrogen</strong> with dilute HCl? Drop it in." : "Which metal gives <strong>no hydrogen</strong> with dilute HCl? Drop it in.", ml: zn ? "നേർപ്പിച്ച HCl-ൽ ഏത് ലോഹമിട്ടാൽ ഹൈഡ്രജൻ കിട്ടും?" : "നേർപ്പിച്ച HCl-ൽ ഏത് ലോഹമിട്ടാൽ ഹൈഡ്രജൻ കിട്ടില്ല?", hint: "Look for bubbles.", hintMl: "കുമിളകൾ നോക്കൂ.", why: zn ? "Zinc is more reactive than hydrogen: <strong>Zn + 2HCl → ZnCl₂ + H₂</strong>." : "<strong>Copper</strong> is less reactive than hydrogen, so nothing happens.", whyMl: zn ? "സിങ്ക് ഹൈഡ്രജനേക്കാൾ ക്രിയാശീലമുള്ളതാണ്." : "ചെമ്പ് ഹൈഡ്രജനേക്കാൾ ക്രിയാശീലം കുറഞ്ഞതാണ്.", ok: () => (zn ? "Hydrogen fills the jar." : "No gas at all.") }, 0, zn ? ["Zinc", "Copper"] : ["Copper", "Zinc", "Magnesium"], zn ? [{ prep: 1, m: "Zn" }, { prep: 1, m: "Cu" }] : [{ prep: 1, m: "Cu" }, { prep: 1, m: "Zn" }, { prep: 1, m: "Mg" }], zn ? ["", "Copper gives no bubbles."] : ["", "Zinc gives plenty of hydrogen.", "Magnesium gives hydrogen even faster."])); },
+    () => { const Q = [["has <strong>4 bonds</strong> on every carbon", "ഓരോ കാർബണിനും 4 ബന്ധനമുള്ള", "Diamond: every carbon holds four others in a hard 3D net."], ["is made of <strong>layers that slide</strong>", "തെന്നിമാറുന്ന പാളികളുള്ള", "Graphite: layers held loosely, so it is slippery."], ["is <strong>one layer</strong>, one atom thick", "ഒരു ആറ്റം കനമുള്ള ഒറ്റ പാളിയായ", "Graphene is a single layer of graphite."], ["is a <strong>hollow ball</strong> of 60 atoms", "60 ആറ്റങ്ങളുടെ പൊള്ളയായ ഗോളമായ", "Fullerene C₆₀, the buckyball."]], w = pick([0, 1, 2, 3]); return T(set({ subtopic: "Allotropes of Carbon", scene: "7-2", start: { i: (w + 1) % 4 }, prompt: `Which form of carbon ${Q[w][0]}? Turn the model and see.`, ml: `${Q[w][1]} കാർബൺ രൂപം ഏത്?`, hint: "Watch the shape while it turns.", hintMl: "തിരിയുമ്പോൾ ആകൃതി നോക്കൂ.", why: Q[w][2], whyMl: "രൂപാന്തരങ്ങൾ: വജ്രം, ഗ്രാഫൈറ്റ്, ഗ്രഫീൻ, ഫുള്ളറീൻ.", ok: () => Q[w][2] }, w, ["Diamond", "Graphite", "Graphene", "Fullerene C₆₀"], [0, 1, 2, 3].map(i => ({ i })), Q.map(q => q[2]))); },
+    () => { const c = pick([true, false]); return T(set({ subtopic: "Which Carbon Conducts?", scene: "7-2", start: { i: c ? 3 : 2 }, prompt: `Clip in the one that makes the bulb <strong>${c ? "glow" : "stay dark"}</strong>.`, ml: `ബൾബ് ${c ? "തെളിയിക്കുന്നത്" : "തെളിയിക്കാത്തത്"} ഏത്?`, hint: "A free electron is needed to carry current.", hintMl: "വൈദ്യുതി കടത്താൻ സ്വതന്ത്ര ഇലക്ട്രോൺ വേണം.", why: c ? "In <strong>graphite</strong> each carbon uses 3 electrons. The 4th is free and carries the current." : "In <strong>diamond</strong> all 4 electrons are locked in bonds.", whyMl: c ? "ഗ്രാഫൈറ്റിൽ നാലാമത്തെ ഇലക്ട്രോൺ സ്വതന്ത്രമാണ്." : "വജ്രത്തിൽ 4 ഇലക്ട്രോണുകളും ബന്ധനത്തിലാണ്.", ok: () => (c ? "The bulb glows." : "The bulb stays dark.") }, c ? 1 : 0, ["Diamond", "Graphite"], [{ i: 0 }, { i: 1 }], ["Diamond has no free electron.", "Graphite conducts: the bulb glows."])); },
+    () => { const w = pick([0, 1, 2]), Q = [["turns <strong>limewater milky</strong>", "ചുണ്ണാമ്പുവെള്ളം പാൽനിറമാക്കുന്ന", "CO₂ makes white CaCO₃ in limewater."], ["blocks <strong>oxygen in the blood</strong>", "രക്തത്തിൽ ഓക്സിജനെ തടയുന്ന", "CO holds haemoglobin tightly, so oxygen finds no seat."], ["goes from <strong>solid straight to gas</strong>", "ഖരത്തിൽ നിന്ന് നേരെ വാതകമാകുന്ന", "Dry ice is solid CO₂ and sublimes."]]; return T(set({ subtopic: "Oxides of Carbon", scene: "7-3", start: { i: w === 0 ? 1 : 0 }, prompt: `Which one ${Q[w][0]}?`, ml: `${Q[w][1]} പദാർഥം ഏത്?`, hint: "One is a test, one is a danger, one is very cold.", hintMl: "ഒന്ന് പരിശോധന, ഒന്ന് അപകടം, ഒന്ന് അതിശൈത്യം.", why: Q[w][2], whyMl: ["CO₂ വെളുത്ത CaCO₃ ഉണ്ടാക്കുന്നു.", "CO ഹീമോഗ്ലോബിനുമായി മുറുകെ ചേരുന്നു.", "ഡ്രൈ ഐസ് ഉത്പതനം സംഭവിക്കുന്ന ഖര CO₂ ആണ്."][w], ok: () => Q[w][2] }, w, ["CO₂ gas", "CO gas", "Dry ice"], [{ i: 0 }, { i: 1 }, { dry: 1 }], Q.map(q => q[2]))); },
+    () => { const w = pick([0, 1, 2]), Q = [["makes a <strong>glowing splint burst into flame</strong>", "കനൽ വീണ്ടും ജ്വലിപ്പിക്കുന്ന", "Oxygen supports burning."], ["stops harmful <strong>UV rays</strong>", "അൾട്രാവയലറ്റ് രശ്മികളെ തടയുന്ന", "Ozone in the stratosphere takes in UV rays."], ["puts a <strong>burning splint out</strong>", "കത്തുന്ന കൊള്ളി കെടുത്തുന്ന", "Nitrogen is quiet: its triple bond is hard to break."]]; return T(set({ subtopic: "Gases of the Air", scene: "7-4", start: { i: (w + 1) % 3 }, prompt: `Which gas ${Q[w][0]}?`, ml: `${Q[w][1]} വാതകം ഏത്?`, hint: "O₂, O₃ or N₂?", hintMl: "O₂, O₃, N₂: ഏത്?", why: Q[w][2], whyMl: ["ഓക്സിജൻ ജ്വലനത്തെ സഹായിക്കുന്നു.", "ഓസോൺ UV രശ്മികളെ ആഗിരണം ചെയ്യുന്നു.", "നൈട്രജൻ നിഷ്ക്രിയമാണ്."][w], ok: () => Q[w][2] }, w, ["Oxygen O₂", "Ozone O₃", "Nitrogen N₂"], [0, 1, 2].map(i => ({ i })), Q.map(q => q[2]))); },
+    () => { const wet = pick([true, false]); return T(set({ subtopic: "Bleaching by Chlorine", scene: "7-4", start: { i: 3, only: wet ? 0 : 1 }, prompt: `Which cloth <strong>${wet ? "loses" : "keeps"} its colour</strong> in chlorine?`, ml: `ക്ലോറിനിൽ നിറം ${wet ? "നഷ്ടപ്പെടുന്നത്" : "നിലനിൽക്കുന്നത്"} ഏത് തുണിക്ക്?`, hint: "Chlorine needs water to bleach.", hintMl: "നിറം കളയാൻ ക്ലോറിന് ജലം വേണം.", why: "Cl₂ + H₂O gives HOCl, and HOCl gives <strong>nascent oxygen [O]</strong>, which removes the colour.", whyMl: "Cl₂ + H₂O → HOCl → [O]. നവജാത ഓക്സിജനാണ് നിറം കളയുന്നത്.", ok: () => (wet ? "The wet cloth turned pale." : "The dry cloth stayed red.") }, wet ? 0 : 1, ["Wet cloth", "Dry cloth"], [{ i: 3, only: 1 }, { i: 3, only: 0 }], ["The wet cloth turns pale.", "The dry cloth stays red: no water, no HOCl."])); },
+  ]);
+})();
+
+
+/* ===== scenes_ch8.js ===== */
+/* Chapter 8, Organic Chemistry: a ball-and-stick kit that builds itself, urea in a china dish, bromine water, ripening fruit. */
+(() => {
+  "use strict";
+  const { P, clamp, lerp, ease, seg, num, rnd, TAU, W } = window.MS.motion, L = window.MS.lab;
+  const ROOT = ["", "Meth", "Eth", "Prop", "But", "Pent", "Hex"], SUF = ["", "ane", "ene", "yne"], H = (n, t = 1) => 2 * n + 4 - 2 * t, fm = (n, h) => `C${n === 1 ? "" : L.sub(n)}H${L.sub(h)}`;
+  const atomC = (k, x, y, r = 14) => L.ball(k, x, y, r, "C", { same: 1, size: r * 0.86 }), atomH = (k, x, y, r = 9) => L.ball(k, x, y, r, "H", { same: 1, size: r * 0.95 });
+
+  /* straight chain, first bond of order t. got = pieces placed: carbons first, then hydrogens */
+  function chain(k, cx, cy, n, t, f, o = {}) {
+    const s = o.s || Math.min(54, 268 / Math.max(3, n)), x0 = cx - ((n - 1) * s) / 2, nh = H(n, t), cf = clamp(f / 0.42) * n, hf = seg(f, 0.45, 1) * nh, rc = o.rc || Math.min(14, s * 0.3), rh = o.rh || Math.min(9.5, s * 0.21), up = rc + rh + (o.gap || 13), at = i => { const g = ease(clamp(cf - i)); return [x0 + i * s + (1 - g) * 90, cy - (1 - g) * 70, g]; };
+    const Hs = []; for (let i = 0; i < n; i++) { const l = i ? (i === 1 ? t : 1) : 0, r = i < n - 1 ? (i === 0 ? t : 1) : 0, h = 4 - l - r, end = i === 0 ? -1 : i === n - 1 ? 1 : 0; const slots = h === 4 ? [[0, -1], [0, 1], [-1, 0], [1, 0]] : h === 3 ? [[0, -1], [0, 1], [end, 0]] : h === 2 ? [[0, -1], [0, 1]] : h === 1 ? [end && t === 3 ? [end, 0] : [0, -1]] : []; slots.forEach(q => Hs.push([i, q[0], q[1]])); }
+    for (let i = 1; i < n; i++) { const [a, b, g] = at(i), [c, d] = at(i - 1); if (g > 0.85) L.sticks(k, c, d, a, b, i === 1 ? t : 1, i === 1 && t > 1 ? 3.4 : 4, i === 1 && t > 1 ? P.coral : "#6B6474"); }
+    Hs.forEach(([i, dx, dy], j) => { const g = ease(clamp(hf - j)); if (g <= 0) return; const [x, y] = [x0 + i * s, cy], q = 1 + (1 - g) * 2.2, hx = x + dx * up * q, hy = y + dy * up * q; if (g > 0.85) L.sticks(k, x, y, hx, hy, 1, 3); k.alpha(0.3 + 0.7 * g, () => atomH(k, hx, hy, rh)); }); for (let i = 0; i < n; i++) { const [x, y, g] = at(i); if (cf > i) k.alpha(0.3 + 0.7 * g, () => atomC(k, x, y, rc)); }
+    return { c: Math.min(n, Math.floor(cf + 1e-6)), h: Math.min(nh, Math.floor(hf + 1e-6)) };
+  }
+  function branch(k, cx, cy, f, s = 54) { const C = [[0, 0], [-1, 0], [1, 0], [0, 1]], cf = clamp(f / 0.42) * 4, up = 34, Hs = [[0, 0, -1], [1, -1, 0], [1, 0, -1], [1, 0, 1], [2, 1, 0], [2, 0, -1], [2, 0, 1], [3, -1, 0], [3, 1, 0], [3, 0, 1]], hf = seg(f, 0.45, 1) * 10; const y0 = cy - 22; C.forEach(([a, b], i) => { if (i && cf - i > 0.85) L.sticks(k, cx, y0, cx + a * s, y0 + b * s, 1, 4); }); Hs.forEach(([i, a, b], j) => { const g = ease(clamp(hf - j)); if (g <= 0) return; const x = cx + C[i][0] * s, y = y0 + C[i][1] * s, q = 1 + (1 - g) * 2; if (g > 0.85) L.sticks(k, x, y, x + a * up, y + b * up, 1, 3); k.alpha(0.3 + 0.7 * g, () => atomH(k, x + a * up * q, y + b * up * q)); }); C.forEach(([a, b], i) => { const g = ease(clamp(cf - i)); if (g > 0) k.alpha(0.3 + 0.7 * g, () => atomC(k, cx + a * s + (1 - g) * 80, y0 + b * s - (1 - g) * 70)); }); return { c: Math.min(4, Math.floor(cf + 1e-6)), h: Math.min(10, Math.floor(hf + 1e-6)) }; }
+  function ring(k, cx, cy, f, R = 48) { const p = i => { const a = -Math.PI / 2 + (i * TAU) / 6; return [cx + Math.cos(a) * R, cy + Math.sin(a) * R, Math.cos(a), Math.sin(a)]; }, cf = clamp(f / 0.42) * 6, hf = seg(f, 0.5, 1) * 6; for (let i = 0; i < 6; i++) { const on = i < 5 ? cf - i - 1 > 0.85 : f > 0.44; if (on) { const a = p(i), b = p((i + 1) % 6); L.sticks(k, a[0], a[1], b[0], b[1], i % 2 ? 1 : 2, 3.4, i % 2 ? "#6B6474" : P.coral); } } for (let i = 0; i < 6; i++) { const g = ease(clamp(hf - i)); if (g > 0) { const [x, y, c, s] = p(i), q = 32 * (1 + (1 - g) * 1.6); if (g > 0.85) L.sticks(k, x, y, x + c * q, y + s * q, 1, 3); k.alpha(0.3 + 0.7 * g, () => atomH(k, x + c * q, y + s * q)); } } for (let i = 0; i < 6; i++) { const g = ease(clamp(cf - i)); if (g > 0) { const [x, y] = p(i); k.alpha(0.3 + 0.7 * g, () => atomC(k, x + (1 - g) * 80, y - (1 - g) * 60)); } } return { c: Math.min(6, Math.floor(cf + 1e-6)), h: Math.min(6, Math.floor(hf + 1e-6)) }; }
+  /* the box of a molecular model kit */
+  const kitBox = (k, y, nC, nH) => { k.rect(30, y, 300, 40, { f: "#F0E2C8", s: P.wood, w: 2.6, r: 8 }); k.line(180, y + 4, 180, y + 36, P.wood, 2); for (let i = 0; i < Math.min(8, nC); i++) atomC(k, 48 + i * 16, y + 20, 8); for (let i = 0; i < Math.min(14, nH); i++) atomH(k, 196 + (i % 7) * 18, y + 12 + Math.floor(i / 7) * 16, 6.4); };
+
+  const SH = [["Butane: a straight chain", 4, 10], ["Isobutane: a branched chain", 4, 10], ["Benzene: a closed ring", 6, 6]];
+  function shapes(k, u, v) {
+    const [t, C, Hn] = SH[v.i], f = seg(u, 0.05, 0.85); k.bg("#EEF7FB", P.paper); k.rect(0, 246, W, 50, { f: "#E3C49A" }); k.rect(0, 246, W, 6, { f: "#C99F6B" }); const got = v.i === 0 ? chain(k, 180, 124, 4, 1, f) : v.i === 1 ? branch(k, 180, 124, f) : ring(k, 180, 120, f, 43); kitBox(k, 214, C - got.c, Hn - got.h); k.text(t, 180, 24, { size: 15, c: P.plum }); k.text(u < 0.4 ? "Carbon joins to carbon: catenation" : u < 0.88 ? "Hydrogens fill the rest: 4 bonds each" : `${fm(C, Hn)}${v.i === 1 ? ": same formula as butane" : ""}`, 180, 274, { size: 13.5, halo: false, c: P.mintD });
+  }
+  function long(k, u) {
+    k.bg("#EEF7FB", P.paper); const N = 26, f = seg(u, 0.04, 0.9) * N, pos = i => { const row = Math.floor(i / 7), c = i % 7, x = row % 2 ? 6 - c : c; return [48 + x * 44, 68 + row * 48 + (c % 2 ? 10 : -4)]; }; for (let i = 1; i < N; i++) if (f - i > 0.8) { const a = pos(i - 1), b = pos(i); L.sticks(k, a[0], a[1], b[0], b[1], 1, 4.4); } for (let i = 0; i < N; i++) { const g = ease(clamp(f - i)); if (g <= 0) break; const [x, y] = pos(i); k.alpha(0.3 + 0.7 * g, () => atomC(k, x + (1 - g) * 40, y - (1 - g) * 50, 13)); } k.text(`${Math.min(N, Math.floor(f + 1e-6))} carbon atoms in one chain`, 180, 24, { size: 15, c: P.plum }); k.text("and it could go on and on", 180, 262, { size: 13.5, c: P.mintD }); k.text("Carbon links to itself: catenation", 180, 284, { size: 13.5 });
+  }
+  function why(k, u) {
+    k.bg("#EEF7FB", P.paper); k.text("Why so many compounds?", 180, 22, { size: 14.5, c: P.plum }); const a = seg(u, 0.05, 0.3); k.at(66, 104, k.s * 0.3, () => { for (let i = 0; i < 4; i++) { const g = ease(clamp(a * 4 - i)); if (g > 0) { const q = (i * TAU) / 4; L.sticks(k, 0, 0, Math.cos(q) * 40 * g, Math.sin(q) * 40 * g, 1, 6, P.coral); } } }); atomC(k, 66, 104, 19); k.text("4 arms", 66, 172, { size: 13 }); const P3 = [["chain", 0.32], ["branch", 0.5], ["ring", 0.68]]; P3.forEach(([n, t0], i) => { const f = seg(u, t0, t0 + 0.22), x = 236, y = 66 + i * 78, c = [[[-54, 0], [-18, 0], [18, 0], [54, 0]], [[-36, -8], [0, -8], [36, -8], [0, 26]], [0, 1, 2, 3, 4, 5].map(q => [Math.cos((q * TAU) / 6) * 25, Math.sin((q * TAU) / 6) * 25])][i], e = [[[0, 1], [1, 2], [2, 3]], [[0, 1], [1, 2], [1, 3]], [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0]]][i]; if (f <= 0) return; k.alpha(clamp(f * 3), () => { e.forEach(([p, q], j) => { if (f * e.length > j) L.sticks(k, x + c[p][0], y + c[p][1], x + c[q][0], y + c[q][1], i === 2 && j % 2 === 0 ? 2 : 1, 3.4); }); c.forEach(q => atomC(k, x + q[0], y + q[1], 10)); }); k.text(n, 336, y, { size: 12.5, a: "right" }); }); k.text(u < 0.32 ? "Every carbon has four arms" : "and holds other carbons in many ways", 180, 284, { size: 13.5, c: P.mintD });
+  }
+  function wohler(k, u) {
+    const f = ease(seg(u, 0.2, 0.86)); L.room(k, 262); L.tripod(k, 96, 262, 110, 76); L.burner(k, 96, 262, u > 0.06 && u < 0.9 ? 1 : 0, { h: 42, s: 0.8 }); L.inside(k, c => { c.moveTo(38, 160); c.quadraticCurveTo(96, 214, 154, 160); c.closePath(); }, () => { k.rect(30, 158, 132, 60, { f: "#F4F1EA" }); k.rect(30, 164 + 10 * f, 132, 60, { f: `rgba(200,226,240,${0.95 - 0.75 * f})` }); const n = 34; for (let i = 0; i < n; i++) { if (i / n > f * 1.1) continue; const x = 62 + rnd(i) * 68, y = 184 - Math.abs(96 - x) * 0.32 - rnd(i * 3) * 7; k.line(x - 6, y + 2, x + 6, y - 3, "#FFFFFF", 3.4); k.line(x - 6, y + 2, x + 6, y - 3, "#9FB6C6", 1); } }); k.poly([[38, 160], [154, 160]], { s: P.ink, w: 2.6, close: false }); L.shape(k, c => { c.moveTo(38, 160); c.quadraticCurveTo(96, 214, 154, 160); }, { s: P.ink, w: 2.6 }); if (u > 0.12 && u < 0.86) L.puffs(k, 96, 154, 10, -70, 7, "#FFFFFF", { a: 0.8, r: 9, spread: 60 }); k.text("china dish", 96, 278, { size: 12, halo: false });
+    k.rect(188, 58, 160, 92, { f: P.white, s: f < 0.5 ? P.sky : P.line, w: 2, r: 10 }); k.text("ammonium cyanate", 268, 76, { size: 12.5 }); k.text("NH₄OCN", 268, 102, { size: 17, c: P.skyD }); k.text("a mineral salt", 268, 130, { size: 12, c: P.soft }); k.arrow(268, 156, 268, 176, P.coral, 4); k.rect(188, 182, 160, 74, { f: f > 0.5 ? P.mintL : P.white, s: f > 0.5 ? P.mint : P.line, w: 2, r: 10 }); k.text("urea", 268, 200, { size: 12.5 }); k.text("NH₂CONH₂", 268, 222, { size: 16, c: P.mintD }); k.text("found in living bodies", 268, 244, { size: 11.5, c: P.soft }); k.text(f < 0.5 ? "Wöhler heats a simple salt, 1828" : "The same atoms, now organic: urea", 180, 24, { size: 13, c: P.plum });
+  }
+
+  const STATE = n => (n <= 4 ? "gas" : "liquid");
+  function sample(k, x, y, n) { if (n <= 4) { L.jar(k, x, y, 54, 64, { lid: 1, gas: "rgba(222,234,242,0.5)", in: () => { for (let i = 0; i < 14; i++) k.circ(x - 20 + rnd(i) * 40 + Math.sin(k.s * 2 + i) * 4, y - 58 + rnd(i * 3) * 52 + Math.cos(k.s * 1.7 + i) * 4, 2.4, { f: "#6B6474" }); } }); } else { k.rect(x - 24, y - 50, 48, 50, { f: GLASS, s: "#6E93A6", w: 2.2, r: 7 }); k.rect(x - 22, y - 32, 44, 30, { f: "rgba(245,230,180,0.9)", r: 5 }); k.rect(x - 9, y - 66, 18, 16, { f: P.plum, s: P.ink, w: 1.5, r: 3 }); } }
+  const GLASS = "rgba(230,240,246,0.95)";
+  function alkane(k, u, v) {
+    const n = v.n, f = seg(u, 0.04, 0.82); k.bg("#EEF7FB", P.paper); k.rect(0, 256, W, 48, { f: "#E3C49A" }); k.rect(0, 256, W, 6, { f: "#C99F6B" }); const g = chain(k, 180, 110, n, 1, f); k.text(`carbons ${g.c}`, 20, 214, { size: 14.5, a: "left" }); k.text(`hydrogens ${g.h}`, 20, 238, { size: 14.5, a: "left" }); sample(k, 304, 256, n); k.text(`${STATE(n)} at room temperature`, 244, 274, { size: 11.5, halo: false }); k.text(u < 0.4 ? "Join the carbons with single bonds" : u < 0.84 ? "Fill every free arm with hydrogen" : `${ROOT[n]}ane, ${fm(n, H(n))}`, 180, 24, { size: 15, c: P.plum }); if (u > 0.84) k.text(`2 × ${n} + 2 = ${H(n)}`, 204, 238, { size: 14.5, c: P.coralD });
+  }
+  /* bromine water: the brown colour goes only when a double or triple bond is there */
+  function bromine(k, x, y, u, t) { const add = seg(u, 0.55, 0.62), c = t > 1 ? ease(seg(u, 0.64, 0.86)) : 0, m = (a, b) => Math.round(lerp(a, b, c)), sh = u > 0.62 && u < 0.9 ? Math.sin(k.s * 18) * 0.07 : 0; L.tube(k, x, y, 100, { w: 30, lv: 52, rot: sh, col: `rgba(${m(200, 222)},${m(112, 238)},${m(38, 244)},0.88)`, in: () => { if (add > 0 && u < 0.9) L.bubbles(k, 0, -6, -50, 9, 20); } }); k.line(x - 30, y + 2, x + 30, y + 2, P.wood, 5); return c; }
+  function family(k, u, v) {
+    const n = v.n, t = v.t, f = seg(u, 0.04, 0.5); k.bg("#EEF7FB", P.paper); k.rect(0, 256, W, 48, { f: "#E3C49A" }); k.rect(0, 256, W, 6, { f: "#C99F6B" }); chain(k, 180, 92, n, t, f); k.text(u < 0.5 ? `${["", "Single", "Double", "Triple"][t]} bond between the first two carbons` : `${ROOT[n]}${SUF[t]}, ${fm(n, H(n, t))}`, 180, 22, { size: u < 0.5 ? 13.5 : 16, c: P.plum }); const c = bromine(k, 292, 252, u, t); k.text("bromine water", 292, 272, { size: 12, halo: false }); [["ane", 1, 2 * n + 2], ["ene", 2, 2 * n], ["yne", 3, 2 * n - 2]].forEach(([s, q, h], i) => { const y = 176 + i * 25, on = q === t; k.rect(20, y - 11, 196, 22, { f: on && u > 0.5 ? P.goldL : "#F6F2EA", s: on && u > 0.5 ? P.goldD : P.line, w: 1.5, r: 6 }); k.text(`-${s}`, 32, y, { size: 13, a: "left" }); k.text(["CₙH₂ₙ₊₂", "CₙH₂ₙ", "CₙH₂ₙ₋₂"][i], 78, y, { size: 12.5, a: "left", c: P.soft }); k.text(`${h} H`, 206, y, { size: 13.5, a: "right" }); }); k.text(u < 0.55 ? "" : u < 0.64 ? "Now shake it with bromine water" : t === 1 ? "The brown stays: saturated" : c < 1 ? "The brown colour is going…" : "The brown is gone: unsaturated", 180, 290, { size: 12.5, halo: false, c: t === 1 ? P.coralD : P.mintD });
+  }
+  function ripen(k, u) {
+    const f = ease(seg(u, 0.15, 0.95)); L.room(k, 256); k.at(0, 0, 0, () => chain(k, 180, 78, 2, 2, seg(u, 0, 0.25), { s: 56 })); k.text("ethene, C₂H₄", 180, 20, { size: 14.5, c: P.plum }); [[96, 1, "with ethene"], [264, 0, "without"]].forEach(([x, on, n]) => { L.jar(k, x, 256, 128, 112, { lid: 1, gas: "rgba(224,238,240,0.4)", in: () => { if (on) for (let i = 0; i < 9; i++) { const px = x - 52 + rnd(i) * 104 + Math.sin(k.s + i) * 6, py = 154 + rnd(i * 3) * 90 + Math.cos(k.s * 0.8 + i) * 5; L.sticks(k, px - 5, py, px + 5, py, 2, 1.6); k.circ(px - 6, py, 3.4, { f: "#4A4453" }); k.circ(px + 6, py, 3.4, { f: "#4A4453" }); } } }); const c = on ? f : f * 0.22, col = `rgb(${Math.round(lerp(108, 255, c))},${Math.round(lerp(176, 212, c))},${Math.round(lerp(78, 60, c))})`; for (let i = 0; i < 3; i++) L.shape(k, q => { const bx = x - 34 + i * 6, by = 196 + i * 13; q.moveTo(bx, by); q.quadraticCurveTo(bx + 24, by + 32, bx + 66, by + 6); q.quadraticCurveTo(bx + 30, by + 14, bx + 6, by - 6); q.closePath(); }, { f: col, s: P.ink, w: 1.8 }); k.rect(x - 38, 184, 9, 14, { f: "#7A5A34", s: P.ink, w: 1.2 }); k.text(n, x, 272, { size: 12.5, halo: false }); }); k.text(`day ${Math.round(1 + 3 * f)}`, 180, 130, { size: 14 }); k.text("Ethene gas ripens the fruit", 180, 292, { size: 13, c: P.mintD, halo: false });
+  }
+
+  function ladderH(k, u, v) {
+    const K = v.k, f = seg(u, 0.04, 0.88) * K, now = Math.max(1, Math.min(K, Math.ceil(f + 1e-6))), g = ease(clamp(f - (now - 1))); L.room(k, 250); const n = now; k.text("Every step adds one CH₂", 180, 20, { size: 14, c: P.plum }); chain(k, 180, 78, n, 1, 1, { s: Math.min(46, 250 / Math.max(3, n)), gap: 9 }); if (n > 1 && g < 1) { const s = Math.min(46, 250 / Math.max(3, n)), x = 180 - ((n - 1) * s) / 2 + (n - 1) * s; k.alpha(1 - g, () => k.circ(x - s * 0.0, 78, 34, { s: P.coral, w: 3, dash: [5, 4] })); k.tag("+ CH₂", Math.min(310, x), 130, { c: P.coralD }); }
+    const m = q => 14 * q + 2; L.balance(k, 78, 250, `${Math.round(lerp(n > 1 ? m(n - 1) : 0, m(n), g))} u`, 122); k.rect(48, 196, 60, 30, { f: "#EDE7F6", s: P.ink, w: 1.8, r: 8 }); k.text(fm(n, H(n)), 78, 211, { size: 13, halo: false }); for (let q = 1; q <= 6; q++) { const h = m(q) * 0.92, on = q < now ? 1 : q === now ? g : 0; k.rect(158 + (q - 1) * 33, 236 - h, 26, h, { s: P.line, w: 1.2, r: 3 }); if (on > 0) { k.rect(158 + (q - 1) * 33, 236 - h * on, 26, h * on, { f: q === now ? P.gold : P.skyL, s: P.ink, w: 1.4, r: 3 }); if (on >= 1) k.text(String(m(q)), 171 + (q - 1) * 33, 228 - h, { size: 11.5 }); } k.text(fm(q, H(q)), 171 + (q - 1) * 33, 243, { size: 9.5, halo: false, keep: false }); } k.text("mass in u: +14 each time", 254, 268, { size: 12.5, halo: false }); k.text(`${ROOT[n]}ane`, 78, 180, { size: 14.5, c: P.coralD }); if (u > 0.9) k.text(`${ROOT[K]}ane: ${m(K)} u`, 180, 290, { size: 14, c: P.mintD, halo: false });
+  }
+  function benzene(k, u) { k.bg("#EEF7FB", P.paper); const g = ring(k, 180, 138, seg(u, 0.04, 0.8), 58); if (u > 0.82) k.alpha(seg(u, 0.82, 0.92), () => k.circ(180, 138, 33, { s: P.gold, w: 4, dash: [7, 4] })); k.text("Benzene: a flat ring", 180, 24, { size: 15, c: P.plum }); k.text(`${g.c} C and ${g.h} H`, 180, 250, { size: 15 }); k.text(u > 0.82 ? "C₆H₆: one hydrogen on each carbon" : "Six carbons close into a ring", 180, 278, { size: 13.5, c: P.mintD }); }
+
+  window.MS.registerScenes({
+    "8-1": {
+      h: 298, dur: v => (v.wohler ? 7 : 6),
+      cap: ["Carbon atoms join to each other first. Then hydrogen fills the free arms, so every carbon has four bonds.",
+        "ആദ്യം കാർബൺ ആറ്റങ്ങൾ പരസ്പരം ചേരുന്നു. പിന്നെ ഹൈഡ്രജൻ ബാക്കി കൈകൾ നിറയ്ക്കുന്നു. ഓരോ കാർബണിനും നാല് ബന്ധനം."],
+      ex: { why: 1 }, c: [{ long: 1 }, { wohler: 1 }],
+      clock: u => `${Math.round(u * 100)}%`,
+      read(u, v) { if (v.wohler) return [["Start", "NH₄OCN"], ["Heated", u > 0.55 ? "urea" : "…"], ["Year", "1828"]]; if (v.long) return [["Carbons", String(Math.min(26, Math.floor(seg(u, 0.04, 0.9) * 26 + 1e-6)))]]; if (v.why) return [["Arms", "4"], ["Shapes", "chain, branch, ring"]]; return [["Shape", ["straight chain", "branched chain", "closed ring"][v.i]], ["Formula", fm(SH[v.i][1], SH[v.i][2])]]; },
+      draw(k, u, v) { if (v.wohler) wohler(k, u); else if (v.long) long(k, u); else if (v.why) why(k, u); else shapes(k, u, v); },
+    },
+    "8-2": {
+      h: 296, dur: v => 3.2 + v.n * 0.7,
+      cap: ["Snap the carbons together with single bonds, fill the arms, and count the hydrogens.",
+        "കാർബണുകളെ ഏകബന്ധനം കൊണ്ട് ചേർക്കൂ, കൈകൾ നിറയ്ക്കൂ, ഹൈഡ്രജൻ എണ്ണൂ."],
+      ex: { n: 5 }, c: [{ n: 3 }, { n: 2 }],
+      clock: u => `${Math.round(u * 100)}%`,
+      read(u, v) { return [["Name", `${ROOT[v.n]}ane`], ["Formula", u > 0.84 ? fm(v.n, H(v.n)) : "?"], ["Bonds", "all single"]]; },
+      draw: alkane,
+    },
+    "8-3": {
+      h: 300, dur: v => (v.ripe ? 6.5 : 7),
+      cap: ["Build the molecule, then shake it with bromine water. The brown colour goes if there is a double or triple bond.",
+        "തന്മാത്ര നിർമ്മിക്കൂ, പിന്നെ ബ്രോമിൻ ജലത്തിൽ കുലുക്കൂ. ദ്വിബന്ധനമോ ത്രിബന്ധനമോ ഉണ്ടെങ്കിൽ തവിട്ടുനിറം പോകും."],
+      ex: { n: 4, t: 3 }, c: [{ n: 3, t: 3 }, { n: 2, t: 2, ripe: 1 }],
+      clock: u => `${Math.round(u * 100)}%`,
+      read(u, v) { return [["Name", `${ROOT[v.n]}${SUF[v.t]}`], ["Formula", fm(v.n, H(v.n, v.t))], v.ripe ? ["Used for", "ripening fruit"] : ["Bromine water", u < 0.64 ? "brown" : v.t > 1 ? (u > 0.86 ? "colourless" : "fading") : "stays brown"]]; },
+      draw(k, u, v) { if (v.ripe) ripen(k, u); else family(k, u, v); },
+    },
+    "8-4": {
+      h: 304, dur: v => (v.ring ? 5.5 : 2.6 + v.k * 0.9),
+      cap: ["Climb the family step by step. Each new member is one CH₂ longer and 14 u heavier.",
+        "കുടുംബത്തിൽ ഓരോ പടി കയറൂ. ഓരോ പുതിയ അംഗത്തിനും ഒരു CH₂ കൂടുതൽ, 14 u ഭാരം കൂടുതൽ."],
+      ex: { k: 4 }, c: [{ k: 3 }, { ring: 1 }],
+      clock: u => `${Math.round(u * 100)}%`,
+      read(u, v) { if (v.ring) return [["Benzene", "C₆H₆"], ["Shape", "ring"]]; const n = Math.max(1, Math.min(v.k, Math.ceil(seg(u, 0.04, 0.88) * v.k + 1e-6))); return [["Member", `${ROOT[n]}ane`], ["Formula", fm(n, H(n))], ["Mass", `${14 * n + 2} u`]]; },
+      draw(k, u, v) { if (v.ring) benzene(k, u); else ladderH(k, u, v); },
+    },
+  });
+
+  /* ---- Visual Lab ---- */
+  window.MS.registerLabs({
+    8: window.MS.sceneLab({
+      missions: window.MS.labs[8].missions,
+      tabs: [{ label: "Build a molecule", scene: "8-3", vals: { n: 2, t: 1 }, controls: [{ id: "n", label: "Carbon atoms", min: 2, max: 6, step: 1 }, { id: "t", label: "First bond (1 single, 2 double, 3 triple)", min: 1, max: 3, step: 1 }] }, { label: "Wöhler's urea", scene: "8-1", vals: { wohler: 1 } }, { label: "Ripen fruit", scene: "8-3", vals: { n: 2, t: 2, ripe: 1 } }, { label: "Benzene ring", scene: "8-4", vals: { ring: 1 } }],
+      check(v, tab, mark, u) { if (tab || u < 1) return; if (v.n === 3 && v.t === 1) mark(1); if (v.t === 2) mark(2); if (v.t === 3) mark(3); },
+    }),
+  });
+
+  /* ---- Six stages ---- */
+  const { pick } = window.MS, T = window.MS.sceneTask, nc = (min, max = 6) => [{ id: "n", label: "Carbon atoms", min, max, step: 1 }], RM = ["", "മീഥ്", "ഈഥ്", "പ്രൊപ്", "ബ്യൂട്ട്", "പെന്റ്", "ഹെക്സ്"];
+  window.MS.registerPlay(8, [
+    () => { const n = pick([2, 3, 4, 5, 6]); return T({ subtopic: "Root Words", scene: "8-2", start: { n: 1 }, sol: { n }, goal: v => v.n === n, controls: nc(1), prompt: `Build <strong>${ROOT[n]}ane</strong>. How many carbons does "${ROOT[n].toLowerCase()}" mean?`, ml: `${ROOT[n]}ane നിർമ്മിക്കൂ. "${RM[n]}" എന്നാൽ എത്ര കാർബൺ?`, hint: "Meth 1, eth 2, prop 3, but 4, pent 5, hex 6.", hintMl: "മീഥ് 1, ഈഥ് 2, പ്രൊപ് 3, ബ്യൂട്ട് 4, പെന്റ് 5, ഹെക്സ് 6.", why: `"${ROOT[n]}-" means <strong>${n} carbons</strong>.`, whyMl: `"${RM[n]}" എന്നാൽ ${n} കാർബൺ.`, ok: () => `${ROOT[n]}ane has ${n} carbons.`, bad: v => `That is ${ROOT[v.n].toLowerCase()}ane, with ${v.n} carbon${v.n > 1 ? "s" : ""}.` }); },
+    () => { const n = pick([2, 3, 4, 5, 6]), h = H(n); return T({ subtopic: "Alkanes CₙH₂ₙ₊₂", scene: "8-2", start: { n: 1 }, sol: { n }, goal: v => v.n === n, controls: nc(1), prompt: `An alkane has <strong>${h} hydrogens</strong>. How many carbons does it have?`, ml: `ഒരു ആൽക്കെയ്നിൽ ${h} ഹൈഡ്രജൻ ഉണ്ട്. എത്ര കാർബൺ?`, hint: `2n + 2 = ${h}.`, hintMl: `2n + 2 = ${h}.`, why: `(${h} − 2) ÷ 2 = <strong>${n}</strong>: ${ROOT[n].toLowerCase()}ane, ${fm(n, h)}.`, whyMl: `(${h} − 2) ÷ 2 = ${n}.`, ok: () => `${fm(n, h)}, ${ROOT[n].toLowerCase()}ane.`, bad: v => `${v.n} carbon${v.n > 1 ? "s hold" : " holds"} ${H(v.n)} hydrogens. You need ${h}.` }); },
+    () => { const n = pick([3, 4, 5, 6]); return T({ subtopic: "Alkenes CₙH₂ₙ", scene: "8-3", start: { n: 2, t: 2 }, sol: { n }, goal: v => v.n === n, controls: nc(2), prompt: `Build the alkene <strong>${fm(n, 2 * n)}</strong>.`, ml: `${fm(n, 2 * n)} എന്ന ആൽക്കീൻ നിർമ്മിക്കൂ.`, hint: "In an alkene, H = 2 × C.", hintMl: "ആൽക്കീനിൽ H = 2 × C.", why: `${n} carbons with one double bond hold 2 × ${n} = <strong>${2 * n} H</strong>: ${ROOT[n].toLowerCase()}ene.`, whyMl: `ഒരു ദ്വിബന്ധനമുള്ള ${n} കാർബണിൽ ${2 * n} H.`, ok: () => `${ROOT[n]}ene, ${fm(n, 2 * n)}.`, bad: v => `That is ${fm(v.n, 2 * v.n)}, ${ROOT[v.n].toLowerCase()}ene.` }); },
+    () => { const n = pick([3, 4, 5, 6]); return T({ subtopic: "Alkynes CₙH₂ₙ₋₂", scene: "8-3", start: { n: 2, t: 3 }, sol: { n }, goal: v => v.n === n, controls: nc(2), prompt: `Build the alkyne with <strong>${2 * n - 2} hydrogens</strong>.`, ml: `${2 * n - 2} ഹൈഡ്രജനുള്ള ആൽക്കൈൻ നിർമ്മിക്കൂ.`, hint: `2n − 2 = ${2 * n - 2}.`, hintMl: `2n − 2 = ${2 * n - 2}.`, why: `(${2 * n - 2} + 2) ÷ 2 = <strong>${n} carbons</strong>: ${ROOT[n].toLowerCase()}yne, ${fm(n, 2 * n - 2)}.`, whyMl: `(${2 * n - 2} + 2) ÷ 2 = ${n} കാർബൺ.`, ok: () => `${ROOT[n]}yne, ${fm(n, 2 * n - 2)}.`, bad: v => `${v.n} carbons with a triple bond hold ${2 * v.n - 2} H.` }); },
+    () => { const K = pick([2, 3, 4, 5, 6]), m = 14 * K + 2; return T({ subtopic: "Homologous Series", scene: "8-4", start: { k: 1 }, sol: { k: K }, goal: v => v.k === K, controls: [{ id: "k", label: "Member number", min: 1, max: 6, step: 1 }], prompt: `Methane is 16 u. Climb by CH₂ steps until the balance shows <strong>${m} u</strong>.`, ml: `മീഥെയ്ൻ 16 u. CH₂ പടികൾ കയറി ത്രാസ് ${m} u ആക്കൂ.`, hint: `Each step adds 14 u: ${m} − 16 = ${m - 16}.`, hintMl: `ഓരോ പടിയും 14 u: ${m} − 16 = ${m - 16}.`, why: `16 + ${K - 1} × 14 = <strong>${m} u</strong>: ${ROOT[K].toLowerCase()}ane.`, whyMl: `16 + ${K - 1} × 14 = ${m} u.`, ok: () => `${ROOT[K]}ane, ${m} u.`, bad: v => `${ROOT[v.k]}ane is ${14 * v.k + 2} u. You need ${m} u.` }); },
+    () => { const Q = [["straight chain", "നേർ ശൃംഖല", "Butane: every carbon in one line."], ["branched chain", "ശാഖയുള്ള ശൃംഖല", "Isobutane: one carbon hangs from the middle. Its formula is still C₄H₁₀."], ["closed ring", "അടഞ്ഞ വലയം", "Benzene: six carbons in a ring, C₆H₆."]], w = pick([0, 1, 2]); return T({ subtopic: "Chains, Branches & Rings", scene: "8-1", start: { i: (w + 1) % 3 }, choices: ["Butane", "Isobutane", "Benzene"].map((n, i) => ({ label: n, vals: { i }, ok: i === w, why: Q[i][2] })), prompt: `Which compound is a <strong>${Q[w][0]}</strong>? Build it.`, ml: `${Q[w][1]} ഉള്ള സംയുക്തം ഏത്? നിർമ്മിക്കൂ.`, hint: "Watch how the carbons join.", hintMl: "കാർബണുകൾ എങ്ങനെ ചേരുന്നു എന്ന് നോക്കൂ.", why: Q[w][2], whyMl: Q[w][1], ok: () => Q[w][2] }); },
   ]);
 })();
 
