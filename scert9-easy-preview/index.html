@@ -8762,7 +8762,7 @@ window.ML_FULL = {
       this.more = h("button", { type: "button", class: "e-more", hidden: true, "aria-label": t("more"), onclick: () => { this.scroll.scrollBy({ top: this.scroll.clientHeight * 0.7, behavior: calm() ? "auto" : "smooth" }); } }, icon("down"));
       this.tools = h("div", { class: "e-tools" }); this.acts = h("div", { class: "e-acts" });
       el.replaceChildren(h("section", { class: "e-board", "aria-label": "Picture" }, this.pic), h("section", { class: "e-note" }, this.scroll, h("div", { class: "e-morebox" }, this.more), h("div", { class: "e-foot" }, this.tools, this.acts)));
-      if (window.ResizeObserver) { this.ro = new ResizeObserver(() => { if (!document.body.contains(el)) { this.ro.disconnect(); return; } this.fit(); }); this.ro.observe(this.body); this.ro.observe(el); }
+      if (window.ResizeObserver) { this.ro = new ResizeObserver(() => { if (!document.body.contains(el)) { this.ro.disconnect(); return; } this.fit(); }); this.ro.observe(this.body); this.ro.observe(this.scroll); }
     }
     /* A lab or game draws itself into one box. Its picture goes on the board, its big buttons to the bottom, the rest into the notebook. */
     static around(box) {
@@ -8798,8 +8798,8 @@ window.ML_FULL = {
     fit() {
       const s = this.scroll, b = this.pic.querySelector(".mo-cv") || this.pic.firstElementChild; this.el.style.removeProperty("--bh");
       if (!b || wide() || !s.clientHeight) { this.peek(); return; }
-      /* the width is right at once, the height only after the picture has been drawn again */
-      const ar = parseFloat(getComputedStyle(this.pic).getPropertyValue("--ar")) || 1.13, over = s.scrollHeight - s.clientHeight, now = b.clientWidth / ar, low = Math.max(210 / ar, now * (this.el.dataset.mode === "do" ? 0.8 : 0.74));
+      /* the width is right at once; the height follows when the picture is drawn again, so it is worked out here */
+      const ar = parseFloat(getComputedStyle(this.pic).getPropertyValue("--ar")) || 1.13, now = b.clientWidth / ar, over = this.body.offsetTop + this.body.offsetHeight + 10 - (s.clientHeight - now + b.getBoundingClientRect().height), low = Math.max(210 / ar, now * (this.el.dataset.mode === "do" ? 0.8 : 0.74));
       if (over > 0 && now > low) this.el.style.setProperty("--bh", `${Math.round(Math.max(low, now - over))}px`);
       this.peek();
     }
