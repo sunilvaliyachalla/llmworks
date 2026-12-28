@@ -43,8 +43,18 @@ async function every() { /* all places of the game: lists, labs, games and the p
   for (const c of chs) { a.push(`ch${c.id}`, `ch${c.id}-lab`, `ch${c.id}-game`); for (let g = 1; g <= 6; g++) a.push(`ch${c.id}-game-${g}`); c.lessons.forEach((_, i) => ["watch", "watch-2", "watch-3", "try", "try-2", "example-2", "why", "why-2"].forEach(x => a.push(`ch${c.id}-study-${i + 1}-${x}`))); }
   f.remove(); return a;
 }
+async function taps() { /* on the pictures where points are set: a swipe sets none, a tap sets one */
+  const lines = []; for (const route of routes) {
+    const f = document.createElement("iframe"); f.width = 360; f.height = 700; f.src = `${game}?v=${Date.now()}#${route}`; document.body.append(f); await new Promise(r => { f.onload = r; }); await sleep(900);
+    const win = f.contentWindow, svg = f.contentDocument.querySelector(".e-pic svg"), b = svg.getBoundingClientRect(), n = () => svg.querySelectorAll("circle").length, x = b.left + b.width * .62, y = b.top + b.height * .4;
+    const ev = (type, dx = 0) => (svg.firstElementChild || svg).dispatchEvent(new win.PointerEvent(type, { bubbles: true, cancelable: true, clientX: x + dx, clientY: y, pointerType: "touch", pointerId: 7, isPrimary: true }));
+    const a = [n()]; ev("pointerdown"); a.push(n()); ev("pointercancel"); a.push(n()); ev("pointerdown"); ev("pointerup"); a.push(n()); ev("pointerdown"); ev("pointerup", 40); a.push(n());
+    lines.push(`${route}: before ${a[0]}, finger down ${a[1]}, swiped away ${a[2]}, tapped ${a[3]}, slid sideways ${a[4]}, picture lets the page move: ${win.getComputedStyle(svg).touchAction}${svg.classList.contains("e-drag") ? " (dragged)" : ""}`); f.remove();
+  }
+  out.textContent = `TAPS with a fault or not:\n${lines.join("\n")}`;
+}
 (async () => {
-  await sleep(2200); if (routes[0] === "all") routes = await every();
+  await sleep(2200); if (q.get("tap")) return taps(); if (routes[0] === "all") routes = await every();
   const jobs = sizes.flatMap(s => routes.map(r => [r, s])), done = []; let k = 0;
   await Promise.all(Array.from({ length: par }, async () => { while (k < jobs.length) { const j = k++; try { done[j] = await one(...jobs[j]); } catch (e) { done[j] = { route: jobs[j][0], size: jobs[j][1].join("x"), error: String(e).slice(0, 90) }; } out.textContent = `running ${done.filter(Boolean).length} of ${jobs.length}`; } }));
   const bad = r => r.error || (r.list !== undefined && r.page > 1 && r.list < 100) || (r.button !== undefined && (r.page > 1 || r.button < 0)) || (r.hidden > 13 && r.swipe + r.kept < 97) || r.trap || (r.endGap !== undefined && r.endGap < 0) || r.moreGone === false || r.boardStays;
