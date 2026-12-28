@@ -14696,7 +14696,7 @@ window.ML_FULL = {
     }
   }
 
-  function game(main, ch) {
+  function game(main, ch, no) {
     const stages = ch.stages || [], first = ch.lessons[0], key = String(ch.id);
 
     function menu() {
@@ -14722,7 +14722,7 @@ window.ML_FULL = {
         weak.length > 0 && h("div", { class: "e-levels" }, weak.map(name => h("button", { type: "button", class: "e-level", onclick: press(() => MS.navigate({ view: "chapter", chId: ch.id, tab: "study", lessonIdx: find(name), sec: "watch" })) }, h("b", null, "↺"), h("span", null, `${t("look")}: ${name}`)))));
       desk.buttons([{ kind: "help", text: t("games"), go: menu }, { text: t("again"), go: () => run(list, single) }]);
     }
-    menu();
+    if (no && no <= stages.length) run([no, no, no], no); else menu();
   }
 
   /* ---------- the arena: one game from many chapters. Points and grades as in the first version ---------- */
@@ -14848,11 +14848,13 @@ window.ML_FULL = {
   const open = id => MS.chapters.find(c => c.id === id && (!opt.only || opt.only.includes(id))), whole = !opt.only;
   const begin = () => { if (whole) return { view: "hub" }; const ch = open(opt.only ? opt.only[0] : MS.chapters[0].id), i = nextLesson(ch); return { view: "chapter", chId: ch.id, tab: "study", lessonIdx: i, sec: nextPart(ch.lessons[i]) }; };
   MS.frame = {
-    /* #hub all chapters, #boss the arena, #ch2 the lessons of chapter 2, #ch2-study-3-try a part of lesson 3, #ch2-lab, #ch2-game, #vault */
+    /* #hub all chapters, #boss the arena, #ch2 the lessons of chapter 2, #ch2-study-3-try a part of lesson 3, #ch2-study-3-try-2 its second step,
+       #ch2-lab, #ch2-game, #ch2-game-4 the fourth game, #vault */
     read(hash) {
-      const m = String(hash || "").match(/^#ch(\d+)(?:-(study|lab|game))?(?:-(\d+))?(?:-(watch|try|example|why))?$/), ch = m && open(Number(m[1]));
+      const m = String(hash || "").match(/^#ch(\d+)(?:-(study|lab|game))?(?:-(\d+))?(?:-(watch|try|example|why)(?:-(\d+))?)?$/), ch = m && open(Number(m[1]));
       if (hash === "#vault") return { view: "vault" }; if (hash === "#boss" && whole) return { view: "boss" }; if (!ch) return begin(); if (!m[2]) return { view: "list", chId: ch.id };
-      const i = Math.min(ch.lessons.length - 1, Math.max(0, Number(m[3] || 1) - 1)); return { view: "chapter", chId: ch.id, tab: m[2], lessonIdx: i, sec: m[4] || "watch" };
+      const i = Math.min(ch.lessons.length - 1, Math.max(0, Number(m[3] || 1) - 1)); if (m[5]) place = { id: `${ch.lessons[i].id}/${m[4]}`, step: Number(m[5]) - 1, keep: true };
+      return { view: "chapter", chId: ch.id, tab: m[2], lessonIdx: m[2] === "study" ? i : 0, sec: m[4] || "watch", open: m[2] === "game" ? Number(m[3] || 0) : 0 };
     },
     hash(r) { return ["vault", "hub", "boss"].includes(r.view) ? `#${r.view}` : r.view === "chapter" ? `#ch${r.chId}-${r.tab || "study"}${(r.tab || "study") === "study" ? `-${(r.lessonIdx || 0) + 1}-${r.sec || "watch"}` : ""}` : `#ch${r.chId}`; },
     show(r) {
@@ -14863,15 +14865,18 @@ window.ML_FULL = {
       if (r.view === "hub") { head(h("h1", null, opt.name), null); hub(main); } else if (r.view === "boss") { head(h("h1", null, t("arenaName")), up); arena(main); } else if (inside) {
         const i = Math.min(r.lessonIdx || 0, ch.lessons.length - 1), l = ch.lessons[i], tab = r.tab || "study", sec = r.sec || "watch";
         head(tab === "study" ? numbered("h1", i + 1, lessonName(l)) : named("h1", chapterName(ch)), back); tabs(ch, tab === "study" ? sec : tab);
-        if (tab === "lab" && MS.labs[ch.id]) lab(main, ch); else if (tab === "game" && window.INTERACTIVE_PLAY?.[ch.id]) game(main, ch); else lesson(main, ch, i, sec);
+        if (tab === "lab" && MS.labs[ch.id]) lab(main, ch); else if (tab === "game" && window.INTERACTIVE_PLAY?.[ch.id]) { const no = r.open; r.open = 0; game(main, ch, no); } else lesson(main, ch, i, sec);
       } else if (r.view === "vault") { head(h("h1", null, t("vault")), ch ? back : up); vault(main); } else { head(h("h1", null, opt.name), whole ? up : null); list(main, ch); }
       place.keep = false; document.title = ch && r.view !== "hub" && r.view !== "boss" ? `${nameNow(chapterName(ch))}: ${opt.name}` : `${opt.name}, SCERT Kerala`;
     },
   };
 
-  /* ?size=360x660 shows the page inside a frame of that size: a way to see it as a phone does on a large screen. */
-  const size = /[?&]size=(\d+)x(\d+)/.exec(location.search);
-  if (size && window.top === window) MS.init = () => {}, window.addEventListener("DOMContentLoaded", () => { document.body.replaceChildren(h("iframe", { src: location.pathname + location.hash, width: size[1], height: size[2], title: "Phone size", style: "border:2px solid #888;display:block;margin:8px auto" })); });
+  /* ?size=360x660 shows the page inside a frame of that size, as a phone does. ?size=360x660&show=ch1-lab,ch2-game-3 shows several places side by side. */
+  const size = /[?&]size=(\d+)x(\d+)/.exec(location.search), show = /[?&]show=([\w,-]+)/.exec(location.search);
+  if (size && window.top === window) {
+    MS.init = () => {};
+    window.addEventListener("DOMContentLoaded", () => { document.body.replaceChildren(h("div", { style: `display:flex;flex-wrap:wrap;gap:8px;padding:8px;justify-content:center${show ? ";zoom:.66" : ""}` }, (show ? show[1].split(",").map(x => `#${x}`) : [location.hash]).map(x => h("iframe", { src: location.pathname + x, width: size[1], height: size[2], title: x || "Phone size", style: "border:2px solid #888;flex:none" })))); });
+  }
 })();
 
 window.addEventListener("DOMContentLoaded", () => window.MS.init());
