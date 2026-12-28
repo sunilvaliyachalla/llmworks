@@ -6864,587 +6864,66 @@ window.ML_FULL = {
 
 
 /* ===== labs_p1.js ===== */
+/* Mission texts of the Visual Labs. The moving pictures are in scenes_ch<N>.js. */
 (() => {
-  const { fmt, signed } = window.MS;
-
-  function setupCanvas(el, w = 680, h = 300) {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    el.width = w * dpr; el.height = h * dpr;
-    el.style.width = "100%"; el.style.height = "auto";
-    const ctx = el.getContext("2d");
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    return { ctx, w, h };
-  }
-
-  const labs = {
+  window.MS.registerLabs({
     /* LAB 1: Refraction of Light — Snell's Law & TIR Ray Simulator */
-    1: {
-      missions: [
+    1: { missions: [
         { text: "Switch to 'Glass → Air' mode and drag incident angle past 42° to trigger Total Internal Reflection." },
         { text: "In 'Air → Glass' mode, verify refracted angle r is always smaller than incident angle i." },
         { text: "Switch to 'Air → Diamond' (n = 2.4) to see the strongest bending towards the normal." },
-      ],
-      mount(host, { markMission }) {
-        let pair = "g2a", ang = 35;
-        const pairs = {
-          a2g: { label: "Air → Glass", n1: 1.0, n2: 1.5, c1: "#FAF6EE", c2: "#C6E7F6" },
-          a2d: { label: "Air → Diamond", n1: 1.0, n2: 2.4, c1: "#FAF6EE", c2: "#DFD6F8" },
-          g2a: { label: "Glass → Air", n1: 1.5, n2: 1.0, c1: "#C6E7F6", c2: "#FAF6EE" },
-        };
-        host.innerHTML = `
-          <div class="lab-mode-row" style="margin-bottom:0.75rem;">
-            <button class="btn btn-sm btn-sky" data-lm="g2a">Glass → Air (θc = 42°)</button>
-            <button class="btn btn-sm" data-lm="a2g">Air → Glass (n = 1.5)</button>
-            <button class="btn btn-sm" data-lm="a2d">Air → Diamond (n = 2.4)</button>
-          </div>
-          <div class="lab-canvas-wrap"><canvas id="p1-cv"></canvas></div>
-          <div class="lab-bottom">
-            <div class="lab-controls">
-              <div class="ctrl-group"><label class="ctrl-label"><span>Incident Angle i</span><span class="val" id="p1-vi">${ang}°</span></label><input type="range" id="p1-i" min="5" max="75" step="1" value="${ang}"></div>
-            </div>
-            <div class="lab-controls"><div class="lab-readouts" id="p1-ro"></div></div>
-          </div>`;
-        const cv = host.querySelector("#p1-cv");
-        const { ctx, w, h } = setupCanvas(cv, 680, 300);
-
-        function draw() {
-          const { n1, n2, c1, c2, label } = pairs[pair];
-          const cx = w / 2, cy = h / 2, L = 135;
-          ctx.clearRect(0, 0, w, h);
-          ctx.fillStyle = c1; ctx.fillRect(0, 0, w, cy);
-          ctx.fillStyle = c2; ctx.fillRect(0, cy, w, cy);
-          // Interface & normal
-          ctx.strokeStyle = "#2F203D"; ctx.lineWidth = 2.2;
-          ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(w, cy); ctx.stroke();
-          ctx.setLineDash([6, 5]); ctx.strokeStyle = "#7C6E8A"; ctx.lineWidth = 1.8;
-          ctx.beginPath(); ctx.moveTo(cx, 12); ctx.lineTo(cx, h - 12); ctx.stroke(); ctx.setLineDash([]);
-          ctx.fillStyle = "#594B66"; ctx.font = "bold 11px sans-serif";
-          ctx.fillText(`Medium 1 (n₁ = ${n1})`, 16, 26); ctx.fillText(`Medium 2 (n₂ = ${n2})`, 16, cy + 26);
-          // Incident ray from top-left
-          const radI = (ang * Math.PI) / 180;
-          const ix = cx - L * Math.sin(radI), iy = cy - L * Math.cos(radI);
-          ctx.strokeStyle = "#D9534F"; ctx.lineWidth = 3.5;
-          ctx.beginPath(); ctx.moveTo(ix, iy); ctx.lineTo(cx, cy); ctx.stroke();
-          // Snell
-          const sinR = (n1 / n2) * Math.sin(radI);
-          const ro = host.querySelector("#p1-ro");
-          if (sinR > 1) {
-            // Total Internal Reflection!
-            const rx = cx + L * Math.sin(radI), ry = cy - L * Math.cos(radI);
-            ctx.strokeStyle = "#FFC93C"; ctx.lineWidth = 3.8;
-            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(rx, ry); ctx.stroke();
-            ctx.fillStyle = "#8C5900"; ctx.font = "bold 14px sans-serif";
-            ctx.fillText("⚡ TOTAL INTERNAL REFLECTION!", cx + 22, 42);
-            ro.innerHTML = `<div class="lab-readout"><span>Mode</span><strong>${label}</strong></div><div class="lab-readout"><span>Result</span><strong>TIR (r_refl = ${ang}°)</strong></div>`;
-            if (pair === "g2a") markMission(1);
-          } else {
-            const radR = Math.asin(sinR);
-            const rDeg = (radR * 180) / Math.PI;
-            const rx = cx + L * Math.sin(radR), ry = cy + L * Math.cos(radR);
-            ctx.strokeStyle = "#1E82B8"; ctx.lineWidth = 3.5;
-            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(rx, ry); ctx.stroke();
-            ctx.fillStyle = "#2F203D"; ctx.font = "bold 12px ui-monospace, monospace";
-            ctx.fillText(`i = ${ang}°`, cx - 64, cy - 16);
-            ctx.fillText(`r = ${fmt(rDeg, 1)}°`, cx + 16, cy + 38);
-            ro.innerHTML = `<div class="lab-readout"><span>Incident i</span><strong>${ang}°</strong></div><div class="lab-readout"><span>Refracted r</span><strong>${fmt(rDeg, 1)}°</strong></div><div class="lab-readout"><span>Bending</span><strong>${rDeg < ang ? "Towards normal" : "Away from normal"}</strong></div>`;
-            if (pair === "a2g" && rDeg < ang) markMission(2);
-            if (pair === "a2d") markMission(3);
-          }
-        }
-        host.querySelectorAll("[data-lm]").forEach(btn => {
-          btn.onclick = () => {
-            pair = btn.dataset.lm;
-            host.querySelectorAll("[data-lm]").forEach(b => b.classList.toggle("btn-sky", b === btn));
-            draw();
-          };
-        });
-        host.querySelector("#p1-i").addEventListener("input", e => {
-          ang = parseInt(e.target.value, 10); host.querySelector("#p1-vi").textContent = `${ang}°`; draw();
-        });
-        draw();
-      },
-    },
-
+      ] },
     /* LAB 2: Equations of Motion — Live v-t Graph & Shaded Displacement */
-    2: {
-      missions: [
+    2: { missions: [
         { text: "Set u = 0, a = 4, and t = 5 to verify v = 20 m/s and s = 50 m (shaded triangle!)." },
         { text: "Set acceleration a = 0 to see a flat horizontal uniform-velocity rectangle." },
         { text: "Set negative acceleration (retardation, a < 0) with u = 16 to watch braking." },
-      ],
-      mount(host, { markMission }) {
-        let u = 4, a = 2, t = 6;
-        host.innerHTML = `
-          <div class="lab-canvas-wrap"><canvas id="p2-cv"></canvas></div>
-          <div class="lab-bottom">
-            <div class="lab-controls">
-              <div class="ctrl-group"><label class="ctrl-label"><span>Initial velocity u (m/s)</span><span class="val" id="p2-vu">${u}</span></label><input type="range" id="p2-u" min="0" max="20" step="2" value="${u}"></div>
-              <div class="ctrl-group"><label class="ctrl-label"><span>Acceleration a (m/s²)</span><span class="val" id="p2-va">${signed(a)}</span></label><input type="range" id="p2-a" min="-4" max="6" step="1" value="${a}"></div>
-              <div class="ctrl-group"><label class="ctrl-label"><span>Time t (s)</span><span class="val" id="p2-vt">${t}</span></label><input type="range" id="p2-t" min="1" max="8" step="1" value="${t}"></div>
-            </div>
-            <div class="lab-controls"><div class="lab-readouts" id="p2-ro"></div></div>
-          </div>`;
-        const cv = host.querySelector("#p2-cv");
-        const { ctx, w, h } = setupCanvas(cv, 680, 290);
-        function draw() {
-          const v = Math.max(0, u + a * t);
-          const tEff = a < 0 && u + a * t < 0 ? -u / a : t;
-          const s = u * tEff + 0.5 * a * tEff * tEff;
-          const ox = 70, oy = 240, gw = 540, gh = 190;
-          const gx = x => ox + (x / 8) * gw, gy = y => oy - (Math.min(35, Math.max(0, y)) / 35) * gh;
-          ctx.clearRect(0, 0, w, h); ctx.fillStyle = "#FFFEFB"; ctx.fillRect(0, 0, w, h);
-          // shaded area
-          ctx.fillStyle = "#C6E7F6";
-          ctx.beginPath(); ctx.moveTo(gx(0), gy(0)); ctx.lineTo(gx(0), gy(u)); ctx.lineTo(gx(tEff), gy(v)); ctx.lineTo(gx(tEff), gy(0)); ctx.closePath(); ctx.fill();
-          // axes
-          ctx.strokeStyle = "#2F203D"; ctx.lineWidth = 2.4;
-          ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + gw + 15, oy); ctx.moveTo(ox, oy); ctx.lineTo(ox, oy - gh - 15); ctx.stroke();
-          // v-t line
-          ctx.strokeStyle = "#1E82B8"; ctx.lineWidth = 3.6;
-          ctx.beginPath(); ctx.moveTo(gx(0), gy(u)); ctx.lineTo(gx(tEff), gy(v)); ctx.stroke();
-          ctx.fillStyle = "#FFC93C"; ctx.strokeStyle = "#2F203D"; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(gx(0), gy(u), 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.beginPath(); ctx.arc(gx(tEff), gy(v), 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = "#2F203D"; ctx.font = "bold 13px ui-monospace, monospace";
-          ctx.fillText(`Shaded Area = s = ${fmt(s, 1)} m`, gx(tEff / 2) - 70, gy(Math.max(4, (u + v) / 4)));
-          ctx.fillText("Time t (s)", ox + gw / 2 - 20, oy + 28);
-          host.querySelector("#p2-ro").innerHTML = `
-            <div class="lab-readout"><span>v = u + at</span><strong>${fmt(v, 1)} m/s</strong></div>
-            <div class="lab-readout"><span>s = ut + ½at²</span><strong>${fmt(s, 1)} m</strong></div>
-            <div class="lab-readout"><span>Slope (a)</span><strong>${signed(a)} m/s²</strong></div>`;
-          if (u === 0 && a === 4 && t === 5) markMission(1);
-          if (a === 0) markMission(2);
-          if (a < 0 && u >= 12) markMission(3);
-        }
-        ["u", "a", "t"].forEach(k => {
-          host.querySelector(`#p2-${k}`).addEventListener("input", e => {
-            const val = parseInt(e.target.value, 10);
-            if (k === "u") u = val; else if (k === "a") a = val; else t = val;
-            host.querySelector(`#p2-v${k}`).textContent = k === "a" ? signed(val) : val;
-            draw();
-          });
-        });
-        draw();
-      },
-    },
-
+      ] },
     /* LAB 3: Laws of Motion — F = ma & Catching Impulse */
-    3: {
-      missions: [
+    3: { missions: [
         { text: "Make acceleration a = 5 m/s² by balancing Force F and Mass m (e.g. 50 N & 10 kg)." },
         { text: "Double the mass while keeping F fixed and observe acceleration halve." },
         { text: "Increase collision time t ≥ 0.8 s to cut peak impact force dramatically." },
-      ],
-      mount(host, { markMission }) {
-        let f = 40, m = 10, t = 0.4;
-        let seenF = null, seenM = null;
-        host.innerHTML = `
-          <div class="lab-canvas-wrap"><svg id="p3-svg" viewBox="0 0 640 240"></svg></div>
-          <div class="lab-bottom">
-            <div class="lab-controls">
-              <div class="ctrl-group"><label class="ctrl-label"><span>Applied Force F (N)</span><span class="val" id="p3-vf">${f} N</span></label><input type="range" id="p3-f" min="10" max="100" step="10" value="${f}"></div>
-              <div class="ctrl-group"><label class="ctrl-label"><span>Cart Mass m (kg)</span><span class="val" id="p3-vm">${m} kg</span></label><input type="range" id="p3-m" min="5" max="40" step="5" value="${m}"></div>
-              <div class="ctrl-group"><label class="ctrl-label"><span>Stopping Time t (s)</span><span class="val" id="p3-vt">${fmt(t, 1)} s</span></label><input type="range" id="p3-t" min="0.1" max="1.0" step="0.1" value="${t}"></div>
-            </div>
-            <div class="lab-controls"><div class="lab-readouts" id="p3-ro"></div></div>
-          </div>`;
-        const svg = host.querySelector("#p3-svg");
-        function draw() {
-          const a = f / m, imp = f * t, size = 48 + m * 1.4;
-          const arrow = 40 + f * 1.4;
-          const catchForce = 20 / t; // 20 kg·m/s ball stopped in t sec
-          svg.innerHTML = `
-            <line x1="30" y1="180" x2="610" y2="180" stroke="#7C6E8A" stroke-width="3"/>
-            <rect x="200" y="${162 - size}" width="${size * 1.4}" height="${size}" rx="10" fill="#FFD9BF" stroke="#2F203D" stroke-width="2.5"/>
-            <circle cx="${225}" cy="170" r="10" fill="#2F203D"/><circle cx="${200 + size * 1.4 - 24}" cy="170" r="10" fill="#2F203D"/>
-            <text x="${200 + size * 0.7}" y="${162 - size / 2 + 5}" text-anchor="middle" font-size="14" font-weight="900" fill="#2F203D">${m} kg</text>
-            <line x1="${200 - arrow}" y1="${162 - size / 2}" x2="195" y2="${162 - size / 2}" stroke="#D9534F" stroke-width="5"/>
-            <polygon points="198,${162 - size / 2} 184,${152 - size / 2} 184,${172 - size / 2}" fill="#D9534F"/>
-            <text x="${195 - arrow / 2}" y="${142 - size / 2}" text-anchor="middle" font-size="12" font-weight="800" fill="#D9534F">F = ${f} N</text>
-            <text x="320" y="216" text-anchor="middle" font-size="13" font-weight="800" fill="#1E82B8">Acceleration a = F / m = ${fmt(a, 2)} m/s²  |  Catching Δp=20 in ${fmt(t,1)}s ⇒ Force = ${fmt(catchForce, 1)} N</text>`;
-          host.querySelector("#p3-ro").innerHTML = `
-            <div class="lab-readout"><span>a = F / m</span><strong>${fmt(a, 2)} m/s²</strong></div>
-            <div class="lab-readout"><span>Impulse F·t</span><strong>${fmt(imp, 1)} N·s</strong></div>
-            <div class="lab-readout"><span>Catch Impact</span><strong>${fmt(catchForce, 1)} N</strong></div>`;
-          if (Math.abs(a - 5) < 0.01) markMission(1);
-          if (seenF === f && seenM !== null && (m === seenM * 2 || seenM === m * 2)) markMission(2);
-          if (t >= 0.8) markMission(3);
-        }
-        host.querySelector("#p3-f").addEventListener("input", e => { f = parseInt(e.target.value, 10); seenF = f; seenM = m; host.querySelector("#p3-vf").textContent = `${f} N`; draw(); });
-        host.querySelector("#p3-m").addEventListener("input", e => { m = parseInt(e.target.value, 10); host.querySelector("#p3-vm").textContent = `${m} kg`; draw(); });
-        host.querySelector("#p3-t").addEventListener("input", e => { t = parseFloat(e.target.value); host.querySelector("#p3-vt").textContent = `${fmt(t, 1)} s`; draw(); });
-        draw();
-      },
-    },
-
+      ] },
     /* LAB 4: Gravitation — Inverse-Square & Planet Weight Explorer */
-    4: {
-      missions: [
+    4: { missions: [
         { text: "Set distance r = 2× to watch gravitational attraction drop to ¼ (25%)." },
         { text: "Set distance r = 3× to watch force drop to 1/9 (~11%)." },
         { text: "Compare your weight on the Moon (≈ ⅙ of Earth weight) and Jupiter." },
-      ],
-      mount(host, { markMission }) {
-        let r = 1, m = 60, world = "earth";
-        const worlds = { earth: ["Earth", 9.8, "#1E82B8"], moon: ["Moon", 1.62, "#7C6E8A"], mars: ["Mars", 3.7, "#D9534F"], jup: ["Jupiter", 24.8, "#E07A38"] };
-        const visitedW = new Set(["earth"]);
-        host.innerHTML = `
-          <div class="lab-mode-row" style="margin-bottom:0.75rem;">
-            ${Object.entries(worlds).map(([k, w]) => `<button class="btn btn-sm ${k === world ? "btn-sky" : ""}" data-w="${k}">${w[0]} (${w[1]})</button>`).join("")}
-          </div>
-          <div class="lab-canvas-wrap"><svg id="p4-svg" viewBox="0 0 640 240"></svg></div>
-          <div class="lab-bottom">
-            <div class="lab-controls">
-              <div class="ctrl-group"><label class="ctrl-label"><span>Distance Multiplier (r)</span><span class="val" id="p4-vr">${r}×</span></label><input type="range" id="p4-r" min="1" max="4" step="1" value="${r}"></div>
-              <div class="ctrl-group"><label class="ctrl-label"><span>Object Mass (kg)</span><span class="val" id="p4-vm">${m} kg</span></label><input type="range" id="p4-m" min="10" max="100" step="10" value="${m}"></div>
-            </div>
-            <div class="lab-controls"><div class="lab-readouts" id="p4-ro"></div></div>
-          </div>`;
-        const svg = host.querySelector("#p4-svg");
-        function draw() {
-          const [wName, g, col] = worlds[world];
-          const forcePct = 100 / (r * r);
-          const x1 = 150, x2 = 150 + r * 95;
-          const wt = m * g;
-          svg.innerHTML = `
-            <circle cx="${x1}" cy="115" r="46" fill="${col}" stroke="#2F203D" stroke-width="2.5"/>
-            <text x="${x1}" y="119" text-anchor="middle" font-size="13" font-weight="900" fill="#FFF">${wName}</text>
-            <circle cx="${x2}" cy="115" r="22" fill="#FFC93C" stroke="#2F203D" stroke-width="2.4"/>
-            <text x="${x2}" y="119" text-anchor="middle" font-size="10" font-weight="900" fill="#2F203D">${m} kg</text>
-            <line x1="${x1 + 48}" y1="115" x2="${x2 - 24}" y2="115" stroke="#2D9E6E" stroke-width="${Math.max(2, 10 / r)}" stroke-dasharray="6 4"/>
-            <text x="${(x1 + x2) / 2}" y="96" text-anchor="middle" font-size="12" font-weight="800" fill="#1E7550">r = ${r}×  ⇒  F = ${fmt(forcePct, 1)}% of base</text>
-            <text x="320" y="210" text-anchor="middle" font-size="13" font-weight="800" fill="#2F203D">Surface Weight W = ${m} × ${g} = ${fmt(wt, 1)} N (Mass stays ${m} kg!)</text>`;
-          host.querySelector("#p4-ro").innerHTML = `
-            <div class="lab-readout"><span>Force (1/r²)</span><strong>${fmt(forcePct, 1)}%</strong></div>
-            <div class="lab-readout"><span>Weight on ${wName}</span><strong>${fmt(wt, 1)} N</strong></div>`;
-          if (r === 2) markMission(1);
-          if (r === 3) markMission(2);
-          if (visitedW.has("moon") && visitedW.has("jup")) markMission(3);
-        }
-        host.querySelectorAll("[data-w]").forEach(btn => {
-          btn.onclick = () => {
-            world = btn.dataset.w; visitedW.add(world);
-            host.querySelectorAll("[data-w]").forEach(b => b.classList.toggle("btn-sky", b === btn));
-            draw();
-          };
-        });
-        host.querySelector("#p4-r").addEventListener("input", e => { r = parseInt(e.target.value, 10); host.querySelector("#p4-vr").textContent = `${r}×`; draw(); });
-        host.querySelector("#p4-m").addEventListener("input", e => { m = parseInt(e.target.value, 10); host.querySelector("#p4-vm").textContent = `${m} kg`; draw(); });
-        draw();
-      },
-    },
-  };
-
-  window.MS.registerLabs(labs);
+      ] },
+  });
 })();
 
 
 /* ===== labs_p2.js ===== */
+/* Mission texts of the Visual Labs. The moving pictures are in scenes_ch<N>.js. */
 (() => {
-  const { fmt, Sfx } = window.MS;
-
-  function setupCanvas(el, w = 680, h = 290) {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    el.width = w * dpr; el.height = h * dpr;
-    el.style.width = "100%"; el.style.height = "auto";
-    const ctx = el.getContext("2d");
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    return { ctx, w, h };
-  }
-
-  const labs = {
+  window.MS.registerLabs({
     /* LAB 5: Buoyant Force — Archimedes Tank & Float/Sink */
-    5: {
-      missions: [
+    5: { missions: [
         { text: "Make an object float partially by setting object density < fluid density." },
         { text: "Match object density = fluid density for neutral buoyancy (hovers mid-tank)." },
         { text: "Switch fluid to Salt Water (1030 kg/m³) or Glycerine (1260 kg/m³) to raise buoyancy." },
-      ],
-      mount(host, { markMission }) {
-        let rhoO = 700, rhoF = 1000;
-        const fluids = { water: ["Water", 1000, "#9FD8F4"], kero: ["Kerosene", 800, "#FFE9A6"], salt: ["Salt Water", 1030, "#75C6EB"], glyc: ["Glycerine", 1260, "#D3EEDB"] };
-        let fKey = "water";
-        host.innerHTML = `
-          <div class="lab-mode-row" style="margin-bottom:0.75rem;">
-            ${Object.entries(fluids).map(([k, f]) => `<button class="btn btn-sm ${k === fKey ? "btn-sky" : ""}" data-f="${k}">${f[0]} (${f[1]})</button>`).join("")}
-          </div>
-          <div class="lab-canvas-wrap"><svg id="p5-svg" viewBox="0 0 640 260"></svg></div>
-          <div class="lab-bottom">
-            <div class="lab-controls">
-              <div class="ctrl-group"><label class="ctrl-label"><span>Object Density (kg/m³)</span><span class="val" id="p5-vo">${rhoO}</span></label><input type="range" id="p5-o" min="300" max="1800" step="50" value="${rhoO}"></div>
-            </div>
-            <div class="lab-controls"><div class="lab-readouts" id="p5-ro"></div></div>
-          </div>`;
-        const svg = host.querySelector("#p5-svg");
-        function draw() {
-          const [fName, rf, fCol] = fluids[fKey];
-          rhoF = rf;
-          const vol = 0.002; // 2 L
-          const W = rhoO * vol * 9.8;
-          const subFrac = Math.min(1, rhoO / rhoF);
-          const FbMax = rhoF * vol * 9.8;
-          const state = rhoO < rhoF ? "FLOATS" : rhoO === rhoF ? "NEUTRAL" : "SINKS";
-          // Vertical block position
-          const surfY = 82, botY = 232, bh = 70;
-          let by;
-          if (state === "FLOATS") by = surfY - bh * (1 - subFrac);
-          else if (state === "NEUTRAL") by = 128;
-          else by = botY - bh;
-          svg.innerHTML = `
-            <rect x="200" y="${surfY}" width="240" height="${botY - surfY}" fill="${fCol}" opacity="0.72"/>
-            <line x1="200" y1="55" x2="200" y2="${botY}" stroke="#2F203D" stroke-width="4"/>
-            <line x1="440" y1="55" x2="440" y2="${botY}" stroke="#2F203D" stroke-width="4"/>
-            <line x1="200" y1="${botY}" x2="440" y2="${botY}" stroke="#2F203D" stroke-width="4"/>
-            <rect x="280" y="${by}" width="80" height="${bh}" rx="8" fill="#FFC93C" stroke="#2F203D" stroke-width="2.6"/>
-            <text x="320" y="${by + bh / 2 + 5}" text-anchor="middle" font-size="13" font-weight="900" fill="#2F203D">${state}</text>
-            <text x="120" y="135" text-anchor="middle" font-size="12" font-weight="800" fill="#D9534F">Weight W ↓</text>
-            <text x="120" y="154" text-anchor="middle" font-size="13" font-weight="900" fill="#D9534F">${fmt(W, 1)} N</text>
-            <text x="520" y="135" text-anchor="middle" font-size="12" font-weight="800" fill="#1E7550">Max F_b ↑</text>
-            <text x="520" y="154" text-anchor="middle" font-size="13" font-weight="900" fill="#1E7550">${fmt(FbMax, 1)} N</text>`;
-          host.querySelector("#p5-ro").innerHTML = `
-            <div class="lab-readout"><span>State in ${fName}</span><strong>${state}</strong></div>
-            <div class="lab-readout"><span>Submerged</span><strong>${Math.round(subFrac * 100)}%</strong></div>
-            <div class="lab-readout"><span>RD (vs water)</span><strong>${fmt(rhoO / 1000, 2)}</strong></div>`;
-          if (state === "FLOATS") markMission(1);
-          if (state === "NEUTRAL") markMission(2);
-          if (fKey === "salt" || fKey === "glyc") markMission(3);
-        }
-        host.querySelectorAll("[data-f]").forEach(btn => {
-          btn.onclick = () => {
-            fKey = btn.dataset.f;
-            host.querySelectorAll("[data-f]").forEach(b => b.classList.toggle("btn-sky", b === btn));
-            draw();
-          };
-        });
-        host.querySelector("#p5-o").addEventListener("input", e => {
-          rhoO = parseInt(e.target.value, 10); host.querySelector("#p5-vo").textContent = rhoO; draw();
-        });
-        draw();
-      },
-    },
-
+      ] },
     /* LAB 6: Work & Energy — PE ↔ KE Conservation Bar Simulator */
-    6: {
-      missions: [
+    6: { missions: [
         { text: "Drop the hammer to h = 5 m (halfway) and verify PE = KE." },
         { text: "Drop to h = 0 m to see 100% of energy transformed into KE." },
         { text: "Increase mass m to 5 kg and confirm total energy stays conserved at every height." },
-      ],
-      mount(host, { markMission }) {
-        let m = 2, h = 10;
-        const maxH = 10;
-        host.innerHTML = `
-          <div class="lab-canvas-wrap"><svg id="p6-svg" viewBox="0 0 640 265"></svg></div>
-          <div class="lab-bottom">
-            <div class="lab-controls">
-              <div class="ctrl-group"><label class="ctrl-label"><span>Height h (m)</span><span class="val" id="p6-vh">${h} m</span></label><input type="range" id="p6-h" min="0" max="10" step="1" value="${h}"></div>
-              <div class="ctrl-group"><label class="ctrl-label"><span>Mass m (kg)</span><span class="val" id="p6-vm">${m} kg</span></label><input type="range" id="p6-m" min="1" max="5" step="1" value="${m}"></div>
-            </div>
-            <div class="lab-controls"><div class="lab-readouts" id="p6-ro"></div></div>
-          </div>`;
-        const svg = host.querySelector("#p6-svg");
-        function draw() {
-          const tot = m * 9.8 * maxH, pe = m * 9.8 * h, ke = tot - pe;
-          const v = Math.sqrt(Math.max(0, (2 * ke) / m));
-          const maxBar = 165;
-          const peH = (pe / tot) * maxBar, keH = (ke / tot) * maxBar;
-          const yBall = 215 - (h / maxH) * 165;
-          svg.innerHTML = `
-            <line x1="70" y1="225" x2="220" y2="225" stroke="#2F203D" stroke-width="4"/>
-            <line x1="145" y1="50" x2="145" y2="225" stroke="#D1C5B4" stroke-width="2" stroke-dasharray="4 4"/>
-            <circle cx="145" cy="${yBall}" r="18" fill="#FFC93C" stroke="#2F203D" stroke-width="2.5"/>
-            <text x="145" y="${yBall + 4}" text-anchor="middle" font-size="10" font-weight="900">${m} kg</text>
-            <text x="145" y="248" text-anchor="middle" font-size="11" font-weight="800">h = ${h} m | v = ${fmt(v, 1)} m/s</text>
-            <rect x="310" y="${220 - peH}" width="68" height="${peH}" rx="8" fill="#1E82B8" stroke="#2F203D" stroke-width="2"/>
-            <text x="344" y="242" text-anchor="middle" font-size="12" font-weight="800">PE</text>
-            <rect x="405" y="${220 - keH}" width="68" height="${keH}" rx="8" fill="#D9534F" stroke="#2F203D" stroke-width="2"/>
-            <text x="439" y="242" text-anchor="middle" font-size="12" font-weight="800">KE</text>
-            <rect x="500" y="${220 - maxBar}" width="68" height="${maxBar}" rx="8" fill="#2D9E6E" stroke="#2F203D" stroke-width="2"/>
-            <text x="534" y="242" text-anchor="middle" font-size="12" font-weight="800">Total</text>`;
-          host.querySelector("#p6-ro").innerHTML = `
-            <div class="lab-readout"><span>PE = mgh</span><strong>${fmt(pe, 1)} J</strong></div>
-            <div class="lab-readout"><span>KE = ½mv²</span><strong>${fmt(ke, 1)} J</strong></div>
-            <div class="lab-readout"><span>PE + KE</span><strong>${fmt(tot, 1)} J</strong></div>`;
-          if (h === 5) markMission(1);
-          if (h === 0) markMission(2);
-          if (m === 5) markMission(3);
-        }
-        host.querySelector("#p6-h").addEventListener("input", e => { h = parseInt(e.target.value, 10); host.querySelector("#p6-vh").textContent = `${h} m`; draw(); });
-        host.querySelector("#p6-m").addEventListener("input", e => { m = parseInt(e.target.value, 10); host.querySelector("#p6-vm").textContent = `${m} kg`; draw(); });
-        draw();
-      },
-    },
-
+      ] },
     /* LAB 7: Electric Current — Ohm's Law & Series/Parallel Circuit */
-    7: {
-      missions: [
+    7: { missions: [
         { text: "Switch between Series and Parallel modes to compare effective resistance R_eq." },
         { text: "Set R₁ = R₂ = 6 Ω in Parallel mode and verify R_eq = 3 Ω (half!)." },
         { text: "Drive total circuit current I above 4 A by raising V or lowering R." },
-      ],
-      mount(host, { markMission }) {
-        let mode = "series", V = 12, R1 = 6, R2 = 6;
-        const modes = new Set(["series"]);
-        host.innerHTML = `
-          <div class="lab-mode-row" style="margin-bottom:0.75rem;">
-            <button class="btn btn-sm btn-sky" data-lm="series">Series (R₁ + R₂)</button>
-            <button class="btn btn-sm" data-lm="parallel">Parallel (1/R₁ + 1/R₂)</button>
-          </div>
-          <div class="lab-canvas-wrap"><svg id="p7-svg" viewBox="0 0 640 245"></svg></div>
-          <div class="lab-bottom">
-            <div class="lab-controls">
-              <div class="ctrl-group"><label class="ctrl-label"><span>Battery Voltage V</span><span class="val" id="p7-vV">${V} V</span></label><input type="range" id="p7-V" min="3" max="24" step="3" value="${V}"></div>
-              <div class="ctrl-group"><label class="ctrl-label"><span>Resistor R₁</span><span class="val" id="p7-vR1">${R1} Ω</span></label><input type="range" id="p7-R1" min="2" max="12" step="2" value="${R1}"></div>
-              <div class="ctrl-group"><label class="ctrl-label"><span>Resistor R₂</span><span class="val" id="p7-vR2">${R2} Ω</span></label><input type="range" id="p7-R2" min="2" max="12" step="2" value="${R2}"></div>
-            </div>
-            <div class="lab-controls"><div class="lab-readouts" id="p7-ro"></div></div>
-          </div>`;
-        const svg = host.querySelector("#p7-svg");
-        function draw() {
-          const req = mode === "series" ? R1 + R2 : (R1 * R2) / (R1 + R2);
-          const I = V / req;
-          const glow = Math.min(1, I / 5);
-          const bulb = `<circle cx="520" cy="120" r="24" fill="rgba(255,201,60,${0.18 + glow * 0.82})" stroke="#2F203D" stroke-width="2.4"/><text x="520" y="125" text-anchor="middle" font-size="11" font-weight="900">${fmt(I, 2)}A</text>`;
-          const resBlock = mode === "series"
-            ? `<rect x="200" y="48" width="90" height="32" rx="6" fill="#FFD9BF" stroke="#2F203D" stroke-width="2"/><text x="245" y="69" text-anchor="middle" font-size="12" font-weight="900">R₁=${R1}Ω</text>
-               <rect x="330" y="48" width="90" height="32" rx="6" fill="#CDEBD3" stroke="#2F203D" stroke-width="2"/><text x="375" y="69" text-anchor="middle" font-size="12" font-weight="900">R₂=${R2}Ω</text>`
-            : `<line x1="200" y1="64" x2="200" y2="112" stroke="#2F203D" stroke-width="2.6"/><line x1="420" y1="64" x2="420" y2="112" stroke="#2F203D" stroke-width="2.6"/>
-               <line x1="200" y1="112" x2="420" y2="112" stroke="#2F203D" stroke-width="2.6"/>
-               <rect x="260" y="48" width="100" height="32" rx="6" fill="#FFD9BF" stroke="#2F203D" stroke-width="2"/><text x="310" y="69" text-anchor="middle" font-size="12" font-weight="900">R₁=${R1}Ω</text>
-               <rect x="260" y="96" width="100" height="32" rx="6" fill="#CDEBD3" stroke="#2F203D" stroke-width="2"/><text x="310" y="117" text-anchor="middle" font-size="12" font-weight="900">R₂=${R2}Ω</text>`;
-          svg.innerHTML = `
-            <rect x="120" y="64" width="400" height="128" rx="14" fill="none" stroke="#2F203D" stroke-width="3"/>
-            <rect x="86" y="102" width="68" height="40" rx="8" fill="#DFF1FA" stroke="#1E82B8" stroke-width="2.4"/>
-            <text x="120" y="127" text-anchor="middle" font-size="13" font-weight="900" fill="#145D85">${V} V</text>
-            ${resBlock} ${bulb}
-            <text x="320" y="218" text-anchor="middle" font-size="12" font-weight="800" fill="#2F203D">${mode.toUpperCase()} — R_eq = ${fmt(req, 2)} Ω  |  Total Current I = V / R_eq = ${fmt(I, 2)} A</text>`;
-          host.querySelector("#p7-ro").innerHTML = `
-            <div class="lab-readout"><span>R_eq</span><strong>${fmt(req, 2)} Ω</strong></div>
-            <div class="lab-readout"><span>Current I</span><strong>${fmt(I, 2)} A</strong></div>
-            <div class="lab-readout"><span>Power V·I</span><strong>${fmt(V * I, 1)} W</strong></div>`;
-          if (modes.size === 2) markMission(1);
-          if (mode === "parallel" && R1 === 6 && R2 === 6) markMission(2);
-          if (I > 4) markMission(3);
-        }
-        host.querySelectorAll("[data-lm]").forEach(btn => {
-          btn.onclick = () => {
-            mode = btn.dataset.lm; modes.add(mode);
-            host.querySelectorAll("[data-lm]").forEach(b => b.classList.toggle("btn-sky", b === btn));
-            draw();
-          };
-        });
-        ["V", "R1", "R2"].forEach(k => {
-          host.querySelector(`#p7-${k}`).addEventListener("input", e => {
-            const v = parseInt(e.target.value, 10);
-            if (k === "V") V = v; else if (k === "R1") R1 = v; else R2 = v;
-            host.querySelector(`#p7-v${k}`).textContent = `${v} ${k === "V" ? "V" : "Ω"}`;
-            draw();
-          });
-        });
-        draw();
-      },
-    },
-
+      ] },
     /* LAB 8: Sound — Wave Visualizer, Playable Tone & Speed Race */
-    8: {
-      missions: [
+    8: { missions: [
         { text: "Raise Frequency past 600 Hz and hear the higher pitch via 'Play Tone'." },
         { text: "Adjust Amplitude to see louder waves grow taller and compressions tighten." },
         { text: "Switch to 'Speed Race' mode to compare Aluminium (6423) vs Water vs Air." },
-      ],
-      mount(host, { markMission }) {
-        let mode = "wave", freq = 440, amp = 50;
-        host.innerHTML = `
-          <div class="lab-mode-row" style="margin-bottom:0.75rem;">
-            <button class="btn btn-sm btn-sky" data-lm="wave">Sound Wave &amp; Tone</button>
-            <button class="btn btn-sm" data-lm="race">Medium Speed Race</button>
-            <button class="btn btn-sm btn-gold" id="p8-play">♪ Play Tone</button>
-          </div>
-          <div class="lab-canvas-wrap"><canvas id="p8-cv"></canvas></div>
-          <div class="lab-bottom">
-            <div class="lab-controls">
-              <div class="ctrl-group"><label class="ctrl-label"><span>Frequency (Pitch)</span><span class="val" id="p8-vf">${freq} Hz</span></label><input type="range" id="p8-f" min="220" max="880" step="20" value="${freq}"></div>
-              <div class="ctrl-group"><label class="ctrl-label"><span>Amplitude (Loudness)</span><span class="val" id="p8-va">${amp}%</span></label><input type="range" id="p8-a" min="15" max="100" step="5" value="${amp}"></div>
-            </div>
-            <div class="lab-controls"><div class="lab-readouts" id="p8-ro"></div></div>
-          </div>`;
-        const cv = host.querySelector("#p8-cv");
-        const { ctx, w, h } = setupCanvas(cv, 680, 265);
-        function draw() {
-          ctx.clearRect(0, 0, w, h); ctx.fillStyle = "#FFFEFB"; ctx.fillRect(0, 0, w, h);
-          const ro = host.querySelector("#p8-ro");
-          if (mode === "wave") {
-            const cy = 100, aPx = (amp / 100) * 62, cycles = freq / 110;
-            ctx.strokeStyle = "#EFE8DC"; ctx.lineWidth = 1.5;
-            ctx.beginPath(); ctx.moveTo(20, cy); ctx.lineTo(w - 20, cy); ctx.stroke();
-            ctx.strokeStyle = "#6C4BA0"; ctx.lineWidth = 3.2;
-            ctx.beginPath();
-            for (let x = 20; x <= w - 20; x += 2) {
-              const t = (x - 20) / (w - 40);
-              const y = cy - Math.sin(t * cycles * 2 * Math.PI) * aPx;
-              if (x === 20) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-            }
-            ctx.stroke();
-            // Compression/Rarefaction dots below
-            ctx.fillStyle = "#1E82B8";
-            for (let i = 0; i < 62; i++) {
-              const t = i / 62;
-              const shift = Math.sin(t * cycles * 2 * Math.PI) * (amp / 100) * 8;
-              ctx.beginPath(); ctx.arc(28 + t * (w - 56) + shift, 212, 3.2, 0, Math.PI * 2); ctx.fill();
-            }
-            ctx.fillStyle = "#594B66"; ctx.font = "bold 11px sans-serif";
-            ctx.fillText("Compressions (C: tightly packed)  ↔  Rarefactions (R: spread out)", 26, 245);
-            ro.innerHTML = `<div class="lab-readout"><span>Pitch (Freq)</span><strong>${freq} Hz</strong></div><div class="lab-readout"><span>Wavelength (air)</span><strong>${fmt(343 / freq, 2)} m</strong></div>`;
-          } else {
-            const meds = [["Aluminium (Solid)", 6423, "#2D9E6E"], ["Steel (Solid)", 5944, "#1E82B8"], ["Sea Water (Liquid)", 1525, "#FFC93C"], ["Pure Water (Liquid)", 1485, "#E07A38"], ["Helium (Gas)", 968, "#6C4BA0"], ["Air (Gas)", 343, "#D9534F"]];
-            meds.forEach(([nm, sp, col], i) => {
-              const y = 26 + i * 38;
-              const bw = (sp / 6500) * 400;
-              ctx.fillStyle = "#2F203D"; ctx.font = "bold 12px sans-serif";
-              ctx.fillText(nm, 16, y + 18);
-              ctx.fillStyle = col; ctx.fillRect(165, y + 4, bw, 20);
-              ctx.fillStyle = "#2F203D"; ctx.font = "bold 12px ui-monospace, monospace";
-              ctx.fillText(`${sp} m/s`, 175 + bw, y + 18);
-            });
-            ro.innerHTML = `<div class="lab-readout"><span>Fastest</span><strong>Aluminium (6423 m/s)</strong></div><div class="lab-readout"><span>Order</span><strong>Solid > Liquid > Gas</strong></div>`;
-            markMission(3);
-          }
-        }
-        host.querySelector("#p8-play").onclick = () => {
-          if (window.MS.state.muted) return;
-          try {
-            const AC = window.AudioContext || window.webkitAudioContext;
-            const c = new AC();
-            const o = c.createOscillator(), g = c.createGain();
-            o.frequency.value = freq;
-            g.gain.value = (amp / 100) * 0.14;
-            o.connect(g); g.connect(c.destination);
-            o.start();
-            setTimeout(() => { o.stop(); c.close().catch(() => {}); }, 360);
-          } catch (_) {}
-          if (freq > 600) markMission(1);
-        };
-        host.querySelectorAll("[data-lm]").forEach(btn => {
-          btn.onclick = () => {
-            mode = btn.dataset.lm;
-            host.querySelectorAll("[data-lm]").forEach(b => b.classList.toggle("btn-sky", b === btn));
-            draw();
-          };
-        });
-        host.querySelector("#p8-f").addEventListener("input", e => {
-          freq = parseInt(e.target.value, 10); host.querySelector("#p8-vf").textContent = `${freq} Hz`;
-          if (freq > 600) markMission(1); draw();
-        });
-        host.querySelector("#p8-a").addEventListener("input", e => {
-          amp = parseInt(e.target.value, 10); host.querySelector("#p8-va").textContent = `${amp}%`;
-          markMission(2); draw();
-        });
-        draw();
-      },
-    },
-  };
-
-  window.MS.registerLabs(labs);
+      ] },
+  });
 })();
 
 
@@ -7486,7 +6965,8 @@ window.ML_FULL = {
   }
 
   /* =====================================================================
-     HANDS-ON INTERACTIVE PHYSICS CHALLENGES (ALL 8 CHAPTERS)
+     HANDS-ON DRAWING CHALLENGES (chapters 1, 2 and 8)
+     The other stages are set up in scenes_ch<N>.js.
      ===================================================================== */
   const PLAY = {
     /* CH 1: Refraction of Light — Drag Incident Laser Beam to Hit Target Angle / TIR */
@@ -7620,222 +7100,12 @@ window.ML_FULL = {
       };
     },
 
-    /* CH 3: Laws of Motion — Push Cart with Force & Mass to Hit Target Acceleration a = F/m */
-    3() {
-      const targetA = pick([2, 3, 4, 5]);
-      const goalM = pick([2, 3, 4]);
-      const goalF = targetA * goalM;
-      return {
-        subtopic: "Newton's Second Law (F = ma)",
-        prompt: `<strong>Pull the Force &amp; Mass sliders</strong> so the cart accelerates at exactly <span class="math">a = ${targetA} m/s²</span>! (Watch the live force vector!)`,
-        mlPrompt: `വണ്ടിയുടെ ത്വരണം കൃത്യം a = ${targetA} m/s² ആകാൻ ബലവും (F) മാസും (m) ക്രമീകരിക്കൂ!`,
-        hint: `Remember a = F ÷ m. Pick any F and m where F / m = ${targetA}!`,
-        why: `By Newton's 2nd Law, <strong>F = m × a</strong> ⇒ ${goalF} N ÷ ${goalM} kg = <strong>${targetA} m/s²</strong>. Double the force doubles acceleration; double the mass halves it.`,
-        mount(host, api) {
-          let F = 6, m = 3;
-          host.innerHTML = `<div class="iplay-canvas-wrap"><svg id="ip-svg" viewBox="0 0 460 190"></svg></div>
-            <div class="widget-controls" style="margin-top:0.5rem;">
-              <div class="ctrl-group"><label class="ctrl-label"><span>Applied Force F</span><span class="val" id="ip-vf">6 N</span></label><input type="range" id="ip-f" min="2" max="24" step="1" value="6"></div>
-              <div class="ctrl-group"><label class="ctrl-label"><span>Cart Mass m</span><span class="val" id="ip-vm">3 kg</span></label><input type="range" id="ip-m" min="1" max="6" step="1" value="3"></div>
-            </div>
-            <div class="iplay-actions"><button class="btn btn-sm btn-mint" id="ip-check">✓ Push &amp; Check</button></div>`;
-          const svg = host.querySelector("#ip-svg");
-          function draw() {
-            const a = F / m, arrowW = Math.min(130, 22 + F * 4.2);
-            const cartW = 56 + m * 12;
-            svg.innerHTML = `<rect width="460" height="190" rx="12" fill="#FFFEFA"/>
-              <line x1="20" y1="150" x2="440" y2="150" stroke="#2F203D" stroke-width="3"/>
-              <rect x="190" y="92" width="${cartW}" height="46" rx="10" fill="#C6E7F6" stroke="#2F203D" stroke-width="2.4"/>
-              <circle cx="208" cy="142" r="10" fill="#2F203D"/><circle cx="${190 + cartW - 18}" cy="142" r="10" fill="#2F203D"/>
-              <text x="${190 + cartW / 2}" y="121" text-anchor="middle" font-size="13" font-weight="900">${m} kg</text>
-              <line x1="${184 - arrowW}" y1="115" x2="180" y2="115" stroke="#D9534F" stroke-width="7" stroke-linecap="round"/>
-              <polygon points="188,115 170,104 170,126" fill="#D9534F"/>
-              <text x="${180 - arrowW / 2}" y="97" text-anchor="middle" font-size="12" font-weight="900" fill="#D9534F">F = ${F} N</text>
-              <rect x="290" y="20" width="150" height="52" rx="12" fill="#FFF7DE" stroke="#EBC35B" stroke-width="2"/>
-              <text x="365" y="42" text-anchor="middle" font-size="13" font-weight="900" fill="${Math.abs(a - targetA) < 0.05 ? "#1E7550" : "#2F203D"}">a = ${fmt(a, 2)} m/s²</text>
-              <text x="365" y="61" text-anchor="middle" font-size="11" font-weight="700" fill="#594B66">Goal: ${targetA} m/s²</text>`;
-          }
-          host.querySelector("#ip-f").oninput = e => { F = +e.target.value; host.querySelector("#ip-vf").textContent = `${F} N`; draw(); };
-          host.querySelector("#ip-m").oninput = e => { m = +e.target.value; host.querySelector("#ip-vm").textContent = `${m} kg`; draw(); };
-          host.querySelector("#ip-check").onclick = () => {
-            if (Math.abs(F / m - targetA) < 0.05) api.onSolved(`Accelerated! ${F} N ÷ ${m} kg = ${targetA} m/s².`);
-            else api.onWrong(`Right now a = ${fmt(F / m, 2)} m/s² — target is ${targetA} m/s².`);
-          };
-          api.onReveal(() => { F = goalF; m = goalM; host.querySelector("#ip-f").value = F; host.querySelector("#ip-m").value = m; host.querySelector("#ip-vf").textContent = `${F} N`; host.querySelector("#ip-vm").textContent = `${m} kg`; draw(); });
-          draw();
-        },
-      };
-    },
-
-    /* CH 4: Gravitation — Drag Planet Distance to Match Inverse-Square Gravity Factor */
-    4() {
-      const targetMult = pick([0.25, 4, 1]);
-      const label = targetMult === 0.25 ? "¼ (quarter)" : targetMult === 4 ? "4× (quadruple)" : "1× (normal)";
-      const goalD = targetMult === 0.25 ? 4 : targetMult === 4 ? 1 : 2;
-      return {
-        subtopic: "Inverse-Square Law (F ∝ 1/d²)",
-        prompt: `At distance <span class="math">d = 2</span>, force is <span class="math">F₀</span>. <strong>Drag the blue planet</strong> so gravity becomes <strong>${label} of F₀</strong>!`,
-        mlPrompt: `ഗുരുത്വാകർഷണ ബലം ${label} ആകാൻ ഗ്രഹത്തെ ശരിയായ അകലത്തിലേക്ക് വലിച്ചുമാറ്റൂ!`,
-        hint: `F ∝ 1/d²! Halving d multiplies F by 4; doubling d divides F by 4.`,
-        why: `Because gravity obeys <strong>F ∝ 1/d²</strong>, moving from d=2 to <strong>d=${goalD}</strong> changes force by (2/${goalD})² = <strong>${targetMult}×</strong>!`,
-        mount(host, api) {
-          let d = 2, drag = false;
-          const x0 = 75, toX = v => 100 + v * 72;
-          const fromX = px => Math.max(1, Math.min(4, Math.round((px - 100) / 72)));
-          host.innerHTML = `<div class="iplay-canvas-wrap"><svg id="ip-svg" viewBox="0 0 460 175" style="cursor:ew-resize;"></svg></div>
-            <div class="iplay-actions" style="margin-top:0.5rem;"><button class="btn btn-sm btn-mint" id="ip-check">✓ Check Gravity</button></div>`;
-          const svg = host.querySelector("#ip-svg");
-          function draw() {
-            const rel = (2 / d) ** 2;
-            svg.innerHTML = `<rect width="460" height="175" rx="12" fill="#FFFEFA"/>
-              <line x1="${x0}" y1="92" x2="${toX(d)}" y2="92" stroke="#2D9E6E" stroke-width="${Math.max(2, rel * 3)}" stroke-dasharray="6 4"/>
-              <circle cx="${x0}" cy="92" r="24" fill="#FFC93C" stroke="#2F203D" stroke-width="2.5"/><text x="${x0}" y="97" text-anchor="middle" font-size="11" font-weight="900">M</text>
-              <circle cx="${toX(d)}" cy="92" r="18" fill="#1E82B8" stroke="#2F203D" stroke-width="2.5"/><text x="${toX(d)}" y="97" text-anchor="middle" font-size="11" font-weight="900" fill="#FFF">m</text>
-              ${[1, 2, 3, 4].map(k => `<text x="${toX(k)}" y="148" text-anchor="middle" font-size="10" font-weight="800" fill="#594B66">d=${k}</text>`).join("")}
-              <text x="230" y="34" text-anchor="middle" font-size="14" font-weight="900" fill="${rel === targetMult ? "#1E7550" : "#2F203D"}">F = ${fmt(rel, 2)} × F₀  (Goal: ${label})</text>`;
-          }
-          svg.addEventListener("pointerdown", e => { drag = true; svg.setPointerCapture(e.pointerId); d = fromX(svgPt(svg, e, 460, 175).x); draw(); });
-          svg.addEventListener("pointermove", e => { if (!drag) return; d = fromX(svgPt(svg, e, 460, 175).x); draw(); });
-          svg.addEventListener("pointerup", () => { drag = false; });
-          svg.addEventListener("pointercancel", () => { drag = false; });
-          host.querySelector("#ip-check").onclick = () => {
-            if (d === goalD) api.onSolved(`Exact orbit! At d = ${d}, force is ${fmt((2 / d) ** 2, 2)}× F₀.`);
-            else api.onWrong(`At d = ${d}, force is ${fmt((2 / d) ** 2, 2)}× F₀ — slide ${d < goalD ? "AWAY (right)" : "CLOSER (left)"}!`);
-          };
-          api.onReveal(() => { d = goalD; draw(); });
-          draw();
-        },
-      };
-    },
-
-    /* CH 5: Buoyant Force — Tune Block Density to Make It Float/Neutrally Buoyant */
-    5() {
-      const liquidRho = pick([1000, 800, 1200]);
-      const goalMode = pick(["float", "sink"]);
-      return {
-        subtopic: "Buoyancy & Relative Density",
-        prompt: `Liquid density is <span class="math">${liquidRho} kg/m³</span>. <strong>Adjust the block density</strong> until it <strong>${goalMode === "float" ? "FLOATS (≤ " + liquidRho + ")" : "SINKS (> " + liquidRho + ")"}</strong> and inspect its displaced weight!`,
-        mlPrompt: `ദ്രാവകത്തിന്റെ സാന്ദ്രത ${liquidRho} kg/m³ ആണ്. കട്ട ${goalMode === "float" ? "പൊങ്ങിക്കിടക്കാൻ" : "മുങ്ങിപ്പോകാൻ"} സാന്ദ്രത ക്രമീകരിക്കൂ!`,
-        hint: goalMode === "float" ? `Set block density strictly BELOW ${liquidRho} kg/m³.` : `Set block density ABOVE ${liquidRho} kg/m³.`,
-        why: goalMode === "float"
-          ? `An object floats whenever <strong>object density &lt; liquid density (${liquidRho})</strong> because upward buoyant force exceeds or balances its weight!`
-          : `An object sinks whenever <strong>object density &gt; liquid density (${liquidRho})</strong> because its downward weight beats the maximum buoyant force!`,
-        mount(host, api) {
-          let rho = goalMode === "float" ? liquidRho + 300 : liquidRho - 300;
-          host.innerHTML = `<div class="iplay-canvas-wrap"><svg id="ip-svg" viewBox="0 0 460 220"></svg></div>
-            <div class="ctrl-group" style="margin-top:0.5rem;"><label class="ctrl-label"><span>Block Density</span><span class="val" id="ip-vr">${rho} kg/m³</span></label><input type="range" id="ip-r" min="400" max="1600" step="100" value="${rho}"></div>
-            <div class="iplay-actions"><button class="btn btn-sm btn-mint" id="ip-check">✓ Drop &amp; Check</button></div>`;
-          const svg = host.querySelector("#ip-svg");
-          function draw() {
-            const sub = Math.min(1, rho / liquidRho);
-            const blockY = rho > liquidRho ? 150 : 62 + sub * 52;
-            const state = rho < liquidRho ? "FLOATS!" : rho === liquidRho ? "SUSPENDED" : "SINKS!";
-            svg.innerHTML = `<rect width="460" height="220" rx="12" fill="#FFFEFA"/>
-              <rect x="120" y="96" width="220" height="106" rx="8" fill="#DFF1FA" stroke="#1E82B8" stroke-width="2.5"/>
-              <rect x="195" y="${blockY}" width="70" height="52" rx="8" fill="#FFC93C" stroke="#2F203D" stroke-width="2.5"/>
-              <text x="230" y="${blockY + 30}" text-anchor="middle" font-size="11" font-weight="900">${rho}</text>
-              <text x="230" y="34" text-anchor="middle" font-size="14" font-weight="900" fill="${(goalMode === "float" ? rho < liquidRho : rho > liquidRho) ? "#1E7550" : "#D9534F"}">${state}</text>
-              <text x="230" y="54" text-anchor="middle" font-size="11" font-weight="700" fill="#594B66">Liquid = ${liquidRho} kg/m³ · Submerged = ${Math.round(sub * 100)}%</text>`;
-          }
-          host.querySelector("#ip-r").oninput = e => { rho = +e.target.value; host.querySelector("#ip-vr").textContent = `${rho} kg/m³`; draw(); };
-          host.querySelector("#ip-check").onclick = () => {
-            const ok = goalMode === "float" ? rho < liquidRho : rho > liquidRho;
-            if (ok) api.onSolved(`Verified! At ${rho} kg/m³ vs ${liquidRho} kg/m³, it ${goalMode}s cleanly.`);
-            else api.onWrong(`At ${rho} kg/m³, relative density is ${fmt(rho / liquidRho, 2)} — adjust to make it ${goalMode}!`);
-          };
-          api.onReveal(() => { rho = goalMode === "float" ? liquidRho - 400 : liquidRho + 300; host.querySelector("#ip-r").value = rho; host.querySelector("#ip-vr").textContent = `${rho} kg/m³`; draw(); });
-          draw();
-        },
-      };
-    },
-
-    /* CH 6: Work & Energy — Set Ramp Height for Exact Potential Energy mgh */
-    6() {
-      const m = pick([2, 4, 5]), goalH = pick([3, 4, 5, 6]), g = 10;
-      const goalPE = m * g * goalH;
-      return {
-        subtopic: "Conservation of Mechanical Energy (PE ↔ KE)",
-        prompt: `A <span class="math">${m} kg</span> ball sits on a ramp (<span class="math">g = 10 m/s²</span>). <strong>Raise the ball height</strong> so it carries exact energy <span class="math">PE = ${goalPE} J</span>!`,
-        mlPrompt: `${m} kg പന്തിന് ${goalPE} J സ്ഥിതികോർജ്ജം ലഭിക്കാൻ ഉയരം (h) ക്രമീകരിക്കൂ!`,
-        hint: `PE = m × g × h ⇒ h = ${goalPE} ÷ (${m} × 10).`,
-        why: `At height <strong>${goalH} m</strong>, PE = ${m} × 10 × ${goalH} = <strong>${goalPE} J</strong>. When released, 100% converts into kinetic energy KE = ½mv² at the bottom!`,
-        mount(host, api) {
-          let h = 1;
-          host.innerHTML = `<div class="iplay-canvas-wrap"><svg id="ip-svg" viewBox="0 0 460 205"></svg></div>
-            <div class="ctrl-group" style="margin-top:0.5rem;"><label class="ctrl-label"><span>Height h (m)</span><span class="val" id="ip-vh">1 m</span></label><input type="range" id="ip-h" min="1" max="8" step="1" value="1"></div>
-            <div class="iplay-actions"><button class="btn btn-sm btn-mint" id="ip-check">✓ Check Energy</button></div>`;
-          const svg = host.querySelector("#ip-svg");
-          function draw() {
-            const pe = m * g * h, by = 170 - h * 18;
-            svg.innerHTML = `<rect width="460" height="205" rx="12" fill="#FFFEFA"/>
-              <path d="M55,${by} Q180,175 310,170" fill="none" stroke="#2F203D" stroke-width="5" stroke-linecap="round"/>
-              <circle cx="62" cy="${by - 12}" r="14" fill="#FFC93C" stroke="#2F203D" stroke-width="2.5"/>
-              <text x="62" y="${by - 8}" text-anchor="middle" font-size="10" font-weight="900">${m}kg</text>
-              <line x1="36" y1="${by}" x2="36" y2="170" stroke="#1E82B8" stroke-width="2" stroke-dasharray="4 3"/>
-              <text x="20" y="${(by + 170) / 2}" text-anchor="middle" font-size="10" font-weight="900" fill="#1E82B8">${h}m</text>
-              <rect x="330" y="34" width="110" height="62" rx="12" fill="#E0F5EA" stroke="#2D9E6E" stroke-width="2"/>
-              <text x="385" y="60" text-anchor="middle" font-size="14" font-weight="900" fill="${pe === goalPE ? "#1E7550" : "#2F203D"}">${pe} J</text>
-              <text x="385" y="80" text-anchor="middle" font-size="11" font-weight="700" fill="#594B66">Goal: ${goalPE} J</text>`;
-          }
-          host.querySelector("#ip-h").oninput = e => { h = +e.target.value; host.querySelector("#ip-vh").textContent = `${h} m`; draw(); };
-          host.querySelector("#ip-check").onclick = () => {
-            if (m * g * h === goalPE) api.onSolved(`Charged! At ${h} m, PE = ${goalPE} J (converts to ${goalPE} J KE at bottom).`);
-            else api.onWrong(`At ${h} m, PE = ${m * g * h} J — goal is ${goalPE} J!`);
-          };
-          api.onReveal(() => { h = goalH; host.querySelector("#ip-h").value = h; host.querySelector("#ip-vh").textContent = `${h} m`; draw(); });
-          draw();
-        },
-      };
-    },
-
-    /* CH 7: Electric Current — Tune Voltage & Resistance for Exact Ohm's Law Current I = V/R */
-    7() {
-      const goalI = pick([1, 2, 3, 4]);
-      const goalR = pick([3, 4, 6]);
-      const goalV = goalI * goalR;
-      return {
-        subtopic: "Ohm's Law Circuit (I = V / R)",
-        prompt: `<strong>Adjust battery Voltage (V) and Resistance (R)</strong> to light the bulb with exact current <span class="math">I = ${goalI} A</span>!`,
-        mlPrompt: `സർക്യൂട്ടിലെ വൈദ്യുതപ്രവാഹം കൃത്യം I = ${goalI} A ആകാൻ വോൾട്ടേജും (V) പ്രതിരോധവും (R) ക്രമീകരിക്കൂ!`,
-        hint: `I = V ÷ R. Match V / R = ${goalI} A!`,
-        why: `By Ohm's Law, <strong>I = V / R</strong> ⇒ ${goalV} V ÷ ${goalR} Ω = <strong>${goalI} A</strong>. More voltage pushes harder; more resistance slows flow.`,
-        mount(host, api) {
-          let V = 6, R = 6;
-          host.innerHTML = `<div class="iplay-canvas-wrap"><svg id="ip-svg" viewBox="0 0 460 190"></svg></div>
-            <div class="widget-controls" style="margin-top:0.5rem;">
-              <div class="ctrl-group"><label class="ctrl-label"><span>Battery V</span><span class="val" id="ip-vv">6 V</span></label><input type="range" id="ip-v" min="2" max="24" step="2" value="6"></div>
-              <div class="ctrl-group"><label class="ctrl-label"><span>Resistor R</span><span class="val" id="ip-vr">6 Ω</span></label><input type="range" id="ip-r" min="2" max="12" step="1" value="6"></div>
-            </div>
-            <div class="iplay-actions"><button class="btn btn-sm btn-mint" id="ip-check">✓ Check Current</button></div>`;
-          const svg = host.querySelector("#ip-svg");
-          function draw() {
-            const I = V / R, glow = Math.min(1, I / 4);
-            svg.innerHTML = `<rect width="460" height="190" rx="12" fill="#FFFEFA"/>
-              <rect x="85" y="42" width="290" height="106" rx="18" fill="none" stroke="#2F203D" stroke-width="3.5"/>
-              <rect x="64" y="72" width="42" height="46" rx="6" fill="#FFEBAD" stroke="#2F203D" stroke-width="2.4"/><text x="85" y="100" text-anchor="middle" font-size="11" font-weight="900">${V}V</text>
-              <rect x="195" y="132" width="72" height="28" rx="6" fill="#DFD6F8" stroke="#2F203D" stroke-width="2.4"/><text x="231" y="150" text-anchor="middle" font-size="11" font-weight="900">${R} Ω</text>
-              <circle cx="231" cy="42" r="${16 + glow * 8}" fill="rgba(255,201,60,${0.25 + glow * 0.65})" stroke="#2F203D" stroke-width="2"/>
-              <text x="231" y="46" text-anchor="middle" font-size="11" font-weight="900">💡</text>
-              <text x="231" y="96" text-anchor="middle" font-size="16" font-weight="900" fill="${Math.abs(I - goalI) < 0.05 ? "#1E7550" : "#1E82B8"}">I = ${fmt(I, 2)} A</text>
-              <text x="231" y="116" text-anchor="middle" font-size="11" font-weight="700" fill="#594B66">Goal: ${goalI} A</text>`;
-          }
-          host.querySelector("#ip-v").oninput = e => { V = +e.target.value; host.querySelector("#ip-vv").textContent = `${V} V`; draw(); };
-          host.querySelector("#ip-r").oninput = e => { R = +e.target.value; host.querySelector("#ip-vr").textContent = `${R} Ω`; draw(); };
-          host.querySelector("#ip-check").onclick = () => {
-            if (Math.abs(V / R - goalI) < 0.05) api.onSolved(`Circuit lit! ${V} V ÷ ${R} Ω = ${goalI} A.`);
-            else api.onWrong(`Current is ${fmt(V / R, 2)} A — goal is ${goalI} A.`);
-          };
-          api.onReveal(() => { V = goalV; R = goalR; host.querySelector("#ip-v").value = V; host.querySelector("#ip-r").value = R; host.querySelector("#ip-vv").textContent = `${V} V`; host.querySelector("#ip-vr").textContent = `${R} Ω`; draw(); });
-          draw();
-        },
-      };
-    },
-
     /* CH 8: Sound — Tune Frequency & Wavelength to Hit Wave Speed v = f λ */
     8() {
       const targetCycles = pick([2, 3, 4, 5]);
       return {
         subtopic: "Wave Frequency, Pitch & Amplitude",
+        motion: { scene: "lab-8", vals: { f: 220 + targetCycles * 110, a: 60 } },
         prompt: `<strong>Tune the sound wave</strong> so you see exactly <strong>${targetCycles} complete wave cycles</strong> across the oscilloscope (higher frequency = higher pitch)!`,
         mlPrompt: `ഓസിലോസ്കോപ്പിൽ കൃത്യം ${targetCycles} തരംഗചക്രങ്ങൾ കാണുന്ന തരത്തിൽ ആവൃത്തി (frequency) ക്രമീകരിക്കൂ!`,
         hint: `Set the frequency slider to ${targetCycles} cycles per screen (f = ${targetCycles * 110} Hz)!`,
@@ -8734,7 +8004,7 @@ window.ML_FULL = {
         const mx = Math.max(20, v.air * 1.1), sy = yS - 60 + n.d, top = sy - 31 - 68 - 34 * clamp(n.w / mx); k.line(103, 20, 103, top, P.ink, 2);
         const hy = balance(k, 100, top, n.w, mx, 60) + 24; jar(k, 58, 184, 92, 118, 66 + 7 * n.f, "rgba(159,216,244,0.75)"); k.line(103, hy - 24, 103, hy + 4, P.steelD, 2);
         k.clip(0, 0, 180, 318, () => stone(k, 103, hy + 7, 0.95)); k.alpha(0.45, () => k.rect(60, yS - 7 * n.f, 88, 64 + 7 * n.f, { f: P.water }));
-        if (n.f > 0.03) { const al = 8 + 34 * n.f * clamp((v.air - n.liq) / 8, 0.25, 1); k.arrow(103, hy + 36 + al, 103, hy + 36, P.mint, 5); k.text(`${num(v.air - n.w)} N`, 156, hy + 22, { size: 13, c: P.mintD, a: "left" }); }
+        if (n.f > 0.03) { const al = 8 + 34 * n.f * clamp((v.air - n.liq) / 8, 0.25, 1); k.arrow(74, hy + 32, 74, hy + 32 - al, P.mint, 5); k.text(`${num(v.air - n.w)} N`, 156, hy + 22, { size: 13, c: P.mintD, a: "left" }); }
         k.tag(`${num(n.w)} N`, 124, top + 24, { c: P.coralD, size: 13, a: "left" });
         const g = k.graph({ x: 244, y: 34, w: 98, h: 168, xr: [0, 90], yr: [0, Math.max(10, Math.ceil(v.air / 5) * 5)], xt: false, xl: "lowered →", yl: "reading (N)", yn: 5 }), f = d => v.air - (v.air - n.liq) * clamp((d - 33) / 27);
         k.line(g.X(33), 34, g.X(33), 202, P.waterD, 1.4, [4, 3]); k.line(g.X(60), 34, g.X(60), 202, P.waterD, 1.4, [4, 3]); k.text("touches water", g.X(36), 213, { size: 10.5, c: P.skyD, halo: false }); g.line(f, 0, n.d, P.coral, 3.2); g.dot(n.d, f(n.d), P.gold);
@@ -8956,6 +8226,269 @@ window.ML_FULL = {
       prompt: `The lift does ${w} kJ of work. How quickly must it finish to have a power of <strong>${p} W</strong>?`, ml: `ലിഫ്റ്റ് ${w} kJ പ്രവൃത്തി ചെയ്യുന്നു. പവർ ${p} W ആകാൻ എത്ര സമയത്തിൽ തീർക്കണം?`, hint: `t = W ÷ P = ${w * 1000} ÷ ${p}.`, hintMl: `t = W ÷ P = ${w * 1000} ÷ ${p}.`, why: `${w * 1000} J ÷ ${t} s = <strong>${p} W</strong>. Less time means more power.`, whyMl: `${w * 1000} ÷ ${t} = ${p} W. സമയം കുറയുമ്പോൾ പവർ കൂടും.`, ok: () => `${w * 1000} ÷ ${t} = ${p} W.`, bad: v => `In ${v.t} s the power is ${fmt((w * 1000) / v.t, 0)} W. You need ${p} W.` }); },
     () => { const V = pick([4, 6, 8, 10, 12]), ke = V * V; return T({ subtopic: "Energy Boss", scene: "6-2", start: { m: 2, v: 2, h: 5 }, sol: { v: V, h: Math.round(5) }, goal: v => Math.abs(2 * g0 * v.h + v.v * v.v - (98 + ke)) < 0.05, controls: [{ id: "v", label: "Speed v", min: 0, max: 12, step: 1, unit: "m/s" }, { id: "h", label: "Height h", min: 0, max: 10, step: 1, unit: "m" }],
       prompt: `The 2 kg ball needs a <strong>total</strong> energy of <strong>${98 + ke} J</strong>. Set its height and speed.`, ml: `2 kg പന്തിന്റെ ആകെ ഊർജം ${98 + ke} J ആകണം. ഉയരവും വേഗവും ക്രമീകരിക്കൂ.`, hint: `At 5 m its PE is 98 J. The rest must be KE = v² (because ½ × 2 = 1).`, hintMl: `5 m ഉയരത്തിൽ PE 98 J. ബാക്കി KE = v² ആകണം.`, why: `98 J + ½ × 2 × ${V}² = 98 + ${ke} = <strong>${98 + ke} J</strong>.`, whyMl: `98 + ${ke} = ${98 + ke} J.`, ok: v => `${fmt(2 * g0 * v.h, 0)} + ${v.v * v.v} = ${98 + ke} J.`, bad: v => `Now it is ${fmt(2 * g0 * v.h, 1)} + ${v.v * v.v} = ${fmt(2 * g0 * v.h + v.v * v.v, 1)} J. You need ${98 + ke} J.` }); },
+  ]);
+})();
+
+
+/* ===== scenes_ch7.js ===== */
+/* Chapter 7, Electric Current: charges really go round, and faster when the current is bigger. */
+(() => {
+  "use strict";
+  const { P, clamp, lerp, ease, seg, num, W } = window.MS.motion;
+  const nice = (v, d = 2) => num(v, d).replace(/\.?0+$/, "");
+  const along = (pts, f) => { const L = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1])), S = L.reduce((a, b) => a + b, 0); let d = (((f % 1) + 1) % 1) * S; for (let i = 0; i < L.length; i++) { if (d <= L[i]) return [lerp(pts[i][0], pts[i + 1][0], d / L[i]), lerp(pts[i][1], pts[i + 1][1], d / L[i])]; d -= L[i]; } return pts[pts.length - 1]; };
+  const wire = (k, pts, col = P.ink) => k.poly(pts, { s: col, w: 3, close: false });
+  /* charges on a path: phase = distance already moved, in path lengths */
+  const flow = (k, pts, n, phase, r = 4.2) => { for (let i = 0; i < n; i++) { const p = along(pts, i / n + phase); k.circ(p[0], p[1], r, { f: P.gold, s: P.goldD, w: 1.2 }); } };
+  const cellL = (k, x, y, lab) => { k.rect(x - 18, y - 9, 40, 18, { f: P.coral, s: P.ink, w: 2, r: 3 }); k.rect(x + 9, y - 9, 13, 18, { f: P.ink, r: 2 }); k.rect(x - 23, y - 4, 5, 8, { f: P.gold, s: P.ink, w: 1.4 }); if (lab) k.text(lab, x - 4, y, { size: 11.5, c: "#FFF", halo: false }); k.text("+", x - 30, y - 10, { size: 13 }); k.text("−", x + 30, y - 10, { size: 13 }); };
+  const cell = (k, x, y, lab) => { k.rect(x - 22, y - 9, 40, 18, { f: P.coral, s: P.ink, w: 2, r: 3 }); k.rect(x - 22, y - 9, 13, 18, { f: P.ink, r: 2 }); k.rect(x + 18, y - 4, 5, 8, { f: P.gold, s: P.ink, w: 1.4 }); if (lab) k.text(lab, x + 4, y, { size: 11.5, c: "#FFF", halo: false }); };
+  const bulb = (k, x, y, glow, r = 15) => { if (glow > 0.02) k.circ(x, y, r + 16 * clamp(glow), { f: `rgba(255,214,70,${0.18 + 0.3 * clamp(glow)})` }); k.circ(x, y, r, { f: `rgba(255,${Math.round(240 - 30 * clamp(glow))},${Math.round(210 - 140 * clamp(glow))},1)`, s: P.ink, w: 2 }); k.poly([[x - 7, y + 5], [x - 4, y - 5], [x, y + 3], [x + 4, y - 5], [x + 7, y + 5]], { s: glow > 0.05 ? P.peach : P.mute, w: 2, close: false }); };
+  const resistor = (k, x, y, w, lab, col, vert) => { if (vert) { k.rect(x - 10, y - w / 2, 20, w, { f: col, s: P.ink, w: 2, r: 4 }); k.text(lab, x + 15, y, { size: 12.5, a: "left" }); } else { k.rect(x - w / 2, y - 10, w, 20, { f: col, s: P.ink, w: 2, r: 4 }); k.text(lab, x, y, { size: 12.5, halo: false }); } };
+  const meter = (k, x, y, letter, val, f, col) => { k.circ(x, y, 19, { f: P.white, s: P.ink, w: 2.2 }); const a = Math.PI - clamp(f) * Math.PI; k.line(x, y + 5, x + Math.cos(a) * 14, y + 5 - Math.sin(a) * 14, col, 2.4); k.text(letter, x, y + 12, { size: 11.5, halo: false }); if (val) k.tag(val, x, y - 30, { c: col, size: 12.5 }); };
+
+  window.MS.registerScenes({
+    "7-1": {
+      h: 312, dur: v => (v.vq ? 6 : 3 + v.n * 0.7),
+      cap: ["Each cell lifts the charge by another 1.5 V, like one more step of a staircase.",
+        "ഓരോ സെല്ലും ചാർജിനെ 1.5 V വീതം ഉയർത്തുന്നു, പടി കയറുന്നതുപോലെ."],
+      ex: { vq: 1, W: 20, Q: 4 }, c: [{ n: 4 }, { n: 2, probe: 1 }],
+      count(u, v) { return Math.min(v.n, u * 1.12 * v.n); },
+      clock(u, v) { return v.vq ? `${num(v.W * seg(u, 0.1, 0.9), 0)} J` : `${num(Math.floor(this.count(u, v)) * 1.5)} V`; },
+      read(u, v) { if (v.vq) { const q = seg(u, 0.1, 0.9); return [["Charge moved", `${num(v.Q * q)} C`], ["Work done", `${num(v.W * q)} J`], ["V = W ÷ Q", `${v.W / v.Q} V`]]; } const n = Math.floor(this.count(u, v)); return [["Cells", String(n)], ["In series", `${num(n * 1.5)} V`], ["In parallel", n ? "1.5 V" : "0 V"]]; },
+      draw(k, u, v) {
+        if (v.vq) return perCharge(k, u, v);
+        const n = this.count(u, v), full = Math.floor(n + 1e-6), part = n - full, N = v.n, sx = Math.min(44, 264 / N), x0 = 24, base = 176, sh = 128 / Math.max(4, N); k.bg("#F3F8EE", P.paper); k.rect(0, base + 12, W, 4, { f: P.grid });
+        for (let i = 0; i < N; i++) { const on = i < full ? 1 : i === full ? part : 0; if (on <= 0) continue; const y = base - i * sh, y2 = y - sh * on; k.rect(x0 + i * sx + 6, y2, sx, base + 12 - y2, { f: i % 2 ? "#D9EDF8" : "#C6E7F6", s: P.sky, w: 1.4 }); k.text(i < full ? `${num((i + 1) * 1.5)}` : "", x0 + i * sx + 6 + sx / 2, y2 - 9, { size: 11.5, c: P.skyD }); }
+        const bx = x0 + 6 + Math.min(N, n) * sx, by = base - full * sh - (part > 0 ? part * sh : 0); k.circ(Math.max(x0 + 8, bx - sx / 2), by - 24, 9, { f: P.gold, s: P.goldD, w: 2 }); k.text("+", Math.max(x0 + 8, bx - sx / 2), by - 24, { size: 14, halo: false });
+        /* real cells in a row with the meter */
+        const cw = Math.min(46, 220 / N), wy = 232, lx = 34; k.rect(18, wy, 250, 48, { s: P.ink, w: 2.6, r: 8 }); for (let i = 0; i < N; i++) k.alpha(i < full ? 1 : 0.22, () => k.at(lx + 14 + i * cw, wy + 48, 0, () => cell(k, 0, 0, ""), Math.min(1, cw / 48))); bulb(k, 268, wy + 24, full / 8, 13);
+        meter(k, 312, 256, "V", `${num(full * 1.5)} V`, (full * 1.5) / 12, P.plum); k.line(268, wy + 5, 299, 243, P.plum, 1.8); k.line(268, wy + 43, 299, 269, P.plum, 1.8);
+        k.text(v.probe ? "The voltmeter sits across the bulb: in parallel" : `${full} × 1.5 V = ${num(full * 1.5)} V in series`, 180, 302, { size: 12.5, c: P.mintD });
+      },
+    },
+    "7-2": {
+      h: 312, dur: 6,
+      cap: ["Count the charge that passes the red gate. Current is how many coulombs pass in one second.",
+        "ചുവന്ന ഗേറ്റ് കടന്നുപോകുന്ന ചാർജ് എണ്ണൂ. ഒരു സെക്കൻഡിൽ എത്ര കൂളോം കടക്കുന്നു എന്നതാണ് വൈദ്യുതപ്രവാഹം."],
+      ex: { q: 30, t: 10 }, c: [{ q: 15, t: 5 }, { q: 12, t: 4 }],
+      clock: (u, v) => `t = ${num(u * v.t)} s`,
+      read(u, v) { return [["Time", `${num(u * v.t)} s`], ["Charge passed", `${num(u * v.q)} C`], ["Current", `${nice(v.q / v.t)} A`]]; },
+      draw(k, u, v) {
+        const I = v.q / v.t, t = u * v.t; k.bg("#F3F8EE", P.paper); k.rect(-8, 34, W + 16, 60, { f: "#F7DFC4", s: P.wood, w: 3, r: 30 }); k.text("inside the wire", 10, 20, { size: 12.5, a: "left" });
+        /* one ball = 1 coulomb. ball j crosses the gate (x = 230) when j + 0.5 coulombs have passed */
+        const gap = clamp(150 / Math.max(3, v.q / 3), 14, 30), passed = u * v.q; for (let j = -Math.ceil(140 / gap); j < v.q + 230 / gap; j++) { const x = 230 + (passed - j - 0.5) * gap; if (x < -10 || x > W + 10) continue; const lane = ((j % 3) + 3) % 3; k.circ(x, 48 + lane * 16, 6, { f: x > 230 ? P.gold : "#FFE9A6", s: P.goldD, w: 1.6 }); }
+        k.line(230, 26, 230, 102, P.coral, 4); k.rect(212, 6, 36, 20, { f: P.coral, r: 5 }); k.text(num(Math.floor(passed + 1e-6), 0), 230, 16, { size: 13, c: "#FFF", halo: false }); k.text("coulombs", 254, 16, { size: 12, a: "left", c: P.coralD }); k.arrow(22, 112, 92, 112, P.sky, 3.6); k.text("current: + to −", 100, 112, { size: 12.5, a: "left", c: P.skyD });
+        const g = k.graph({ x: 42, y: 150, w: 186, h: 118, xr: [0, v.t], yr: [0, v.q * 1.1], xl: "time (s)", yl: "charge passed (C)" }); g.line(q => I * q, 0, t, P.coral, 3.4); g.dot(t, I * t, P.gold); k.rect(250, 138, 100, 154, { f: P.white, s: P.line, r: 10 }); k.dial(300, 196, 38, clamp(I / 10) * clamp(u * 12), `${nice(I)} A`); k.text("ammeter", 300, 152, { size: 12.5 }); k.text("I = Q ÷ t", 300, 236, { size: 13, c: P.plum }); k.text(`${v.q} ÷ ${v.t}`, 300, 256, { size: 13 }); k.text(`= ${nice(I)} A`, 300, 276, { size: 13.5, c: P.coralD });
+      },
+    },
+    "7-3": {
+      h: 316, dur: 6.5,
+      cap: ["Turn the battery up slowly. Charges speed up, the bulb brightens, and the point climbs a straight line.",
+        "വോൾട്ടേജ് പതുക്കെ കൂട്ടുമ്പോൾ ചാർജുകൾ വേഗത്തിലാകുന്നു, ബൾബ് തെളിയുന്നു, ഗ്രാഫ് നേർരേഖയായി ഉയരുന്നു."],
+      ex: { v: 12, r: 6 }, c: [{ v: 18, r: 6 }, { v: 12, r: 4, len: 1 }],
+      clock: (u, v) => (v.len ? `${num(1 + ease(seg(u, 0.2, 0.8)), 1)}× long` : `${num(v.v * seg(u, 0, 0.9))} V`),
+      read(u, v) { if (v.len) { const L = 1 + ease(seg(u, 0.2, 0.8)); return [["Length", `${num(L, 1)}×`], ["Resistance", `${num(4 * L)} Ω`], ["Current", `${num(12 / (4 * L), 2)} A`]]; } const V = v.v * seg(u, 0, 0.9); return [["Voltage", `${num(V)} V`], ["Resistance", `${v.r} Ω`], ["Current V ÷ R", `${num(V / v.r, 2)} A`]]; },
+      draw(k, u, v) {
+        if (v.len) return longer(k, u);
+        const V = v.v * seg(u, 0, 0.9), I = V / v.r; /* charge moved since the start: I grows evenly, so distance grows as the square */
+        const q = seg(u, 0, 0.9), moved = (v.v / v.r) * (q * q * 0.45 * 6.5 + Math.max(0, u - 0.9) * 6.5); k.bg("#F3F8EE", P.paper); const pts = [[40, 134], [40, 34], [320, 34], [320, 134], [40, 134]]; wire(k, pts); flow(k, pts, 26, moved * 0.022); k.rect(140, 122, 76, 24, { f: P.coral, s: P.ink, w: 2.2, r: 5 }); k.rect(198, 122, 18, 24, { f: P.ink, r: 3 }); k.rect(134, 129, 6, 10, { f: P.gold, s: P.ink, w: 1.4 }); k.text("+", 126, 122, { size: 13 }); k.text("−", 226, 122, { size: 13 }); k.text(`${num(V)} V`, 168, 134, { size: 13, c: "#FFF", halo: false }); resistor(k, 118, 34, 76, `R = ${v.r} Ω`, P.plumL); bulb(k, 250, 34, clamp(I / 5), 15); meter(k, 320, 86, "A", "", I / 12, P.coral); k.text(`${num(I, 2)} A`, 294, 86, { size: 13, c: P.coralD, a: "right" });
+        const g = k.graph({ x: 44, y: 176, w: 194, h: 104, xr: [0, 24], yr: [0, Math.max(4, Math.ceil((v.v / v.r) * 1.25))], xs: 6, xl: "voltage (V)", yl: "current (A)" }); g.line(x => x / v.r, 0, 24, "rgba(124,110,138,0.3)", 2, [4, 4]); g.line(x => x / v.r, 0, V, P.coral, 3.4); g.guide(V, I); g.dot(V, I, P.gold); k.rect(256, 176, 96, 104, { f: P.white, s: P.line, r: 10 }); k.text("I = V ÷ R", 304, 194, { size: 13, c: P.plum }); k.text(`${num(V)} ÷ ${v.r}`, 304, 216, { size: 13 }); k.text(`= ${num(I, 2)} A`, 304, 238, { size: 14, c: P.coralD }); k.text("V ÷ I", 304, 260, { size: 11.5, c: P.soft }); k.text(`stays ${v.r} Ω`, 304, 272, { size: 11.5, c: P.soft });
+      },
+    },
+    "7-4": {
+      h: 320, dur: 7,
+      cap: ["In series the same charges pass both resistors. In parallel they share two roads, so more of them get through.",
+        "ശ്രേണിയിൽ ഒരേ ചാർജുകൾ രണ്ട് പ്രതിരോധകങ്ങളിലൂടെയും കടക്കുന്നു. സമാന്തരത്തിൽ അവ രണ്ട് വഴികളായി പിരിയുന്നു, അതിനാൽ കൂടുതൽ കടക്കും."],
+      ex: { r1: 6, r2: 3, only: "p" }, c: [{ r1: 10, r2: 10, only: "p" }, { r1: 4, r2: 6, only: "s" }],
+      clock: u => `${num(u * 7)} s`,
+      read(u, v) { const V = v.V || 12, s = v.r1 + v.r2, p = (v.r1 * v.r2) / s; const a = [["Series R", `${s} Ω`], ["Current", `${nice(V / s)} A`]], b = [["Parallel R", `${nice(p)} Ω`], ["Current", `${nice(V / p)} A`]]; return v.only === "s" ? a : v.only === "p" ? b : [a[0], b[0], ["Battery", `${V} V`]]; },
+      draw(k, u, v) {
+        const V = v.V || 12, { r1, r2 } = v, s = r1 + r2, p = (r1 * r2) / s, t = u * 7, sp = 0.05; k.bg("#F3F8EE", P.paper);
+        const series = (y, sc) => { const h = 74 * sc, I = V / s, pts = [[60, y + h], [60, y], [270, y], [270, y + h], [60, y + h]]; wire(k, pts); flow(k, pts, 20, I * t * sp * 0.42); cellL(k, 60 + 105, y + h, `${V} V`); resistor(k, 120, y, 60, `${r1} Ω`, P.peachL); resistor(k, 208, y, 60, `${r2} Ω`, P.mintL); bulb(k, 270, y + h / 2, clamp(I / 5), 12); k.tag(`I = ${nice(I)} A`, 296, y + h / 2, { a: "left", c: P.coralD, size: 12.5 }); };
+        const par = (y, sc) => { const h = 104 * sc, I = V / p, a = [60, y + h], bL = 104, bR = 226, m1 = y, m2 = y + 44 * sc; const p1 = [[bL, y + 22 * sc], [bL, m1], [bR, m1], [bR, y + 22 * sc]], p2 = [[bL, y + 22 * sc], [bL, m2], [bR, m2], [bR, y + 22 * sc]], out = [[bR, y + 22 * sc], [270, y + 22 * sc], [270, y + h], [60, y + h], [60, y + 22 * sc], [bL, y + 22 * sc]]; [p1, p2, out].forEach(q => wire(k, q)); const L = q => q.slice(1).reduce((A, b, i) => A + Math.hypot(b[0] - q[i][0], b[1] - q[i][1]), 0); const go = (q, cur, dens) => { const LL = L(q); flow(k, q, Math.max(3, Math.round(LL / dens)), (cur * t * 11) / LL); }; go(p1, V / r1, 27); go(p2, V / r2, 27); go(out, I, 27); cellL(k, 165, y + h, `${V} V`); resistor(k, 165, m1, 56, `${r1} Ω`, P.peachL); resistor(k, 165, m2, 56, `${r2} Ω`, P.mintL); bulb(k, 270, y + h * 0.62, clamp(I / 5), 12); k.text(`${nice(V / r1)} A`, 238, m1 - 3, { size: 12, a: "left", c: P.coralD }); k.text(`${nice(V / r2)} A`, 238, m2 + 5, { size: 12, a: "left", c: P.coralD }); k.tag(`I = ${nice(I)} A`, 296, y + h * 0.62, { a: "left", c: P.coralD, size: 12.5 }); };
+        const eq = (y, a, b) => { k.text(a, 20, y, { size: 13, a: "left", c: P.plum }); k.text(b, 342, y, { size: 13, a: "right" }); };
+        if (v.only === "s") { eq(20, "Series: one road", ""); series(66, 1.7); eq(232, "R = R₁ + R₂", `${r1} + ${r2} = ${s} Ω`); eq(258, "I = V ÷ R", `${V} ÷ ${s} = ${nice(V / s)} A`); k.text("Every charge must pass both resistors", 180, 292, { size: 13, c: P.mintD }); } else if (v.only === "p") { eq(20, "Parallel: two roads", ""); par(58, 1.3); eq(232, "R = R₁R₂ ÷ (R₁ + R₂)", `${r1 * r2} ÷ ${s} = ${nice(p)} Ω`); eq(258, "I = V ÷ R", `${V} ÷ ${nice(p)} = ${nice(V / p)} A`); k.text("Smaller than either one: more charge passes", 180, 292, { size: 12.5, c: P.mintD }); } else { eq(14, "Series", `${r1} + ${r2} = ${s} Ω`); series(42, 1); k.line(10, 146, 350, 146, P.line, 1.4); eq(162, "Parallel", `${r1 * r2} ÷ ${s} = ${nice(p)} Ω`); par(194, 1); }
+      },
+    },
+  });
+
+  function perCharge(k, u, v) {
+    const q = seg(u, 0.1, 0.9); k.bg("#F3F8EE", P.paper); k.rect(0, 238, W, 10, { f: P.grid }); k.poly([[30, 238], [220, 238], [220, 84]], { f: "#D9EDF8", s: P.sky, w: 2 }); k.rect(220, 84, 64, 154, { f: "#C6E7F6", s: P.sky, w: 2 }); k.text("A: low", 40, 256, { size: 12.5 }); k.text("B: high", 252, 256, { size: 12.5 });
+    for (let i = 0; i < v.Q; i++) { const f = clamp(q * v.Q - i), x = lerp(34, 214, f), y = lerp(238, 88, f) - 12; if (f >= 1) k.circ(232 + i * 14, 72, 8, { f: P.gold, s: P.goldD, w: 1.8 }); else if (f > 0 || i === 0) { k.circ(x, y, 9, { f: P.gold, s: P.goldD, w: 1.8 }); k.text("1 C", x, y, { size: 9.5, halo: false }); if (f > 0) k.arrow(x - 26, y + 18, x - 8, y + 5, P.coral, 3.6); } }
+    k.bar(312, 238, 30, 160, q, P.coral, "work", `${num(v.W * q, 0)} J`); k.text(`Each coulomb needs ${v.W / v.Q} J to climb`, 140, 30, { size: 13 }); k.text(`V = W ÷ Q = ${v.W} ÷ ${v.Q} = ${v.W / v.Q} V`, 180, 288, { size: 14, c: P.plum });
+  }
+  function longer(k, u) {
+    const L = 1 + ease(seg(u, 0.2, 0.8)), I = 12 / (4 * L); k.bg("#F3F8EE", P.paper); const len = 130 * L; const pts = [[40, 134], [40, 50], [320, 50], [320, 134], [40, 134]]; wire(k, pts); const t = u * 6.5, mv = 3 * Math.min(t, 1.3) + (t > 1.3 ? (t - 1.3) * (3 + I) / 2 : 0); flow(k, pts, 26, mv * 0.022); k.rect(180 - len / 2, 38, len, 24, { f: "#C9B6E8", s: P.ink, w: 2, r: 12 }); for (let i = 0; i < len / 12; i++) k.line(180 - len / 2 + 8 + i * 12, 40, 180 - len / 2 + 4 + i * 12, 60, P.plum, 1.6); k.text(`${num(4 * L)} Ω`, 180, 82, { size: 14, c: P.plum }); cellL(k, 180, 134, "12 V"); bulb(k, 320, 94, I / 4, 14); k.text("resistance wire", 180, 22, { size: 12.5 });
+    [["length", L / 2.2, P.plum, `${num(L)}×`], ["resistance", L / 2.2, P.coral, `${num(4 * L)} Ω`], ["current", I / 3.3, P.sky, `${num(I, 1)} A`]].forEach(([n, f, c, t2], i) => { const y = 180 + i * 34; k.text(n, 98, y, { size: 13, a: "right" }); k.rect(106, y - 10, 180, 20, { f: "#EFE8DC", r: 5 }); k.rect(106, y - 10, 180 * clamp(f), 20, { f: c, r: 5 }); k.text(t2, 294, y, { size: 13, a: "left" }); }); k.text("2× length, 2× resistance, ½ the current", 180, 292, { size: 12.5, c: P.mintD });
+  }
+
+  /* ---- Visual Lab ---- */
+  const tried = new Set(), rc = [{ id: "V", label: "Battery", min: 3, max: 24, step: 3, unit: "V" }, { id: "r1", label: "Resistor R₁", min: 2, max: 12, step: 2, unit: "Ω" }, { id: "r2", label: "Resistor R₂", min: 2, max: 12, step: 2, unit: "Ω" }];
+  window.MS.registerLabs({
+    7: window.MS.sceneLab({
+      missions: window.MS.labs[7].missions,
+      tabs: [{ label: "Series", scene: "7-4", vals: { V: 12, r1: 6, r2: 4, only: "s" }, controls: rc }, { label: "Parallel", scene: "7-4", vals: { V: 12, r1: 6, r2: 4, only: "p" }, controls: rc }, { label: "Ohm's law", scene: "7-3", vals: { v: 12, r: 4 }, controls: [{ id: "v", label: "Battery", min: 2, max: 24, step: 2, unit: "V" }, { id: "r", label: "Resistance", min: 2, max: 12, step: 1, unit: "Ω" }] }],
+      check(v, tab, mark, u) { if (u < 1) return; if (tab < 2) { tried.add(tab); if (tried.size === 2) mark(1); if (tab === 1 && v.r1 === 6 && v.r2 === 6) mark(2); const s = v.r1 + v.r2; if (v.V / (tab ? (v.r1 * v.r2) / s : s) > 4) mark(3); } else if (v.v / v.r > 4) mark(3); },
+    }),
+  });
+
+  /* ---- Six stages ---- */
+  const { pick, fmt } = window.MS, T = window.MS.sceneTask;
+  window.MS.registerPlay(7, [
+    () => { const n = pick([2, 4, 5, 6, 8]), V = n * 1.5; return T({ subtopic: "Potential Difference & Cells", scene: "7-1", start: { n: 1 }, sol: { n }, goal: v => v.n === n, controls: [{ id: "n", label: "Cells in series", min: 1, max: 8, step: 1 }],
+      prompt: `The bulb needs <strong>${V} V</strong>. How many 1.5 V cells must stand in series?`, ml: `ബൾബിന് ${V} V വേണം. 1.5 V-ന്റെ എത്ര സെല്ലുകൾ ശ്രേണിയായി വെക്കണം?`, hint: `Each cell adds 1.5 V: ${V} ÷ 1.5.`, hintMl: `ഓരോ സെല്ലും 1.5 V കൂട്ടുന്നു: ${V} ÷ 1.5.`, why: `${n} × 1.5 V = <strong>${V} V</strong>. In parallel it would stay 1.5 V.`, whyMl: `${n} × 1.5 = ${V} V. സമാന്തരമായാൽ 1.5 V മാത്രം.`, ok: () => `${n} cells give ${V} V.`, bad: v => `${v.n} × 1.5 = ${v.n * 1.5} V. You need ${V} V.` }); },
+    () => { const [I, t] = pick([[3, 4], [2, 8], [5, 6], [4, 5], [6, 3]]), q = I * t; return T({ subtopic: "Current I = Q ÷ t", scene: "7-2", start: { q: 2, t }, sol: { q }, goal: v => v.q === q, controls: [{ id: "q", label: "Charge Q", min: 2, max: 60, step: 1, unit: "C" }],
+      prompt: `The ammeter must show <strong>${I} A</strong> for ${t} s. How much charge must pass the gate?`, ml: `${t} സെക്കൻഡ് നേരം അമ്മീറ്റർ ${I} A കാണിക്കണം. എത്ര ചാർജ് കടക്കണം?`, hint: `Q = I × t = ${I} × ${t}.`, hintMl: `Q = I × t = ${I} × ${t}.`, why: `${I} A means ${I} C every second, so ${t} s bring <strong>${q} C</strong>.`, whyMl: `${I} A എന്നാൽ ഓരോ സെക്കൻഡിലും ${I} C. ${t} സെക്കൻഡിൽ ${q} C.`, ok: () => `${q} ÷ ${t} = ${I} A.`, bad: v => `${v.q} ÷ ${t} = ${fmt(v.q / t, 2)} A. You need ${I} A.` }); },
+    () => { const [I, r] = pick([[2, 6], [3, 4], [4, 3], [2, 9], [3, 8], [5, 4]]), V = I * r; return T({ subtopic: "Ohm's Law V = IR", scene: "7-3", start: { v: 2, r }, sol: { v: V }, goal: v => v.v === V, controls: [{ id: "v", label: "Battery voltage", min: 2, max: 24, step: 1, unit: "V" }],
+      prompt: `The resistor is ${r} Ω. Turn up the battery until the current is exactly <strong>${I} A</strong>.`, ml: `പ്രതിരോധം ${r} Ω. വൈദ്യുതപ്രവാഹം ${I} A ആകുന്നതുവരെ വോൾട്ടേജ് കൂട്ടൂ.`, hint: `V = I × R = ${I} × ${r}.`, hintMl: `V = I × R = ${I} × ${r}.`, why: `${V} V ÷ ${r} Ω = <strong>${I} A</strong>. The graph is a straight line, so twice the voltage gives twice the current.`, whyMl: `${V} ÷ ${r} = ${I} A. വോൾട്ടേജ് ഇരട്ടിയായാൽ പ്രവാഹവും ഇരട്ടി.`, ok: () => `${V} ÷ ${r} = ${I} A.`, bad: v => `${v.v} ÷ ${r} = ${fmt(v.v / r, 2)} A. You need ${I} A.` }); },
+    () => { const [a, b] = pick([[4, 8], [6, 4], [2, 10], [8, 6]]), s = a + b; return T({ subtopic: "Resistors in Series", scene: "7-4", start: { r1: a, r2: 2, only: "s", V: 12 }, sol: { r2: b }, goal: v => v.r2 === b, controls: [{ id: "r2", label: "Second resistor R₂", min: 1, max: 12, step: 1, unit: "Ω" }],
+      prompt: `R₁ = ${a} Ω is in series with R₂. Choose R₂ so that the total is <strong>${s} Ω</strong>.`, ml: `R₁ = ${a} Ω. ആകെ പ്രതിരോധം ${s} Ω ആകാൻ ശ്രേണിയിൽ R₂ എത്ര വേണം?`, hint: `In series, R = R₁ + R₂.`, hintMl: `ശ്രേണിയിൽ R = R₁ + R₂.`, why: `${a} + ${b} = <strong>${s} Ω</strong>, and the current is 12 ÷ ${s} = ${fmt(12 / s, 2)} A everywhere.`, whyMl: `${a} + ${b} = ${s} Ω. എല്ലായിടത്തും ഒരേ പ്രവാഹം.`, ok: () => `${a} + ${b} = ${s} Ω.`, bad: v => `${a} + ${v.r2} = ${a + v.r2} Ω. You need ${s} Ω.` }); },
+    () => { const [a, b, p] = pick([[6, 3, 2], [6, 6, 3], [4, 12, 3], [12, 6, 4], [4, 4, 2], [10, 10, 5]]); return T({ subtopic: "Resistors in Parallel", scene: "7-4", start: { r1: a, r2: 1, only: "p", V: 12 }, sol: { r2: b }, goal: v => v.r2 === b, controls: [{ id: "r2", label: "Second resistor R₂", min: 1, max: 12, step: 1, unit: "Ω" }],
+      prompt: `R₁ = ${a} Ω. Add R₂ in parallel so that the total becomes <strong>${p} Ω</strong>.`, ml: `R₁ = ${a} Ω. ആകെ പ്രതിരോധം ${p} Ω ആകാൻ സമാന്തരമായി R₂ എത്ര വേണം?`, hint: `R = R₁R₂ ÷ (R₁ + R₂). The total is always smaller than each one.`, hintMl: `R = R₁R₂ ÷ (R₁ + R₂). ആകെ എപ്പോഴും ഓരോന്നിനേക്കാളും കുറവ്.`, why: `${a} × ${b} ÷ (${a} + ${b}) = ${a * b} ÷ ${a + b} = <strong>${p} Ω</strong>.`, whyMl: `${a * b} ÷ ${a + b} = ${p} Ω.`, ok: () => `${a * b} ÷ ${a + b} = ${p} Ω.`, bad: v => `${a * v.r2} ÷ ${a + v.r2} = ${fmt((a * v.r2) / (a + v.r2), 2)} Ω. You need ${p} Ω.` }); },
+    () => { const [a, b, V, I] = pick([[6, 3, 12, 6], [6, 6, 9, 3], [4, 4, 8, 4], [12, 6, 12, 3], [10, 10, 15, 3]]); return T({ subtopic: "Circuit Boss", scene: "7-4", start: { r1: a, r2: b, only: "p", V: 1 }, sol: { V }, goal: v => v.V === V, controls: [{ id: "V", label: "Battery", min: 1, max: 24, step: 1, unit: "V" }],
+      prompt: `${a} Ω and ${b} Ω are in parallel. Which battery sends a total current of <strong>${I} A</strong>?`, ml: `${a} Ω, ${b} Ω സമാന്തരമാണ്. ആകെ പ്രവാഹം ${I} A ആകാൻ ഏത് ബാറ്ററി വേണം?`, hint: `First the total resistance: ${a * b} ÷ ${a + b} = ${(a * b) / (a + b)} Ω. Then V = I × R.`, hintMl: `ആദ്യം ആകെ R = ${(a * b) / (a + b)} Ω. പിന്നെ V = I × R.`, why: `V = ${I} × ${(a * b) / (a + b)} = <strong>${V} V</strong>. The roads carry ${fmt(V / a, 2)} A and ${fmt(V / b, 2)} A.`, whyMl: `V = ${I} × ${(a * b) / (a + b)} = ${V} V.`, ok: () => `${fmt(V / a, 2)} A + ${fmt(V / b, 2)} A = ${I} A.`, bad: v => `${v.V} V sends ${fmt((v.V * (a + b)) / (a * b), 2)} A. You need ${I} A.` }); },
+  ]);
+})();
+
+
+/* ===== scenes_ch8.js ===== */
+/* Chapter 8, Sound */
+(() => {
+  "use strict";
+  const { P, clamp, lerp, ease, seg, num, W, TAU } = window.MS.motion;
+  const MED = { al: ["Aluminium", 6423, "#D3DAE4"], steel: ["Steel", 5944, "#BCC5D1"], sea: ["Sea water", 1525, "#9FD8F4"], water: ["Pure water", 1485, "#BFE4F6"], he: ["Helium", 968, "#F3E8FB"], air: ["Air", 343, "#F0F7FB"] };
+  /* air particles pushed to and fro: compressions travel outwards, each particle only shakes */
+  function airWave(k, x0, x1, y0, y1, reach, phase, wl, amp, n = 260) {
+    for (let i = 0; i < n; i++) { const rx = x0 + k.rnd(i) * (x1 - x0), ry = y0 + k.rnd(i + 500) * (y1 - y0), d = rx - x0; const a = d < reach ? amp * clamp((reach - d) / 14) : 0, dx = a * Math.sin((d / wl) * TAU - phase), dens = -Math.cos((d / wl) * TAU - phase) * (a ? 1 : 0); k.circ(rx + dx, ry, 1.9, { f: dens > 0.35 ? P.sky : "rgba(124,110,138,0.6)" }); }
+  }
+
+  window.MS.registerScenes({
+    "8-1": {
+      h: 300, dur: 6,
+      cap: ["Look for the part that shakes. Each shake pushes the air, and the push travels to the ear.",
+        "വിറയ്ക്കുന്ന ഭാഗം ഏതെന്ന് നോക്കൂ. ഓരോ വിറയലും വായുവിനെ തള്ളുന്നു, ആ തള്ളൽ ചെവിയിലെത്തുന്നു."],
+      ex: { i: 4 }, c: [{ i: 1 }, { i: 3 }],
+      clock: u => `${num(u * 6)} s`,
+      read(u, v) { const r = [["Leather membrane", "Mridangam"], ["Air column", "Flute"], ["String", "Veena"], ["Wings", "Honeybee"], ["Vocal cords", "Throat"]][v.i]; return [["Vibrating part", r[0]], ["Source", r[1]]]; },
+      draw(k, u, v) {
+        const t = k.s, on = clamp(u * 10) * clamp((1 - u) * 8 + (u >= 1 ? 1 : 0)), ph = t * 9; k.bg("#F6F1E6", P.paper); [drum, flute, veena, bee, throat][v.i](k, ph, on, t);
+        const x0 = 176; airWave(k, x0, 316, 66, 206, clamp(u * 3) * 150, ph, 40, 6.5 * on); k.person(334, 236, { sc: 1.9, col: P.sky }); k.text("pushes travel through the air", 252, 48, { size: 12, c: P.skyD });
+        const g = { y: 268 }; k.line(20, g.y, 340, g.y, P.line, 1.4); const pts = []; for (let i = 0; i <= 160; i++) { const q = i / 160; if (q > clamp(u * 1.05)) break; pts.push([20 + q * 320, g.y - Math.sin(q * 6 * 9) * 15 * clamp(q * 10)]); } k.poly(pts, { s: P.coral, w: 2.4, close: false }); k.text("movement of the vibrating part", 20, 244, { size: 12, a: "left", c: P.coralD });
+      },
+    },
+    "8-2": {
+      h: 318, dur: 6,
+      cap: ["Every medium starts at the same moment. Close-packed solids hand the push on fastest.",
+        "എല്ലാ മാധ്യമത്തിലും ഒരേ സമയം തുടങ്ങുന്നു. കണികകൾ അടുത്തിരിക്കുന്ന ഖരങ്ങളിലാണ് ശബ്ദം ഏറ്റവും വേഗം."],
+      ex: { storm: 1 }, c: [{ race: 1 }, { cr: 1 }],
+      TT: v => (v.storm ? 3 : v.race ? 1 : (v.d / MED[v.med][1]) * 1.15),
+      clock(u, v) { return v.cr ? `${num(u * 6)} s` : `t = ${num(u * this.TT(v), v.storm ? 1 : 2)} s`; },
+      read(u, v) { if (v.cr) return [["C: compression", "high pressure"], ["R: rarefaction", "low pressure"]]; const t = u * this.TT(v); if (v.storm) return [["Time", `${num(t)} s`], ["Sound has gone", `${num(343 * t, 0)} m`], ["Light", "arrived at once"]]; if (v.race) return [["Aluminium", `${num(Math.min(3000, 6423 * t), 0)} m`], ["Pure water", `${num(Math.min(3000, 1485 * t), 0)} m`], ["Air", `${num(343 * t, 0)} m`]]; const s = MED[v.med][1]; return [["Speed", `${s} m/s`], ["Distance", `${num(Math.min(v.d, s * t), 0)} m`], ["Time needed", `${num(v.d / s, 2)} s`]]; },
+      draw(k, u, v) {
+        if (v.storm) return storm(k, u); if (v.cr) return cr(k, u); if (v.race) return race(k, u);
+        const [n, s, col] = MED[v.med], T = this.TT(v), t = u * T, x = d => 34 + (d / v.d) * 286; k.bg(); const D = Math.min(v.d, s * t), Da = Math.min(v.d, 343 * t);
+        [[n, D, 30, col, P.coral], ["Air, to compare", Da, 92, "#F0F7FB", P.sky]].forEach(([l, d, y, c, pc]) => { k.text(l, 34, y - 10, { size: 12.5, a: "left" }); k.rect(34, y, 286, 30, { f: c, s: P.ink, w: 1.8, r: 5 }); for (let i = 0; i < 6; i++) { const xx = x(d) - i * 9; if (xx > 36 && d > 0) k.alpha(1 - i / 6, () => k.line(xx, y + 4, xx, y + 26, pc, 3)); } k.at(24, y + 15, u < 0.06 ? -0.5 + u * 8 : 0, () => { k.line(0, 0, 0, -22, P.wood, 4); k.rect(-8, -28, 16, 9, { f: P.steelD, s: P.ink, w: 1.4 }); }); k.circ(334, y + 15, 9, { f: d >= v.d ? P.gold : "#EFE8DC", s: P.ink, w: 1.8 }); k.text(d >= v.d ? "heard!" : `${num(d, 0)} m`, 320, y - 10, { size: 12.5, a: "right", c: pc === P.coral ? P.coralD : P.skyD }); });
+        const g = k.graph({ x: 48, y: 164, w: 288, h: 118, xr: [0, T], yr: [0, v.d * 1.1], xl: "time (s)", yl: "distance (m)" }); g.line(q => s * q, 0, Math.min(t, v.d / s), P.coral, 3.4); g.line(q => 343 * q, 0, t, P.sky, 3); g.dot(Math.min(t, v.d / s), D, P.coral); g.dot(t, Da, P.sky); if (D >= v.d) k.text(`${v.d} ÷ ${s} = ${num(v.d / s, 2)} s`, 330, 258, { size: 12.5, a: "right", c: P.coralD });
+      },
+    },
+    "8-3": {
+      h: 300, dur: 7,
+      cap: ["Follow the sound: pushes of air shake the eardrum, three tiny bones pass it on, and the inner ear sends a signal to the brain.",
+        "ശബ്ദത്തെ പിന്തുടരൂ: വായുവിന്റെ തള്ളൽ കർണപടത്തെ വിറപ്പിക്കുന്നു, മൂന്ന് ചെറിയ അസ്ഥികൾ കൈമാറുന്നു, ആന്തരകർണം തലച്ചോറിലേക്ക് സന്ദേശം അയയ്ക്കുന്നു."],
+      ex: { i: 9 }, c: [{ i: 2 }, { i: 8 }],
+      span: i => [[0, 0.3], [0.1, 0.45], [0.35, 0.68], [0.55, 1]][i] || [0, 1],
+      at(u, v) { const [a, b] = this.span(v.i); return lerp(a, b, u); },
+      clock(u, v) { if (v.i === 8) return "vacuum"; const q = this.at(u, v); return q < 0.2 ? "pinna" : q < 0.42 ? "canal" : q < 0.58 ? "eardrum" : q < 0.78 ? "inner ear" : "brain"; },
+      read(u, v) { if (v.i === 8) return [["Air in the jar", `${num((1 - seg(u, 0.1, 0.8)) * 100, 0)}%`], ["Bell", "still ringing"], ["You hear", u > 0.8 ? "nothing" : "less and less"]]; const q = this.at(u, v); return [["Sound is now", q < 0.42 ? "waves in air" : q < 0.62 ? "shaking parts" : q < 0.74 ? "waves in liquid" : "nerve signal"]]; },
+      draw(k, u, v) { if (v.i === 8) vacuum(k, u); else ear(k, this.at(u, v), v.i); },
+    },
+    "8-4": {
+      h: 300, dur: 6.5,
+      cap: ["The pen draws what the air does. Music repeats the same shape again and again, noise never does.",
+        "വായുവിന്റെ ചലനമാണ് പേന വരയ്ക്കുന്നത്. സംഗീതത്തിൽ ഒരേ രൂപം ആവർത്തിക്കുന്നു, ഒച്ചയിൽ ആവർത്തനമില്ല."],
+      ex: { i: 2 }, c: [{ i: 0 }, { i: 0 }],
+      clock: u => `${num(u * 6.5)} s`,
+      read(u, v) { return v.i === 2 ? [["Horn at the road", "80 dB"], ["In the classroom", `${num(80 - 8 * seg(u, 0.2, 0.45) - 14 * seg(u, 0.5, 0.75), 0)} dB`]] : v.i ? [["Shape", "never repeats"], ["Sound", "noise"]] : [["Shape", "repeats"], ["Sound", "music"]]; },
+      draw(k, u, v) {
+        if (v.i === 2) return school(k, u); const f = v.i ? q => (k.rnd(Math.floor(q * 9)) * 2 - 1) * (1 - (q * 9) % 1) + (k.rnd(Math.floor(q * 9) + 1) * 2 - 1) * ((q * 9) % 1) : q => Math.sin(q * TAU) * 0.72 + Math.sin(q * 2 * TAU) * 0.28, t = u * 6.5, y0 = 82, A = 44; k.bg("#F6F1E6", P.paper); k.rect(74, 26, 280, 112, { f: "#FFF", s: P.ink, w: 1.8, r: 6 }); k.line(74, y0, 354, y0, P.line, 1.4); const now = f(t * 1.4), pts = []; for (let i = 0; i <= 220; i++) { const q = t * 1.4 - (i / 220) * 5; if (q < 0) break; pts.push([92 + (i / 220) * 258, y0 - f(q) * A]); } k.clip(74, 26, 280, 112, () => k.poly(pts, { s: v.i ? P.coral : P.mint, w: 3, close: false })); k.line(40, y0 - now * A, 90, y0 - now * A, P.ink, 3); k.circ(91, y0 - now * A, 4, { f: P.ink }); k.circ(36, y0, 26, { s: P.steelD, w: 4 }); k.oval(36 + now * 4, y0, 7, 22, { f: v.i ? P.coralL : P.mintL, s: P.ink, w: 2 });
+        if (!v.i && u > 0.5) for (let i = 0; i < 3; i++) { const s = 258 / 5, x = 92 + (((t * 1.4) % 1) + 0.25) * s + i * s; if (x + s < 352) { k.line(x, 128, x + s, 128, P.mintD, 2.4); k.line(x, 123, x, 133, P.mintD, 2.4); k.line(x + s, 123, x + s, 133, P.mintD, 2.4); } }
+        k.text(v.i ? "no part looks like another part" : "the same piece, over and over", 214, 154, { size: 13, c: v.i ? P.coralD : P.mintD }); const ph = t * 1.4 * TAU; for (let i = 0; i < 240; i++) { const d = k.rnd(i) * 230, y = 178 + k.rnd(i + 300) * 72, q = t * 1.4 - d / 52, dx = q > 0 ? f(q) * 9 : 0; k.circ(98 + d + dx, y, 1.9, { f: "rgba(30,130,184,0.75)" }); } v.i ? drill(k, t) : fork(k, now); k.text(v.i ? "road drill: irregular vibrations" : "tuning fork: regular vibrations", 200, 274, { size: 13 });
+      },
+    },
+  });
+
+  function drum(k, ph, on) { const a = Math.sin(ph) * 7 * on; k.poly([[46, 98], [150, 74], [150, 206], [46, 182]], { f: "#B9713D", s: P.ink, w: 2.4 }); for (let i = 0; i < 6; i++) k.line(52 + i * 19, 98 - i * 4.4, 52 + i * 19, 182 + i * 4.4, "#7A431F", 1.6); k.oval(46, 140, 12, 42, { f: "#F2E4C8", s: P.ink, w: 2 }); k.c.beginPath(); k.c.moveTo(150, 74); k.c.quadraticCurveTo(150 + 14 + a * 2.2, 140, 150, 206); k.c.quadraticCurveTo(136, 140, 150, 74); k.style({ f: "#F7E9CF", s: P.ink, w: 2.4 }); k.circ(154 + a, 140, 10, { f: "#4A3428" }); k.tag("membrane shakes", 92, 42, { c: P.coralD }); k.arrow(150, 54, 154, 70, P.coral, 3); }
+  function flute(k, ph, on) { k.at(12, 158, -0.12, () => { k.rect(0, -14, 160, 28, { f: "#D9A45B", s: P.ink, w: 2.4, r: 8 }); k.rect(8, -8, 146, 16, { f: "#FFF6E0", r: 6 }); for (let i = 0; i < 60; i++) { const x = 12 + k.rnd(i) * 138, y = -6 + k.rnd(i + 80) * 12; k.circ(x + Math.sin((x / 138) * Math.PI) * Math.sin(ph) * 9 * on, y, 1.8, { f: P.sky }); } for (let i = 0; i < 6; i++) k.circ(50 + i * 17, -14, 3.6, { f: P.ink }); }); k.tag("air inside shakes", 92, 88, { c: P.skyD }); k.arrow(92, 102, 92, 132, P.sky, 3); k.text("blow", 26, 190, { size: 12.5 }); }
+  function veena(k, ph, on) { k.oval(44, 164, 34, 30, { f: "#B9713D", s: P.ink, w: 2.4 }); k.rect(44, 152, 126, 18, { f: "#C98F55", s: P.ink, w: 2, r: 4 }); [146, 134, 122].forEach((y, i) => { const a = Math.sin(ph * (1 + i * 0.25)) * (i === 0 ? 12 : 5) * on; k.c.beginPath(); k.c.moveTo(30, y); k.c.quadraticCurveTo(100, y + a * 2, 168, y); k.style({ s: i ? P.steelD : P.coral, w: i ? 1.8 : 3 }); if (i === 0) { k.alpha(0.25, () => { k.c.beginPath(); k.c.moveTo(30, y); k.c.quadraticCurveTo(100, y - a * 2, 168, y); k.style({ s: P.coral, w: 2 }); }); } }); k.line(30, 116, 30, 156, P.ink, 4); k.line(168, 116, 168, 156, P.ink, 4); k.tag("string shakes", 96, 82, { c: P.coralD }); }
+  function bee(k, ph, on) { const f = Math.sin(ph * 2.4) * on; k.at(90, 140, 0, () => { [1, 0.55].forEach((al, i) => k.alpha(al * 0.8, () => { k.oval(-6, -34 + (i ? -f : f) * 16, 15, 34, { f: "rgba(198,231,246,0.85)", s: P.skyD, w: 1.8 }, 0.35 + (i ? -f : f) * 0.7); k.oval(16, -32 + (i ? -f : f) * 14, 12, 28, { f: "rgba(198,231,246,0.85)", s: P.skyD, w: 1.8 }, 0.7 + (i ? -f : f) * 0.6); })); k.oval(0, 6, 44, 22, { f: P.gold, s: P.ink, w: 2.4 }); [-18, 0, 18].forEach(x => k.rect(x - 4, -14 + Math.abs(x) * 0.12, 8, 40 - Math.abs(x) * 0.24, { f: P.ink, r: 3 })); k.circ(46, 2, 13, { f: "#6B4B1F", s: P.ink, w: 2 }); k.circ(51, -2, 3.4, { f: "#FFF" }); k.line(52, -8, 62, -22, P.ink, 2); }); k.tag("wings beat very fast", 92, 210, { c: P.coralD }); }
+  function throat(k, ph, on, t) { const o = Math.abs(Math.sin(ph)) * 9 * on; k.poly([[60, 30], [126, 30], [136, 70], [118, 96], [118, 150], [132, 220], [44, 220], [62, 150], [58, 96], [48, 70]], { f: "#F7D9C4", s: P.ink, w: 2.2 }); k.rect(78, 92, 26, 128, { f: "#FFF6F0", s: P.coral, w: 1.6 }); k.poly([[78, 134], [90 - o / 2, 142], [78, 150]], { f: P.coral, s: P.ink, w: 1.8 }); k.poly([[104, 134], [92 + o / 2, 142], [104, 150]], { f: P.coral, s: P.ink, w: 1.8 }); for (let i = 0; i < 10; i++) { const q = (t * 0.7 + i / 10) % 1; if (on > 0) k.circ(91 + (k.rnd(i) - 0.5) * 12 * Math.abs(q - 0.6) * 2, 216 - q * 124, 2.4, { f: P.sky }); } k.tag("vocal cords", 40, 142, { c: P.coralD, size: 12 }); k.text("air from lungs", 90, 232, { size: 12, c: P.skyD }); }
+  function storm(k, u) {
+    const t = u * 3, d = 343 * t, X = q => 66 + (q / 1029) * 236; k.bg("#3C4566", "#8C97B5"); [[52, 44, 26], [78, 38, 30], [104, 48, 22]].forEach(([x, y, r]) => k.circ(x, y, r, { f: "#C9CEDC" })); if (t < 0.5 || (t > 0.6 && t < 0.7)) k.poly([[72, 62], [56, 104], [70, 104], [58, 150], [90, 92], [76, 92], [86, 62]], { f: P.gold, s: "#FFF", w: 2 }); k.rect(0, 168, W, 24, { f: "#4F6B50" }); k.person(312, 168, { sc: 1.5, col: P.coral, arm: t >= 3 ? [-10, -30] : [6, 4], arm2: t >= 3 ? [10, -30] : [-6, 4] });
+    if (t < 0.35) k.line(80, 96, 300, 118, "rgba(255,240,150,0.95)", 5); for (let i = 0; i < 5; i++) { const q = d - i * 34; if (q > 0) k.alpha(1 - i / 6, () => k.arc(66, 122, X(q) - 66, -16, 16, { s: "#FFF", w: 3 })); } k.text(t < 0.35 ? "flash seen at once" : t >= 3 ? "BOOM! 3 seconds later" : "sound is still on the way", 196, 26, { size: 13.5, c: "#FFF", halo: false }); k.tag(`${num(t)} s`, 320, 60, { c: P.coralD, size: 15 });
+    const g = k.graph({ panel: 1, x: 54, y: 218, w: 282, h: 62, xr: [0, 3], yr: [0, 1100], xs: 1, ys: 500, xl: "time (s)", yl: "how far the sound has gone (m)" }); g.line(q => 343 * q, 0, t, P.coral, 3.4); g.dot(t, d, P.gold); if (u > 0.9) k.text("343 × 3 = 1029 m", 240, 262, { size: 13, c: P.coralD });
+  }
+  function race(k, u) { k.bg(); k.text("same start, same moment", 180, 14, { size: 13 }); Object.values(MED).forEach(([n, s, c], i) => { const y = 34 + i * 44, d = Math.min(1, (s * u) / 3000), x = 100 + d * 226; k.text(n, 94, y + 13, { size: 12.5, a: "right" }); k.rect(100, y, 240, 26, { f: c, s: P.ink, w: 1.6, r: 5 }); for (let j = 0; j < 6; j++) { const xx = x - j * 8; if (xx > 102 && u > 0) k.alpha(1 - j / 6, () => k.line(xx, y + 4, xx, y + 22, i < 2 ? P.coral : i < 4 ? P.sky : P.plum, 3)); } k.text(d >= 1 ? `there after ${num(3000 / s, 2)} s` : `${s} m/s`, d >= 1 ? 214 : Math.min(300, x + 34), y + 13, { size: 11.5 }); }); k.text("solids  >  liquids  >  gases      track: 3000 m, 1 s", 180, 306, { size: 12.5, c: P.mintD }); }
+  function cr(k, u) {
+    const ph = u * 6 * 5, wl = 74, a = 12; k.bg("#F6F1E6", P.paper); const sx = 26 + Math.sin(ph) * a * -1; k.rect(4, 64, 14, 92, { f: P.steelD, s: P.ink, w: 2 }); k.poly([[18, 78], [sx + 4, 60], [sx + 4, 160], [18, 142]], { f: P.peachL, s: P.ink, w: 2 }); k.text("loudspeaker", 6, 178, { size: 12, a: "left" }); airWave(k, 42, 352, 62, 158, 400, ph, wl, a, 620); const one = 42 + 3 * wl; k.circ(one + a * Math.sin(3 * TAU - ph), 110, 5.5, { f: P.coral, s: P.ink, w: 1.6 }); k.line(one - a, 172, one + a, 172, P.coral, 2.4);
+    for (let i = -1; i < 5; i++) { const x = 42 + ((ph / TAU + 0.5 + i) % 5) * wl; const c = x; if (c > 50 && c < 346) k.text("C", c, 48, { size: 15, c: P.skyD }); const r = c + wl / 2; if (r > 50 && r < 346) k.text("R", r, 48, { size: 15, c: P.mute }); }
+    const pts = []; for (let x = 42; x <= 350; x += 3) pts.push([x, 238 + Math.cos(((x - 42) / wl) * TAU - ph) * 26]); k.line(42, 238, 350, 238, P.line, 1.4); k.poly(pts, { s: P.sky, w: 3, close: false }); k.text("pressure", 42, 202, { size: 12.5, a: "left" }); k.text("The red particle only shakes; the pattern travels", 180, 292, { size: 12 }); k.text("C: packed close, high pressure", 180, 20, { size: 13, c: P.skyD });
+  }
+  function ear(k, q, sel) {
+    const t = k.s, ph = t * 10, hl = [q < 0.2, q >= 0.2 && q < 0.42, q >= 0.42 && q < 0.58, q >= 0.58]; k.bg("#FFF6EE"); k.poly([[96, 30], [360, 30], [360, 262], [110, 262]], { f: "#F7D9C4" });
+    k.c.beginPath(); k.c.moveTo(112, 70); k.c.bezierCurveTo(40, 26, 30, 150, 84, 190); k.c.bezierCurveTo(96, 204, 104, 190, 104, 172); k.c.lineTo(112, 160); k.c.closePath(); k.style({ f: hl[0] ? P.gold : "#F2C39A", s: P.ink, w: 2.4 }); k.rect(104, 112, 92, 36, { f: hl[1] ? "#FFE9A6" : "#FFF9F2", s: P.ink, w: 2 }); k.rect(98, 114, 12, 32, { f: hl[1] ? "#FFE9A6" : "#FFF9F2" });
+    const sh = (s, e) => (q > s && q < e ? 1 : 0), dr = Math.sin(ph) * 6 * sh(0.38, 0.95); const wx = lerp(-60, 190, clamp(q / 0.44)); for (let i = 0; i < 8; i++) { const x = wx - i * 16; if (x > 4 && x < 190 && q < 0.98) { const inC = x > 100, h = inC ? 14 : 34; k.alpha(1 - i * 0.09, () => k.arc(x - 16, 130, 16 + (inC ? 0 : 10), -h * 1.6, h * 1.6, { s: P.sky, w: 3 })); } }
+    k.c.beginPath(); k.c.moveTo(196, 108); k.c.quadraticCurveTo(200 + dr, 130, 196, 152); k.style({ s: hl[2] ? P.coral : P.coralD, w: hl[2] ? 6 : 4 }); const b = Math.sin(ph) * 4 * sh(0.46, 0.95); k.line(200 + dr / 2, 128, 216 + b, 112, "#E9E4D8", 7); k.line(216 + b, 112, 230 + b, 126, "#E9E4D8", 7); k.line(230 + b, 126, 244 + b, 128, "#E9E4D8", 7); k.poly([[200 + dr / 2, 128], [216 + b, 112], [230 + b, 126], [244 + b, 128]], { s: P.ink, w: 1.4, close: false });
+    /* cochlea */ const spiral = []; for (let a = 0; a <= 4.6 * Math.PI; a += 0.15) { const r = 32 - a * 1.95; spiral.push([280 + Math.cos(a + Math.PI) * r, 134 + Math.sin(a + Math.PI) * r]); } k.poly(spiral, { s: P.ink, w: 13, close: false }); k.poly(spiral, { s: hl[3] && q < 0.78 ? P.gold : "#DFD6F8", w: 9, close: false }); const cq = seg(q, 0.58, 0.74); if (cq > 0 && cq < 1) { const n = Math.floor(cq * (spiral.length - 1)); for (let i = 0; i < 6; i++) if (n - i * 3 > 0) { const p = spiral[n - i * 3]; k.circ(p[0], p[1], 3.4 - i * 0.4, { f: P.sky }); } }
+    /* nerve */ const nerve = [[300, 154], [320, 176], [326, 214], [340, 240]]; k.poly(nerve, { s: P.goldD, w: 7, close: false }); k.poly(nerve, { s: "#FFE9A6", w: 4, close: false }); const nq = seg(q, 0.72, 1); if (nq > 0) for (let i = 0; i < 4; i++) { const f = clamp(nq * 1.4 - i * 0.12); if (f > 0 && f < 1) { const a = f * 3, j = Math.min(2, Math.floor(a)); k.circ(lerp(nerve[j][0], nerve[j + 1][0], a - j), lerp(nerve[j][1], nerve[j + 1][1], a - j), 4.6, { f: P.coral, s: "#FFF", w: 1.4 }); } }
+    k.text("pinna", 46, 208, { size: 12.5, c: hl[0] ? P.coralD : P.soft }); k.text("auditory canal", 150, 166, { size: 12.5, c: hl[1] ? P.coralD : P.soft }); k.text("eardrum", 196, 92, { size: 12.5, c: hl[2] ? P.coralD : P.soft }); k.text("inner ear", 284, 88, { size: 12.5, c: hl[3] && q < 0.78 ? P.coralD : P.soft }); k.text("to the brain", 316, 254, { size: 12.5, c: q >= 0.78 ? P.coralD : P.soft });
+    k.tag(hl[0] ? "The pinna gathers the waves" : hl[1] ? "The canal leads them inwards" : hl[2] ? "The eardrum shakes with them" : q < 0.74 ? "Liquid in the inner ear moves" : "A nerve signal runs to the brain", 180, 282, { c: P.skyD, size: 13 });
+  }
+  function vacuum(k, u) {
+    const air = 1 - seg(u, 0.1, 0.8), t = k.s; k.bg("#EEF3F8", P.paper); k.rect(60, 214, 170, 14, { f: P.steelD, s: P.ink, w: 2, r: 4 }); k.c.beginPath(); k.c.moveTo(78, 214); k.c.lineTo(78, 110); k.c.bezierCurveTo(78, 34, 212, 34, 212, 110); k.c.lineTo(212, 214); k.c.closePath(); k.style({ f: `rgba(198,231,246,${0.15 + 0.5 * air})`, s: P.ink, w: 2.6 }); for (let i = 0; i < 130; i++) if (k.rnd(i) < air) k.circ(86 + k.rnd(i + 40) * 118 + Math.sin(t * 5 + i) * 1.6, 88 + k.rnd(i + 90) * 118, 1.8, { f: P.sky });
+    k.line(145, 58, 145, 104, P.steelD, 2); const s = Math.sin(t * 22) * 0.14 * (u > 0 && u < 1 ? 1 : 0); k.at(145, 104, s, () => { k.poly([[-8, 0], [8, 0], [14, 26], [22, 36], [-22, 36], [-14, 26]], { f: P.gold, s: P.ink, w: 2.2 }); k.circ(0, 40, 5, { f: P.ink }); }); for (let i = 0; i < 4; i++) { const q = (t * 0.7 + i / 4) % 1; k.alpha(air * (1 - q), () => { k.arc(145, 126, 30 + q * 110, -28, 28, { s: P.coral, w: 3 }); }); }
+    k.line(230, 221, 268, 221, P.steelD, 6); k.rect(266, 200, 60, 38, { f: P.coral, s: P.ink, w: 2, r: 5 }); k.text("air pump", 296, 250, { size: 12.5 }); if (air > 0 && air < 1) for (let i = 0; i < 3; i++) k.circ(330 + ((t * 40 + i * 12) % 26), 214 + i * 6, 2.4, { f: P.sky }); k.person(318, 178, { sc: 1.35, col: P.mint }); k.bar(20, 200, 24, 120, air, P.sky, "air"); k.text(air > 0.6 ? "loud bell" : air > 0.05 ? "the sound fades" : "silence, though the bell still shakes", 180, 278, { size: 13.5, c: air > 0.05 ? P.skyD : P.coralD });
+  }
+  function fork(k, a) { k.line(48, 252, 48, 226, P.steelD, 7); k.poly([[36 - a * 3, 176], [40, 220], [48, 228], [56, 220], [60 + a * 3, 176]], { s: P.steelD, w: 7, close: false }); }
+  function drill(k, t) { const j = (k.rnd(Math.floor(t * 14)) - 0.5) * 6; k.rect(34, 176 + j, 28, 40, { f: P.gold, s: P.ink, w: 2, r: 4 }); k.line(28, 180 + j, 68, 180 + j, P.ink, 5); k.line(48, 216 + j, 48, 248 + j * 0.5, P.steelD, 6); for (let i = 0; i < 5; i++) k.circ(48 + (k.rnd(i + Math.floor(t * 9)) - 0.5) * 50, 250 - k.rnd(i * 3 + Math.floor(t * 9)) * 16, 2.6, { f: P.wood }); }
+  function school(k, u) {
+    const wall = seg(u, 0.18, 0.3), tr = ease(seg(u, 0.3, 0.62)), t = k.s, L = 80 - 8 * seg(u, 0.2, 0.45) - 14 * seg(u, 0.5, 0.75); k.bg("#DDF0FA", P.paper); k.rect(0, 190, W, 14, { f: "#BFDFAE" }); k.rect(0, 200, 110, 20, { f: P.road }); k.car(96, 206, { sc: 1.15, col: P.gold }); k.rect(258, 98, 92, 94, { f: "#FBEBD3", s: P.ink, w: 2.2 }); k.poly([[248, 98], [304, 62], [360, 98]], { f: P.coral, s: P.ink, w: 2.2 }); [272, 314].forEach(x => k.rect(x, 118, 24, 24, { f: P.skyL, s: P.ink, w: 1.8 })); k.text("school", 304, 86, { size: 12, c: "#FFF", halo: false });
+    if (wall > 0) k.rect(228, 190 - 44 * wall, 12, 44 * wall, { f: "#C08B6B", s: P.ink, w: 1.8 }); [150, 176, 202].forEach((x, i) => { if (tr > 0.05) k.tree(x, 192, 0.3 + 2 * tr * (0.9 + 0.1 * i)); });
+    for (let i = 0; i < 6; i++) { const q = ((t * 0.45 + i / 6) % 1), x = 104 + q * 190; let a = 1; if (x > 150) a *= lerp(1, 0.45, tr); if (x > 228) a *= lerp(1, 0.55, wall); k.alpha(a * (1 - q * 0.25), () => k.arc(96, 176, x - 96, -20, 24, { s: P.coral, w: 2 + 3 * a })); } if (u > 0.8) { k.circ(36, 70, 24, { f: "#FFF", s: P.coral, w: 5 }); k.poly([[24, 66], [36, 66], [46, 58], [46, 82], [36, 74], [24, 74]], { f: P.ink }); k.line(20, 54, 52, 86, P.coral, 5); k.text("no horn", 36, 106, { size: 12.5, c: P.coralD }); }
+    k.text("loudness in class", 70, 242, { size: 12.5 }); k.rect(134, 233, 190, 18, { f: "#EFE8DC", r: 5 }); k.rect(134, 233, 190 * clamp((L - 40) / 45), 18, { f: L > 70 ? P.coral : L > 62 ? P.gold : P.mint, r: 5 }); k.text(`${num(L, 0)} dB`, 338, 242, { size: 12.5 }); k.text(u < 0.3 ? "wall built: some sound is stopped" : u < 0.8 ? "trees grown: leaves soak up more" : "and a no-horn zone stops it at the start", 180, 280, { size: 13, c: P.mintD });
+  }
+
+  /* ---- Visual Lab ---- */
+  window.MS.registerScenes({
+    "lab-8": { h: 268, dur: 6, cap: ["More shakes per second: a higher note and shorter waves. Bigger shakes: a louder sound.", "ഒരു സെക്കൻഡിൽ കൂടുതൽ കമ്പനം: സ്ഥായി കൂടും. വലിയ കമ്പനം: ഉച്ചത കൂടും."], clock: u => `${num(u * 6)} s`, read: (u, v) => [["Frequency", `${v.f} Hz`], ["Loudness", `${v.a}%`], ["Wavelength in air", `${num(343 / v.f, 2)} m`]],
+      draw(k, u, v) { const wl = (343 / v.f) * 110, ph = k.s * 7 * (v.f / 440), a = (v.a / 100) * Math.min(13, wl / 6.4); k.bg("#F6F1E6", P.paper); const sx = 28 - Math.sin(ph) * a; k.rect(4, 36, 14, 80, { f: P.steelD, s: P.ink, w: 2 }); k.poly([[18, 50], [sx + 4, 32], [sx + 4, 120], [18, 102]], { f: P.peachL, s: P.ink, w: 2 }); airWave(k, 42, 352, 32, 120, 400, ph, wl, a, 560); k.line(42, 196, 350, 196, P.line, 1.4); const pts = []; for (let x = 42; x <= 350; x += 2) pts.push([x, 196 - Math.sin(((x - 42) / wl) * TAU - ph) * 0.52 * v.a]); k.poly(pts, { s: P.plum, w: 3, close: false }); k.arrow(60, 136, 60 + wl, 136, P.coral, 2.2); k.arrow(60 + wl, 136, 60, 136, P.coral, 2.2); k.text("one wavelength", 66 + wl, 136, { size: 12, a: "left", c: P.coralD }); } },
+  });
+  let playNote = null;
+  window.MS.registerLabs({
+    8: window.MS.sceneLab({
+      missions: window.MS.labs[8].missions, extra: `<button type="button" class="btn btn-sm btn-gold" data-note="1" style="margin-top:0.6rem;">♪ Play Tone</button>`,
+      tabs: [{ label: "Sound wave", scene: "lab-8", vals: { f: 440, a: 50 }, controls: [{ id: "f", label: "Frequency (pitch)", min: 220, max: 880, step: 20, unit: "Hz" }, { id: "a", label: "Amplitude (loudness)", min: 10, max: 100, step: 5, unit: "%" }] }, { label: "Medium race", scene: "8-2", vals: { race: 1 }, controls: [] }],
+      check(v, tab, mark, u) { if (u < 1) return; if (tab === 1) mark(3); else if (v.a !== 50) mark(2); },
+      wire(host, vals, mark) {
+        host.querySelector("[data-note]").onclick = () => { const v = vals(); if (window.MS.state.muted || !v.f) return; try { const AC = window.AudioContext || window.webkitAudioContext; const c = playNote || (playNote = new AC()); if (c.state === "suspended") c.resume(); const o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.frequency.value = v.f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime((v.a / 100) * 0.2, t + 0.03); g.gain.linearRampToValueAtTime(0.0001, t + 0.9); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.95); } catch (_) {} if (v.f > 600) mark(1); };
+      },
+    }),
+  });
+
+  /* ---- Six stages ---- */
+  const { pick, fmt } = window.MS, T = window.MS.sceneTask, tune = window.INTERACTIVE_PLAY[8];
+  const parts = ["Stretched membrane", "Air column", "String", "Wings", "Vocal cords"];
+  window.MS.registerPlay(8, [
+    () => { const [n, w, wm] = pick([[0, "a mridangam", "മൃദംഗത്തിൽ"], [1, "a flute", "ഓടക്കുഴലിൽ"], [2, "a veena", "വീണയിൽ"], [3, "a honeybee", "തേനീച്ചയിൽ"], [4, "your own voice", "നമ്മുടെ ശബ്ദത്തിൽ"]]); return T({ subtopic: "Sound Production & Vibrations", scene: "8-1", start: { i: n }, choices: parts.map((p, j) => ({ label: p, ok: j === n, why: "Watch which part shakes in the picture." })),
+      prompt: `Which part shakes to make the sound in <strong>${w}</strong>?`, ml: `${wm} ശബ്ദമുണ്ടാകാൻ കമ്പനം ചെയ്യുന്ന ഭാഗം ഏത്?`, hint: `No shaking, no sound. Find the part that moves to and fro.`, hintMl: `കമ്പനമില്ലെങ്കിൽ ശബ്ദമില്ല. ഏത് ഭാഗമാണ് മുന്നോട്ടും പിന്നോട്ടും നീങ്ങുന്നത്?`, why: `Every sound starts with something vibrating. Here it is the <strong>${parts[n].toLowerCase()}</strong>.`, whyMl: `ഓരോ ശബ്ദവും ഒരു കമ്പനത്തിൽ നിന്നാണ് തുടങ്ങുന്നത്.`, ok: () => `${parts[n]}.` }); },
+    () => tune(2),
+    () => T({ subtopic: "Speed of Sound in Media", scene: "8-2", start: { race: 1 }, choices: [{ label: "Air, water, aluminium", why: "Air came last." }, { label: "Aluminium, water, air", ok: true }, { label: "Water, aluminium, air", why: "The solid was first." }, { label: "All the same", why: "The six tracks finish at very different times." }],
+      prompt: `Sound starts in six media at the same moment. In which order does it arrive, <strong>fastest first</strong>?`, ml: `ആറ് മാധ്യമങ്ങളിൽ ഒരേ സമയം ശബ്ദം പുറപ്പെടുന്നു. ഏത് ക്രമത്തിലാണ് എത്തുക (വേഗം കൂടിയത് ആദ്യം)?`, hint: `In solids the particles touch their neighbours most closely.`, hintMl: `ഖരങ്ങളിൽ കണികകൾ ഏറ്റവും അടുത്താണ്.`, why: `Aluminium 6423, water 1485 and air 343 m/s: <strong>solids &gt; liquids &gt; gases</strong>.`, whyMl: `അലുമിനിയം 6423, ജലം 1485, വായു 343 m/s: ഖരം > ദ്രാവകം > വാതകം.`, ok: () => `Solids, then liquids, then gases.` }),
+    () => { const m = pick(["steel", "sea", "al"]), t = m === "sea" ? 2 : pick([0.5, 1]), s = MED[m][1], d = Math.round((s * t) / 500) * 500; return T({ subtopic: "Distance = speed × time", scene: "8-2", start: { med: m, d: 500 }, sol: { d }, goal: v => v.d === d, controls: [{ id: "d", label: "Distance", min: 500, max: 6500, step: 500, unit: "m" }],
+      prompt: `Sound runs through ${MED[m][0].toLowerCase()} (${s} m/s). Set the distance it covers in about <strong>${num(d / s, 2)} s</strong>.`, ml: `ശബ്ദവേഗം ${s} m/s. ഏകദേശം ${num(d / s, 2)} സെക്കൻഡിൽ ശബ്ദം സഞ്ചരിക്കുന്ന ദൂരം ക്രമീകരിക്കൂ.`, hint: `Distance = speed × time = ${s} × ${num(d / s, 2)}.`, hintMl: `ദൂരം = വേഗം × സമയം = ${s} × ${num(d / s, 2)}.`, why: `${s} × ${num(d / s, 2)} ≈ <strong>${d} m</strong>. In the same time sound in air goes only ${fmt((343 * d) / s, 0)} m.`, whyMl: `${s} × ${num(d / s, 2)} ≈ ${d} m. ഇതേ സമയം വായുവിൽ ${fmt((343 * d) / s, 0)} m മാത്രം.`, ok: () => `${d} ÷ ${s} = ${num(d / s, 2)} s.`, bad: v => `${v.d} m takes ${num(v.d / s, 2)} s.` }); },
+    () => { const n = pick([0, 2, 3]), what = ["gathers the sound waves", "", "shakes first when the waves arrive", "turns the shaking into a nerve signal"][n], wm = ["ശബ്ദതരംഗങ്ങളെ ശേഖരിക്കുന്നത്", "", "തരംഗങ്ങൾ എത്തുമ്പോൾ ആദ്യം കമ്പനം ചെയ്യുന്നത്", "കമ്പനത്തെ നാഡീസന്ദേശമാക്കുന്നത്"][n]; return T({ subtopic: "Human Ear & Sensing Sound", scene: "8-3", start: { i: 9 }, choices: ["Pinna", "Auditory canal", "Eardrum (tympanum)", "Inner ear"].map((l, j) => ({ label: l, vals: { i: j }, ok: j === n, why: `Watch the highlighted part. You need the part that ${what}.` })),
+      prompt: `Which part of the ear <strong>${what}</strong>?`, ml: `ചെവിയിൽ ${wm} ഏത് ഭാഗമാണ്?`, hint: `Pinna → canal → eardrum → inner ear → brain.`, hintMl: `പിന്ന → കർണനാളം → കർണപടം → ആന്തരകർണം → തലച്ചോറ്.`, why: `The <strong>${["pinna", "", "eardrum", "inner ear"][n]}</strong> ${what}.`, whyMl: `${wm} ${["പിന്നയാണ്", "", "കർണപടമാണ്", "ആന്തരകർണമാണ്"][n]}.`, ok: () => `Right, that part ${what}.` }); },
+    () => { const n = pick([0, 1]); return T({ subtopic: "Sound Boss: music or noise", scene: "8-4", start: { i: n }, choices: [{ label: "Music", ok: n === 0, why: "Look for a piece that repeats. There is none." }, { label: "Noise", ok: n === 1, why: "The same piece comes again and again." }],
+      prompt: `Watch the trace that the pen draws. Is this <strong>music or noise</strong>?`, ml: `പേന വരയ്ക്കുന്ന രേഖ നോക്കൂ. ഇത് സംഗീതമോ ഒച്ചയോ?`, hint: `Does one piece of the line repeat?`, hintMl: `വരയുടെ ഒരു ഭാഗം ആവർത്തിക്കുന്നുണ്ടോ?`, why: n ? `The shape never repeats: irregular vibrations are <strong>noise</strong>.` : `The same shape repeats: regular vibrations are <strong>music</strong>.`, whyMl: n ? `രൂപം ആവർത്തിക്കുന്നില്ല: ക്രമരഹിത കമ്പനം ഒച്ചയാണ്.` : `ഒരേ രൂപം ആവർത്തിക്കുന്നു: ക്രമമായ കമ്പനം സംഗീതമാണ്.`, ok: () => (n ? "Irregular: noise." : "Regular: music.") }); },
   ]);
 })();
 
