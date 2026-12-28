@@ -1868,6 +1868,141 @@ input[type="range"] {
   .play-mode-btn { flex: 1; text-align: center; padding: 0.44rem 0.6rem; font-size: 0.8rem; }
 }
 
+
+/* =====================================================================
+   Zero-Quiz What → How → Why Animated Discovery + Rust/WASM 60fps Layer
+   ===================================================================== */
+.hero { position: relative; overflow: hidden; }
+.hero > *:not(.hero-wasm-cv) { position: relative; z-index: 2; }
+.hero-wasm-cv {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.42;
+  z-index: 1;
+}
+.wasm-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.62rem;
+  border-radius: 999px;
+  background: #EFE9FA;
+  border: 1.5px solid #B69CE0;
+  color: #49287D;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+.whw-card {
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--bg);
+  padding: 1rem 1.05rem;
+  margin-bottom: 0.85rem;
+  animation: cardRise 0.35s ease both;
+}
+.whw-card.done {
+  border-color: #7DCAA8;
+  background: linear-gradient(135deg, #F6FCF9 0%, #FFFDF5 100%);
+}
+.whw-rail {
+  height: 7px;
+  background: var(--bg-soft);
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 0.55rem 0 0.75rem;
+}
+.whw-rail-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #1E82B8, #FFC93C, #2D9E6E);
+  transition: width 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.whw-tabs {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.6rem;
+}
+.whw-tab {
+  border: 1.5px solid var(--line-strong);
+  background: var(--bg-elev);
+  color: var(--ink-soft);
+  border-radius: 999px;
+  padding: 0.3rem 0.72rem;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.18s ease, border-color 0.18s ease;
+}
+.whw-tab.active {
+  background: var(--ink);
+  color: #FFF;
+  border-color: var(--ink);
+  transform: translateY(-1px);
+}
+.whw-tab.revealed {
+  border-color: var(--mint);
+  background: var(--mint-soft);
+  color: var(--mint-deep);
+}
+.whw-beat {
+  border-radius: 13px;
+  padding: 0.72rem 0.9rem;
+  margin-top: 0.48rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  animation: beatPop 0.34s cubic-bezier(0.22, 1.35, 0.36, 1) both;
+}
+.whw-beat.what {
+  background: #EAF5FC;
+  border-left: 4px solid #1E82B8;
+  color: #103F5B;
+}
+.whw-beat.how {
+  background: #FFF7DE;
+  border-left: 4px solid #DFA21C;
+  color: #4D3300;
+}
+.whw-beat.why {
+  background: #E7F7F0;
+  border-left: 4px solid #2D9E6E;
+  color: #124A32;
+}
+.whw-beat strong.whw-tag {
+  display: inline-block;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-right: 0.45rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.72);
+}
+.whw-reveal-panel {
+  margin-top: 0.75rem;
+  padding: 0.95rem 1.05rem;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #F4FAFE 0%, #FFF8E6 55%, #ECF9F2 100%);
+  border: 2px solid #96CBE8;
+  animation: popIn 0.3s ease both;
+}
+@keyframes beatPop {
+  from { opacity: 0; transform: translateX(-10px) scale(0.98); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+.whw-pulse-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #6C4BA0;
+  animation: pulseDot 1.1s ease-in-out infinite;
+}
+
 </style>
 </head>
 <body>
@@ -1875,6 +2010,100 @@ input[type="range"] {
 <main class="app-main" id="app-main"></main>
 <div id="confetti-layer" aria-hidden="true"></div>
 <script>
+/* ===== wasm_engine.js ===== */
+(() => {
+  "use strict";
+  const WASM_B64 = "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";
+  function decodeB64(s) {
+    const bin = atob(s);
+    const u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return u8;
+  }
+  const api = {
+    ready: false,
+    engine: "JS-Fallback",
+    bytes: 2277,
+    ex: null,
+    springStep(pos, target, vel, k = 120, damp = 12, dt = 0.016) {
+      if (api.ex) return api.ex.spring_step(pos, target, vel, k, damp, dt);
+      return pos + (vel + (target - pos) * k * dt) * (1 - damp * dt) * dt;
+    },
+    initParticles(count, w, h, seed = 42) {
+      if (api.ex) { api.ex.init_particles(count, w, h, seed); return true; }
+      return false;
+    },
+    stepParticles(count, w, h, speedMult, radius, catOn) {
+      if (!api.ex) return null;
+      api.ex.step_particles(count, w, h, speedMult, radius, catOn ? 1 : 0);
+      return {
+        data: new Float32Array(api.ex.memory.buffer, api.ex.get_particles_ptr(), count * 6),
+        collisions: api.ex.get_collision_count(),
+        reactions: api.ex.get_reaction_count(),
+      };
+    },
+    fillWaveBuffer(samples, width, centerY, cycles, amp, phase) {
+      if (api.ex) {
+        const m = api.ex.fill_wave_buffer(samples, width, centerY, cycles, amp, phase);
+        return new Float32Array(api.ex.memory.buffer, api.ex.get_out_ptr(), m * 2);
+      }
+      const out = new Float32Array(samples * 2);
+      for (let i = 0; i < samples; i++) {
+        const t = i / Math.max(1, samples - 1);
+        out[i * 2] = t * width;
+        out[i * 2 + 1] = centerY - Math.sin(t * cycles * Math.PI * 2 + phase) * amp;
+      }
+      return out;
+    },
+    fillBohrOrbit(count, cx, cy, r, offset) {
+      if (api.ex) {
+        const m = api.ex.fill_bohr_orbit(count, cx, cy, r, offset);
+        return new Float32Array(api.ex.memory.buffer, api.ex.get_out_ptr(), m * 2);
+      }
+      const out = new Float32Array(count * 2);
+      for (let i = 0; i < count; i++) {
+        const a = (i / Math.max(1, count)) * Math.PI * 2 + offset;
+        out[i * 2] = cx + r * Math.cos(a);
+        out[i * 2 + 1] = cy + r * Math.sin(a);
+      }
+      return out;
+    },
+    fillPolyCurve(samples, a, b, c, xMin, xMax) {
+      if (api.ex) {
+        const m = api.ex.fill_poly_curve(samples, a, b, c, xMin, xMax);
+        return new Float32Array(api.ex.memory.buffer, api.ex.get_out_ptr(), m * 2);
+      }
+      const out = new Float32Array(samples * 2);
+      for (let i = 0; i < samples; i++) {
+        const t = i / Math.max(1, samples - 1);
+        const x = xMin + (xMax - xMin) * t;
+        out[i * 2] = x; out[i * 2 + 1] = a * x * x + b * x + c;
+      }
+      return out;
+    },
+    snellSinR(n1, n2, iRad) {
+      return api.ex ? api.ex.snell_sin_r(n1, n2, iRad) : (n1 * Math.sin(iRad)) / n2;
+    },
+  };
+  try {
+    const mod = new WebAssembly.Module(decodeB64(WASM_B64));
+    const inst = new WebAssembly.Instance(mod);
+    api.ex = inst.exports;
+    api.ready = true;
+    api.engine = "Rust-WASM";
+  } catch (_) {
+    try {
+      WebAssembly.instantiate(decodeB64(WASM_B64)).then(({ instance }) => {
+        api.ex = instance.exports;
+        api.ready = true;
+        api.engine = "Rust-WASM";
+      }).catch(() => {});
+    } catch (__) {}
+  }
+  window.StudioWasm = api;
+})();
+
+
 /* ===== ml_data.js ===== */
 (() => {
   "use strict";
@@ -2687,108 +2916,164 @@ input[type="range"] {
     });
   }
 
-  /* ---------- Reusable Drag-and-Drop (and Tap-to-Snap) Answer Widget ---------- */
-  function renderDragDropAnswer(host, opts) {
-    const {
-      options,
-      ansIndex,
-      locked = false,
-      dropLabel = "✋ Drag the right answer tile here (or tap a tile)",
-      onPick,
-    } = opts;
-    const keys = ["A", "B", "C", "D"];
-    let done = locked;
 
-    host.innerHTML = `
-      <div class="dnd-wrap">
-        <div class="dnd-zone ${locked ? "ok" : ""}" role="region" aria-label="Answer drop zone">
-          ${locked
-            ? `<span>✓ ${options[ansIndex]}</span>`
-            : `<span>${esc(dropLabel)}</span>`}
-        </div>
-        <div class="dnd-bank">
-          ${options.map((opt, oi) => `
-            <div class="dnd-tile ${locked ? "locked" : ""} ${locked && oi === ansIndex ? "correct" : ""}"
-                 data-oi="${oi}" role="button" tabindex="${locked ? "-1" : "0"}" aria-label="Option ${keys[oi]}: ${esc(opt)}">
-              <span class="opt-key">${keys[oi]}</span>
-              <span>${opt}</span>
-            </div>`).join("")}
-        </div>
-      </div>`;
-
-    if (locked) return;
-    const zone = host.querySelector(".dnd-zone");
-    const tiles = Array.from(host.querySelectorAll(".dnd-tile"));
-
-    function commit(oi, tile) {
-      if (done) return;
-      const res = onPick(oi, tile, zone, tiles);
-      if (res && res.lock) {
-        done = true;
-        tiles.forEach(t => { t.classList.add("locked"); t.setAttribute("tabindex", "-1"); });
+  /* ---------- Rust/WASM 60 FPS Ambient Particle Canvas for Hero ---------- */
+  function mountHeroWasmCanvas(heroEl) {
+    if (!heroEl) return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const old = heroEl.querySelector(".hero-wasm-cv");
+    if (old) old.remove();
+    const cv = document.createElement("canvas");
+    cv.className = "hero-wasm-cv";
+    heroEl.prepend(cv);
+    const W = 720, H = 260;
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext("2d");
+    const count = 18;
+    const useWasm = !!(window.StudioWasm && window.StudioWasm.ready);
+    let fallbackPts = null;
+    if (useWasm) {
+      window.StudioWasm.initParticles(count, W, H, 137);
+    } else {
+      fallbackPts = Array.from({ length: count }, (_, i) => ({
+        x: 30 + Math.random() * (W - 60), y: 30 + Math.random() * (H - 60),
+        vx: (Math.random() - 0.5) * 1.4, vy: (Math.random() - 0.5) * 1.4, k: i % 2,
+      }));
+    }
+    const tick = () => {
+      if (!document.body.contains(cv)) return;
+      ctx.clearRect(0, 0, W, H);
+      if (useWasm) {
+        const res = window.StudioWasm.stepParticles(count, W, H, 0.35, 10, 0);
+        if (res && res.data) {
+          const d = res.data;
+          for (let i = 0; i < count; i++) {
+            const x = d[i * 6], y = d[i * 6 + 1], k = d[i * 6 + 4], fl = d[i * 6 + 5];
+            for (let j = i + 1; j < count; j++) {
+              const dx = d[j * 6] - x, dy = d[j * 6 + 1] - y;
+              const dd = dx * dx + dy * dy;
+              if (dd < 11000) {
+                ctx.strokeStyle = `rgba(30, 130, 184, ${(1 - dd / 11000) * 0.22})`;
+                ctx.lineWidth = 1.4;
+                ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(d[j * 6], d[j * 6 + 1]); ctx.stroke();
+              }
+            }
+            ctx.beginPath();
+            ctx.arc(x, y, fl > 0.1 ? 8 + fl * 5 : 6, 0, Math.PI * 2);
+            ctx.fillStyle = k > 0.5 ? "rgba(255, 201, 60, 0.55)" : "rgba(45, 158, 110, 0.45)";
+            ctx.fill();
+          }
+        }
+      } else {
+        for (const p of fallbackPts) {
+          p.x += p.vx; p.y += p.vy;
+          if (p.x < 10 || p.x > W - 10) p.vx *= -1;
+          if (p.y < 10 || p.y > H - 10) p.vy *= -1;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 6, 0, Math.PI * 2);
+          ctx.fillStyle = p.k ? "rgba(255, 201, 60, 0.5)" : "rgba(30, 130, 184, 0.4)";
+          ctx.fill();
+        }
       }
+      MS.heroRaf = requestAnimationFrame(tick);
+    };
+    MS.heroRaf = requestAnimationFrame(tick);
+  }
+
+  /* ---------- Animated 3-Beat WHAT → HOW → WHY Discovery Card ---------- */
+  function renderWhwCard(host, opts) {
+    const {
+      badge = "Discovery",
+      what,
+      how,
+      why,
+      mlText = "",
+      autoPlay = false,
+      startBeat = 1,
+      alreadyDone = false,
+      onComplete = null,
+    } = opts;
+    let beat = alreadyDone ? 3 : Math.max(1, Math.min(3, startBeat));
+    let timer = null;
+    let doneFired = alreadyDone;
+
+    function stopTimer() {
+      if (timer) { clearInterval(timer); timer = null; }
     }
 
-    tiles.forEach(tile => {
-      const oi = Number(tile.dataset.oi);
-      let startX = 0, startY = 0, moved = false, dragging = false;
-
-      tile.addEventListener("keydown", e => {
-        if (done) return;
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); commit(oi, tile); }
+    function draw() {
+      const pct = Math.round((beat / 3) * 100);
+      host.innerHTML = `
+        <div class="whw-card ${beat === 3 ? "done" : ""}">
+          <div class="block-head-row" style="margin-bottom:0.35rem;">
+            <span class="block-label" style="margin:0;">${esc(badge)} ${beat === 3 ? "· ✓ Learned" : ""}</span>
+            ${audButtons(
+              `What: ${what.replace(/<[^>]+>/g, "")}. How: ${how.replace(/<[^>]+>/g, "")}. Why: ${why.replace(/<[^>]+>/g, "")}`,
+              `${mlText || what.replace(/<[^>]+>/g, "")}. ${why.replace(/<[^>]+>/g, "")}`
+            )}
+          </div>
+          <div class="whw-rail" aria-hidden="true"><div class="whw-rail-fill" style="width:${pct}%"></div></div>
+          <div class="whw-tabs" role="tablist">
+            <button type="button" class="whw-tab ${beat >= 1 ? "revealed" : ""} ${beat === 1 ? "active" : ""}" data-b="1">1 · WHAT?</button>
+            <button type="button" class="whw-tab ${beat >= 2 ? "revealed" : ""} ${beat === 2 ? "active" : ""}" data-b="2">2 · HOW?</button>
+            <button type="button" class="whw-tab ${beat >= 3 ? "revealed" : ""} ${beat === 3 ? "active" : ""}" data-b="3">3 · WHY?</button>
+          </div>
+          <div class="whw-beat what"><strong class="whw-tag">What</strong>${what}</div>
+          ${beat >= 2 ? `<div class="whw-beat how"><strong class="whw-tag">How</strong>${how}</div>` : ""}
+          ${beat >= 3 ? `<div class="whw-beat why"><strong class="whw-tag">Why</strong>${why}</div>` : ""}
+          <div style="display:flex;gap:0.45rem;flex-wrap:wrap;margin-top:0.7rem;">
+            ${beat < 3 ? `<button type="button" class="btn btn-sm btn-sky" data-act="next">${beat === 1 ? "Show HOW it comes →" : "Show WHY it works →"}</button>` : ""}
+            <button type="button" class="btn btn-sm btn-gold" data-act="anim">${timer ? "⏸ Pause Animation" : "▶ Animate What → How → Why"}</button>
+          </div>
+        </div>`;
+      wireAudio(host);
+      host.querySelectorAll("[data-b]").forEach(btn => {
+        btn.onclick = () => {
+          stopTimer(); Sfx.click();
+          beat = Number(btn.dataset.b);
+          if (beat === 3 && !doneFired) { doneFired = true; if (onComplete) onComplete(); }
+          draw();
+        };
       });
-
-      tile.addEventListener("pointerdown", e => {
-        if (done || e.button > 0) return;
-        startX = e.clientX;
-        startY = e.clientY;
-        moved = false;
-        dragging = true;
-        const rect = tile.getBoundingClientRect();
-        const offX = e.clientX - rect.left;
-        const offY = e.clientY - rect.top;
-
-        function onMove(ev) {
-          if (!dragging) return;
-          const dx = ev.clientX - startX;
-          const dy = ev.clientY - startY;
-          if (!moved && Math.hypot(dx, dy) > 8) {
-            moved = true;
-            tile.classList.add("dragging");
-            tile.style.width = `${rect.width}px`;
+      const nxt = host.querySelector('[data-act="next"]');
+      if (nxt) nxt.onclick = () => {
+        stopTimer(); Sfx.click();
+        beat = Math.min(3, beat + 1);
+        if (beat === 3 && !doneFired) { doneFired = true; if (onComplete) onComplete(); }
+        draw();
+      };
+      host.querySelector('[data-act="anim"]').onclick = () => {
+        Sfx.click();
+        if (timer) { stopTimer(); draw(); return; }
+        beat = 1; draw();
+        timer = setInterval(() => {
+          if (!document.body.contains(host)) { stopTimer(); return; }
+          beat++;
+          if (beat >= 3) {
+            beat = 3; stopTimer();
+            if (!doneFired) { doneFired = true; if (onComplete) onComplete(); }
           }
-          if (moved) {
-            tile.style.left = `${ev.clientX - offX}px`;
-            tile.style.top = `${ev.clientY - offY}px`;
-            const zr = zone.getBoundingClientRect();
-            const inside = ev.clientX >= zr.left - 18 && ev.clientX <= zr.right + 18 && ev.clientY >= zr.top - 18 && ev.clientY <= zr.bottom + 18;
-            zone.classList.toggle("over", inside);
-          }
-        }
+          Sfx.click();
+          draw();
+        }, 1250);
+      };
+    }
 
-        function onUp(ev) {
-          if (!dragging) return;
-          dragging = false;
-          window.removeEventListener("pointermove", onMove);
-          window.removeEventListener("pointerup", onUp);
-          window.removeEventListener("pointercancel", onUp);
-          tile.classList.remove("dragging");
-          tile.style.left = "";
-          tile.style.top = "";
-          tile.style.width = "";
-          const zr = zone.getBoundingClientRect();
-          const inside = ev.clientX >= zr.left - 18 && ev.clientX <= zr.right + 18 && ev.clientY >= zr.top - 18 && ev.clientY <= zr.bottom + 18;
-          zone.classList.remove("over");
-          if (!moved || inside) commit(oi, tile);
+    draw();
+    if (autoPlay && beat < 3) {
+      timer = setInterval(() => {
+        if (!document.body.contains(host)) { stopTimer(); return; }
+        beat++;
+        if (beat >= 3) {
+          beat = 3; stopTimer();
+          if (!doneFired) { doneFired = true; if (onComplete) onComplete(); }
         }
-
-        window.addEventListener("pointermove", onMove);
-        window.addEventListener("pointerup", onUp);
-        window.addEventListener("pointercancel", onUp);
-      });
-    });
+        draw();
+      }, 1150);
+    }
+    return stopTimer;
   }
-  MS.renderDragDropAnswer = renderDragDropAnswer;
+  MS.renderWhwCard = renderWhwCard;
+  MS.mountHeroWasmCanvas = mountHeroWasmCanvas;
 
   /* ---------- Top Header ---------- */
   function renderTopBar() {
@@ -2815,6 +3100,7 @@ input[type="range"] {
           <span class="stat-pill prog"><span aria-hidden="true">📈</span> <span class="stat-val" id="st-pct">${t.pct}%</span></span>
           <span class="stat-pill stars"><span aria-hidden="true">★</span> <span class="stat-val" id="st-stars">${t.totalStars}/${t.maxStars}</span></span>
           <span class="stat-pill rank"><span aria-hidden="true">🏅</span> <span id="st-rank">${esc(rank)}</span></span>
+          <span class="wasm-pill" id="st-wasm" title="Animation kernel"><span class="whw-pulse-dot"></span> ${window.StudioWasm?.ready ? "Rust/WASM 60fps" : "60fps"}</span>
         </div>
 
         <div class="nav-pills">
@@ -2902,6 +3188,10 @@ input[type="range"] {
     if (MS.stepTimer) {
       clearInterval(MS.stepTimer);
       MS.stepTimer = null;
+    }
+    if (MS.heroRaf) {
+      cancelAnimationFrame(MS.heroRaf);
+      MS.heroRaf = null;
     }
   }
 
@@ -3003,7 +3293,7 @@ input[type="range"] {
     main.innerHTML = `
       <section class="hero">
         <div>
-          <div class="interactive-pill">✋ Draw · Plot · Drag &amp; Drop · Live Labs · EN / മല Voice</div>
+          <div class="interactive-pill">✋ Zero-Quiz · What → How → Why · Rust/WASM 60 FPS · EN / മല Voice</div>
           <h1>${esc(ui("heroTitle"))}</h1>
           <p>Learn every concept by <strong>drawing lines, plotting points, dragging sliders, and snapping answers</strong> across all 15 chapters — with live step-by-step <em>Why</em> reveals and English/Malayalam voice coaching.</p>
           <div class="hero-actions">
@@ -3048,6 +3338,7 @@ input[type="range"] {
     main.querySelectorAll("[data-part]").forEach(btn => {
       btn.onclick = () => { Sfx.click(); navigate({ view: "hub", part: btn.dataset.part }); };
     });
+    mountHeroWasmCanvas(main.querySelector(".hero"));
     wireAudio(main);
     main.querySelectorAll("[data-go]").forEach(btn => {
       btn.onclick = () => {
@@ -3200,7 +3491,7 @@ input[type="range"] {
           </section>
 
           <section class="card">
-            <div class="block-label">5 · Interactive Drag &amp; Drop Check ${isDone ? "· ✓ Completed" : "· +25 XP"}</div>
+            <div class="block-label">5 · Animated What → How → Why Discovery ${isDone ? "· ✓ Completed" : "· +25 XP"}</div>
             <div id="checks-host"></div>
           </section>
 
@@ -3273,71 +3564,35 @@ input[type="range"] {
     const ctaDraw = host.querySelector("#btn-cta-draw");
     if (ctaDraw) ctaDraw.onclick = () => { Sfx.click(); navigate({ view: "chapter", chId: ch.id, tab: "game" }); };
 
-    // Concept Checks — Tactile Drag-and-Drop (or Tap-to-Snap)
+    // Concept Discovery Cards — Zero-Quiz Animated WHAT → HOW → WHY
     const checksHost = host.querySelector("#checks-host");
     lesson.checks.forEach((chk, ci) => {
       const ckId = `${lesson.id}:${ci}`;
       const savedOk = !!MS.state.checkAnswers[ckId];
-      const box = document.createElement("div");
-      box.className = "check-box";
-      box.innerHTML = `
-        <div class="block-head-row" style="margin-bottom:0.45rem;">
-          <div class="check-q" style="margin-bottom:0;">Q${ci + 1}. ${chk.q}</div>
-          ${audButtons(`${chk.q}. ${chk.explain}`, `${mll?.title || lesson.title}. ചോദ്യം ${ci + 1}: ${chk.q}`)}
-        </div>
-        <div class="dnd-slot-host"></div>
-        <div class="feedback-banner ${savedOk ? "ok" : ""}" style="${savedOk ? "" : "display:none;"}">
-          ${savedOk ? `✓ <strong>Why:</strong> ${chk.explain}` : ""}
-        </div>`;
-      checksHost.appendChild(box);
-      const fb = box.querySelector(".feedback-banner");
-
-      renderDragDropAnswer(box.querySelector(".dnd-slot-host"), {
-        options: chk.options,
-        ansIndex: chk.ans,
-        locked: savedOk,
-        dropLabel: "✋ Drag the answer tile here (or tap a tile)",
-        onPick(picked, tile, zone) {
-          if (picked === chk.ans) {
-            Sfx.correct();
-            tile.classList.add("correct");
-            zone.className = "dnd-zone ok";
-            zone.innerHTML = `<span>✓ ${chk.options[chk.ans]}</span>`;
-            fb.className = "feedback-banner ok";
-            fb.style.display = "block";
-            fb.innerHTML = `✓ <strong>Why:</strong> ${chk.explain}`;
-            MS.state.checkAnswers[ckId] = true;
-            const allPassed = lesson.checks.every((_, k) => MS.state.checkAnswers[`${lesson.id}:${k}`]);
-            if (allPassed && !MS.state.completedLessons[lesson.id]) {
-              MS.state.completedLessons[lesson.id] = true;
-              addXp(25);
-              celebrate(18);
-              const sideBtn = host.querySelector(`[data-li="${idx}"]`);
-              if (sideBtn) {
-                sideBtn.classList.add("done");
-                sideBtn.querySelector(".lesson-dot").textContent = "✓";
-              }
-            } else {
-              saveState();
+      const holder = document.createElement("div");
+      checksHost.appendChild(holder);
+      renderWhwCard(holder, {
+        badge: `Discovery ${ci + 1} · What → How → Why`,
+        what: chk.q,
+        how: `Applying the Core Rule leads straight to: <strong>${chk.options[chk.ans]}</strong>`,
+        why: chk.explain,
+        mlText: `${mll?.title || lesson.title}. ${chk.q}`,
+        alreadyDone: savedOk,
+        startBeat: 1,
+        onComplete() {
+          MS.state.checkAnswers[ckId] = true;
+          const allPassed = lesson.checks.every((_, k) => MS.state.checkAnswers[`${lesson.id}:${k}`]);
+          if (allPassed && !MS.state.completedLessons[lesson.id]) {
+            MS.state.completedLessons[lesson.id] = true;
+            addXp(25);
+            celebrate(20);
+            const sideBtn = host.querySelector(`[data-li="${idx}"]`);
+            if (sideBtn) {
+              sideBtn.classList.add("done");
+              sideBtn.querySelector(".lesson-dot").textContent = "✓";
             }
-            return { lock: true };
           } else {
-            Sfx.wrong();
-            tile.classList.remove("wrong");
-            void tile.offsetWidth;
-            tile.classList.add("wrong");
-            zone.className = "dnd-zone bad";
-            zone.innerHTML = `<span>↺ Not quite — try another tile!</span>`;
-            fb.className = "feedback-banner bad";
-            fb.style.display = "block";
-            fb.innerHTML = `Hint: re-read the Core Rule above and drag the matching tile in.`;
-            setTimeout(() => {
-              if (!zone.classList.contains("ok")) {
-                zone.className = "dnd-zone";
-                zone.innerHTML = `<span>✋ Drag the answer tile here (or tap a tile)</span>`;
-              }
-            }, 950);
-            return { lock: false };
+            saveState();
           }
         },
       });
@@ -3501,45 +3756,36 @@ input[type="range"] {
     if (typeof cleanup === "function") MS.activeLabCleanup = cleanup;
   }
 
-  /* ---------- Tab 3: Interactive Draw / Plot / Drag / Build Arena ---------- */
+  /* ---------- Tab 3: Zero-Quiz Hands-On Discovery & Build Studio ---------- */
   function renderGameTab(host, ch) {
     const stages = ch.stages || [];
     const chBest = MS.state.highScores[String(ch.id)] || 0;
     const chStars = MS.state.chapterStars[String(ch.id)] || 0;
     const hasInteractive = !!(window.INTERACTIVE_PLAY && typeof window.INTERACTIVE_PLAY[ch.id] === "function");
-    let playMode = hasInteractive ? "interactive" : "quiz";
 
     function showLauncher() {
       host.innerHTML = `
         <section class="card">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.65rem;">
             <div>
-              <h2>${playMode === "interactive" ? "✋ Draw, Plot & Build Arena" : "⚡ Quick Drag-and-Drop Drill"}</h2>
+              <h2>✋ Interactive What · How · Why Discovery Studio</h2>
               <p style="color:var(--ink-soft);margin-top:0.25rem;">
-                ${playMode === "interactive"
-                  ? "Solve by plotting points, dragging handles, resizing shapes, and balancing models — see <strong>HOW &amp; WHY</strong> step by step with EN/ML voice!"
-                  : "Speed drill across 6 stages where you drag answer tiles into the slot. 3 Hearts · Streak Multiplier ×1–×4."}
+                Zero quizzes! Explore every concept by <strong>drawing, plotting, dragging, tuning, and building</strong> — with animated step-by-step <strong>What → How → Why</strong> explanations and EN/മല voice narration.
               </p>
             </div>
             <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
               ${renderStars(chStars)}
               <span class="stat-pill xp">Best: ${chBest} pts</span>
-              <button class="btn btn-gold" id="btn-full-run">${playMode === "interactive" ? "✋ Play All 6 Stages" : "▶ Full 6-Stage Drill"}</button>
+              <button class="btn btn-gold" id="btn-full-run">✋ Explore All 6 Stages</button>
             </div>
           </div>
-
-          ${hasInteractive ? `
-          <div class="play-mode-bar" role="tablist" aria-label="Game play mode">
-            <button class="play-mode-btn ${playMode === "interactive" ? "active" : ""}" data-mode="interactive">✋ Draw, Plot &amp; Build (Recommended)</button>
-            <button class="play-mode-btn ${playMode === "quiz" ? "active" : ""}" data-mode="quiz">⚡ Quick Drag-Drop Drill</button>
-          </div>` : ""}
 
           <div class="stage-grid">
             ${stages.map((st, si) => {
               const sStar = MS.state.stageStars[`${ch.id}-${si + 1}`] || 0;
               return `<button class="stage-card" data-stage="${si + 1}">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
-                  <span class="st-num">${playMode === "interactive" ? "✋ Stage" : "Stage"} ${si + 1}</span>
+                  <span class="st-num">✋ Stage ${si + 1}</span>
                   ${renderStars(sStar)}
                 </div>
                 <span class="st-title">${esc(st.title)}</span>
@@ -3549,52 +3795,25 @@ input[type="range"] {
           </div>
         </section>
       `;
-      host.querySelectorAll("[data-mode]").forEach(btn => {
-        btn.onclick = () => {
-          Sfx.click();
-          playMode = btn.dataset.mode;
-          showLauncher();
-        };
-      });
       host.querySelector("#btn-full-run").onclick = () => {
         Sfx.click();
-        if (playMode === "interactive") startInteractiveRun(null);
-        else startRun(null);
+        if (hasInteractive) startInteractiveRun(null);
       };
       host.querySelectorAll("[data-stage]").forEach(btn => {
         btn.onclick = () => {
           Sfx.click();
-          const stNum = Number(btn.dataset.stage);
-          if (playMode === "interactive") startInteractiveRun(stNum);
-          else startRun(stNum);
+          if (hasInteractive) startInteractiveRun(Number(btn.dataset.stage));
         };
       });
     }
 
     function startInteractiveRun(singleStage) {
       const stageList = singleStage ? [singleStage, singleStage, singleStage] : [1, 2, 3, 4, 5, 6];
-      const sess = {
-        total: stageList.length,
-        i: 0,
-        hearts: 3,
-        score: 0,
-        streak: 0,
-        correct: 0,
-        bySub: {},
-        singleStage,
-      };
+      const sess = { total: stageList.length, i: 0, score: 0, streak: 0, correct: 0, bySub: {}, singleStage };
 
       function drawStage() {
-        if (sess.i >= sess.total || sess.hearts <= 0) {
-          finishRun({
-            questions: stageList,
-            correct: sess.correct,
-            hearts: sess.hearts,
-            score: sess.score,
-            bySub: sess.bySub,
-            singleStage: sess.singleStage,
-            wasInteractive: true,
-          });
+        if (sess.i >= sess.total) {
+          finishRun(sess);
           return;
         }
         const stNum = stageList[sess.i];
@@ -3602,16 +3821,18 @@ input[type="range"] {
         const mult = Math.min(4, 1 + Math.floor(sess.streak / 2));
         let settled = false;
         let hintShown = false;
+        let tries = 0;
         let revealFn = () => {};
 
         host.innerHTML = `
           <div class="game-hud">
             <div class="hud-group">
               <button class="btn btn-sm" id="g-quit">✕ Exit</button>
-              <span class="stat-pill">✋ Round ${sess.i + 1}/${sess.total} · Stage ${stNum}</span>
+              <span class="stat-pill">✋ Stage ${stNum} · ${sess.i + 1}/${sess.total}</span>
             </div>
             <div class="hud-group">
-              <span class="hearts" id="g-hearts" aria-label="${sess.hearts} hearts remaining">${"❤️".repeat(sess.hearts)}${"🤍".repeat(Math.max(0, 3 - sess.hearts))}</span>
+              <span class="wasm-pill"><span class="whw-pulse-dot"></span> ${window.StudioWasm?.ready ? "Rust/WASM" : "60fps"}</span>
+              <span class="stat-pill" id="g-tries">Tries: 0</span>
               <span class="streak-badge" id="g-streak">Streak ${sess.streak} · ×${mult}</span>
               <span class="stat-pill xp num" id="g-score">${sess.score} pts</span>
             </div>
@@ -3619,7 +3840,7 @@ input[type="range"] {
 
           <section class="question-card">
             <div class="block-head-row">
-              <div class="block-label">✋ Hands-On · Stage ${stNum} · ${esc(chObj.subtopic || "")}</div>
+              <div class="block-label">✋ Hands-On Discovery · Stage ${stNum} · ${esc(chObj.subtopic || "")}</div>
               ${audButtons(
                 `${chObj.prompt.replace(/<[^>]+>/g, "")}. Hint: ${chObj.hint}`,
                 `${chObj.mlPrompt || chObj.prompt.replace(/<[^>]+>/g, "")}`
@@ -3631,13 +3852,13 @@ input[type="range"] {
             <div id="iplay-mount"></div>
 
             <div style="display:flex;gap:0.55rem;align-items:center;margin-top:0.85rem;flex-wrap:wrap;">
-              <button class="btn btn-sm btn-gold" id="g-hint">💡 Hint</button>
-              <button class="btn btn-sm" id="g-why">🔍 Show Why / How</button>
+              <button class="btn btn-sm btn-gold" id="g-hint">💡 Nudge Hint</button>
+              <button class="btn btn-sm" id="g-why">🎬 Animate What → How → Why</button>
               <button class="btn btn-sm btn-sky" id="g-next" style="display:none;">Next Stage →</button>
             </div>
             <div id="g-hint-box" class="hint-box" style="display:none;"></div>
             <div id="g-fb" style="display:none;"></div>
-            <div id="g-why-box" class="why-box" style="display:none;"></div>
+            <div id="g-why-host"></div>
           </section>
         `;
 
@@ -3648,41 +3869,39 @@ input[type="range"] {
         }
 
         const fb = host.querySelector("#g-fb");
-        const whyBox = host.querySelector("#g-why-box");
+        const whyHost = host.querySelector("#g-why-host");
         const nextBtn = host.querySelector("#g-next");
+        const subKey = chObj.subtopic || `Stage ${stNum}`;
+        if (!sess.bySub[subKey]) sess.bySub[subKey] = { right: 0, total: 0 };
 
         function updateHud() {
           const liveMult = Math.min(4, 1 + Math.floor(sess.streak / 2));
-          const hEl = host.querySelector("#g-hearts");
+          const tEl = host.querySelector("#g-tries");
           const sEl = host.querySelector("#g-streak");
           const pEl = host.querySelector("#g-score");
-          if (hEl) {
-            hEl.textContent = `${"❤️".repeat(sess.hearts)}${"🤍".repeat(Math.max(0, 3 - sess.hearts))}`;
-            hEl.setAttribute("aria-label", `${sess.hearts} hearts remaining`);
-          }
+          if (tEl) tEl.textContent = `Tries: ${tries}`;
           if (sEl) sEl.textContent = `Streak ${sess.streak} · ×${liveMult}`;
           if (pEl) pEl.textContent = `${sess.score} pts`;
         }
 
-        function showWhyBanner() {
-          whyBox.innerHTML = `<div class="block-head-row" style="margin-bottom:0.25rem;">
-              <strong>🔍 How &amp; Why This Answer Works</strong>
-              ${audButtons(chObj.why.replace(/<[^>]+>/g, ""), `${chObj.mlPrompt || ""} ${chObj.why.replace(/<[^>]+>/g, "")}`)}
-            </div><div>${chObj.why}</div>`;
-          whyBox.style.display = "block";
-          wireAudio(whyBox);
+        function showWhwPanel(autoPlay, howMsg) {
+          renderWhwCard(whyHost, {
+            badge: "🎬 Animated Discovery: What · How · Why",
+            what: chObj.prompt,
+            how: howMsg || chObj.hint,
+            why: chObj.why,
+            mlText: chObj.mlPrompt || "",
+            autoPlay,
+            startBeat: autoPlay ? 1 : 3,
+          });
           nextBtn.style.display = "inline-flex";
-          nextBtn.textContent = sess.i + 1 >= sess.total || sess.hearts <= 0 ? "See Results →" : "Next Stage →";
-          whyBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          nextBtn.textContent = sess.i + 1 >= sess.total ? "See Mastery Summary →" : "Next Stage →";
+          whyHost.scrollIntoView({ behavior: "smooth", block: "nearest" });
         }
-
-        const subKey = chObj.subtopic || `Stage ${stNum}`;
-        if (!sess.bySub[subKey]) sess.bySub[subKey] = { right: 0, total: 0 };
 
         host.querySelector("#g-quit").onclick = () => { Sfx.click(); showLauncher(); };
         host.querySelector("#g-hint").onclick = () => {
-          Sfx.click();
-          hintShown = true;
+          Sfx.click(); hintShown = true;
           const hb = host.querySelector("#g-hint-box");
           hb.style.display = "block";
           hb.innerHTML = `<div class="block-head-row" style="margin-bottom:0;"><span>💡 ${chObj.hint}</span>${audButtons(chObj.hint, chObj.mlPrompt || chObj.hint)}</div>`;
@@ -3690,53 +3909,43 @@ input[type="range"] {
         };
         host.querySelector("#g-why").onclick = () => {
           Sfx.click();
-          if (!settled) {
-            settled = true;
-            sess.bySub[subKey].total++;
-          }
+          if (!settled) { settled = true; sess.bySub[subKey].total++; }
           try { revealFn(); } catch (_) {}
-          showWhyBanner();
+          showWhwPanel(true, `Watch the model snap to the exact target! ${chObj.hint}`);
         };
         nextBtn.onclick = () => { Sfx.click(); sess.i++; drawStage(); };
 
         chObj.mount(host.querySelector("#iplay-mount"), {
-          onReveal(fn) {
-            if (typeof fn === "function") revealFn = fn;
-          },
+          onReveal(fn) { if (typeof fn === "function") revealFn = fn; },
           onSolved(msg) {
             if (settled) return;
             settled = true;
+            tries++;
             sess.bySub[subKey].total++;
             sess.bySub[subKey].right++;
             sess.correct++;
             sess.streak++;
             if (sess.streak > MS.state.bestStreak) MS.state.bestStreak = sess.streak;
             const newMult = Math.min(4, 1 + Math.floor(sess.streak / 2));
-            const pts = (hintShown ? 85 : 120) * newMult;
+            const pts = (hintShown ? 90 : 120) * newMult;
             sess.score += pts;
             updateHud();
             if (sess.streak >= 3) Sfx.streak(); else Sfx.correct();
-            celebrate(14);
+            celebrate(18);
             fb.className = "feedback-banner ok";
             fb.style.display = "block";
             fb.innerHTML = `✓ ${esc(msg)} <strong>+${pts} pts</strong> (×${newMult})`;
-            showWhyBanner();
+            showWhwPanel(true, `${esc(msg)} (${chObj.hint})`);
           },
           onWrong(msg) {
             if (settled) return;
+            tries++;
             sess.streak = 0;
-            sess.hearts = Math.max(0, sess.hearts - 1);
             updateHud();
             Sfx.wrong();
             fb.className = "feedback-banner bad";
             fb.style.display = "block";
-            fb.innerHTML = `✕ ${esc(msg)}`;
-            if (sess.hearts <= 0) {
-              settled = true;
-              sess.bySub[subKey].total++;
-              try { revealFn(); } catch (_) {}
-              showWhyBanner();
-            }
+            fb.innerHTML = `↻ Keep exploring! ${esc(msg)} <span style="opacity:0.85;">(Unlimited tries — or press 🎬 Animate What → How → Why!)</span>`;
           },
         });
       }
@@ -3744,127 +3953,9 @@ input[type="range"] {
       drawStage();
     }
 
-    function startRun(singleStage) {
-      const questions = [];
-      if (singleStage) {
-        for (let i = 0; i < 5; i++) questions.push(ch.genQuestion(singleStage));
-      } else {
-        for (let s = 1; s <= 6; s++) questions.push(ch.genQuestion(s));
-      }
-      const sess = {
-        questions, i: 0, hearts: 3, score: 0, streak: 0, correct: 0,
-        hintShown: false, answered: false, bySub: {}, singleStage,
-      };
-
-      function drawQ() {
-        if (sess.i >= sess.questions.length || sess.hearts <= 0) {
-          finishRun(sess);
-          return;
-        }
-        const q = sess.questions[sess.i];
-        const mult = Math.min(4, 1 + Math.floor(sess.streak / 2));
-        sess.hintShown = false;
-        sess.answered = false;
-
-        host.innerHTML = `
-          <div class="game-hud">
-            <div class="hud-group">
-              <button class="btn btn-sm" id="g-quit">✕ Exit</button>
-              <span class="stat-pill">Q ${sess.i + 1}/${sess.questions.length} · Stage ${q.stage}</span>
-            </div>
-            <div class="hud-group">
-              <span class="hearts" id="g-hearts" aria-label="${sess.hearts} hearts remaining">${"❤️".repeat(sess.hearts)}${"🤍".repeat(Math.max(0, 3 - sess.hearts))}</span>
-              <span class="streak-badge" id="g-streak">Streak ${sess.streak} · ×${mult}</span>
-              <span class="stat-pill xp num" id="g-score">${sess.score} pts</span>
-            </div>
-          </div>
-
-          <section class="question-card">
-            <div class="block-head-row">
-              <div class="block-label">Stage ${q.stage} ${q.subtopic ? `· ${esc(q.subtopic)}` : ""}</div>
-              ${audButtons(`${q.stem}. Options: ${q.options.join(", ")}`, `${mlCh(ch.id)?.title || ch.title}. ചോദ്യം: ${q.stem}`)}
-            </div>
-            <div class="q-stem">${q.stem}</div>
-            ${q.visual ? `<div class="q-visual">${q.visual}</div>` : ""}
-            <div id="g-dnd-host"></div>
-            <div style="display:flex;gap:0.55rem;align-items:center;margin-top:0.85rem;flex-wrap:wrap;">
-              <button class="btn btn-sm btn-gold" id="g-hint">💡 Hint</button>
-              <button class="btn btn-sm btn-sky" id="g-next" style="display:none;">Next →</button>
-            </div>
-            <div id="g-hint-box" class="hint-box" style="display:none;"></div>
-            <div id="g-fb" style="display:none;"></div>
-          </section>
-        `;
-
-        wireAudio(host);
-        host.querySelector("#g-quit").onclick = () => { Sfx.click(); showLauncher(); };
-        host.querySelector("#g-hint").onclick = () => {
-          Sfx.click();
-          sess.hintShown = true;
-          const hb = host.querySelector("#g-hint-box");
-          hb.style.display = "block";
-          hb.innerHTML = `💡 ${q.hint}`;
-        };
-        const nextBtn = host.querySelector("#g-next");
-        nextBtn.onclick = () => { Sfx.click(); sess.i++; drawQ(); };
-        const fb = host.querySelector("#g-fb");
-
-        renderDragDropAnswer(host.querySelector("#g-dnd-host"), {
-          options: q.options,
-          ansIndex: q.ans,
-          dropLabel: "✋ Drag the right answer tile here (or tap a tile)",
-          onPick(picked, tile, zone, tiles) {
-            if (sess.answered) return { lock: true };
-            sess.answered = true;
-            const subKey = q.subtopic || `Stage ${q.stage}`;
-            if (!sess.bySub[subKey]) sess.bySub[subKey] = { right: 0, total: 0 };
-            sess.bySub[subKey].total++;
-
-            if (picked === q.ans) {
-              sess.correct++;
-              sess.streak++;
-              sess.bySub[subKey].right++;
-              if (sess.streak > MS.state.bestStreak) MS.state.bestStreak = sess.streak;
-              const newMult = Math.min(4, 1 + Math.floor(sess.streak / 2));
-              const pts = (sess.hintShown ? 75 : 100) * newMult;
-              sess.score += pts;
-              tile.classList.add("correct");
-              zone.className = "dnd-zone ok";
-              zone.innerHTML = `<span>✓ ${q.options[q.ans]}</span>`;
-              if (sess.streak >= 3) Sfx.streak(); else Sfx.correct();
-              fb.className = "feedback-banner ok";
-              fb.innerHTML = `✓ Correct! <strong>+${pts} pts</strong> (×${newMult})<br><span style="font-weight:500;">${q.solution}</span>`;
-            } else {
-              sess.streak = 0;
-              sess.hearts = Math.max(0, sess.hearts - 1);
-              tile.classList.add("wrong");
-              tiles[q.ans]?.classList.add("correct");
-              zone.className = "dnd-zone bad";
-              zone.innerHTML = `<span>✕ Answer: ${q.options[q.ans]}</span>`;
-              Sfx.wrong();
-              fb.className = "feedback-banner bad";
-              fb.innerHTML = `✕ Not quite.<br><span style="font-weight:500;">${q.solution}</span>`;
-            }
-            const liveMult = Math.min(4, 1 + Math.floor(sess.streak / 2));
-            host.querySelector("#g-hearts").textContent = `${"❤️".repeat(sess.hearts)}${"🤍".repeat(Math.max(0, 3 - sess.hearts))}`;
-            host.querySelector("#g-streak").textContent = `Streak ${sess.streak} · ×${liveMult}`;
-            host.querySelector("#g-score").textContent = `${sess.score} pts`;
-            fb.style.display = "block";
-            nextBtn.style.display = "inline-flex";
-            nextBtn.textContent = sess.i + 1 >= sess.questions.length || sess.hearts <= 0 ? "See Results →" : "Next Question →";
-            fb.scrollIntoView({ behavior: "smooth", block: "nearest" });
-            return { lock: true };
-          },
-        });
-      }
-
-      drawQ();
-    }
-
     function finishRun(sess) {
-      const total = sess.questions.length;
-      const pct = total ? Math.round((sess.correct / total) * 100) : 0;
-      const stars = sess.hearts === 0 && pct < 40 ? 0 : pct >= 84 ? 3 : pct >= 55 ? 2 : pct >= 30 ? 1 : 0;
+      const pct = sess.total ? Math.round((sess.correct / sess.total) * 100) : 0;
+      const stars = pct >= 84 ? 3 : pct >= 55 ? 2 : pct >= 25 ? 1 : 0;
       const chKey = String(ch.id);
 
       if (sess.singleStage) {
@@ -3874,7 +3965,7 @@ input[type="range"] {
         MS.state.chapterStars[chKey] = Math.max(MS.state.chapterStars[chKey] || 0, stars);
       }
       MS.state.highScores[chKey] = Math.max(MS.state.highScores[chKey] || 0, sess.score);
-      const earnedXp = Math.max(20, Math.round(sess.score / 10));
+      const earnedXp = Math.max(25, Math.round(sess.score / 10));
       addXp(earnedXp);
       if (stars >= 2) { celebrate(32); Sfx.levelUp(); }
       const tabBadge = document.querySelector('.tab-btn[data-tab="game"] .tab-badge');
@@ -3884,33 +3975,29 @@ input[type="range"] {
         const sp = st.total ? Math.round((st.right / st.total) * 100) : 0;
         return `<div class="bd-row">
           <strong>${esc(name)}</strong>
-          <span>${st.right}/${st.total} (${sp}%)</span>
-          ${sp < 70 ? `<button class="btn btn-sm btn-sky" data-revisit="${esc(name)}">Revisit Study</button>` : `<span class="mini-tag done">Solid</span>`}
+          <span>${st.right}/${st.total} discovered (${sp}%)</span>
+          ${sp < 70 ? `<button class="btn btn-sm btn-sky" data-revisit="${esc(name)}">Revisit Why →</button>` : `<span class="mini-tag done">Mastered</span>`}
         </div>`;
       }).join("");
 
       host.innerHTML = `
         <div class="result-hero">
           <div style="font-size:2.4rem;margin-bottom:0.3rem;">${renderStars(stars)}</div>
-          <h2>${sess.hearts === 0 ? "Out of Hearts — Good Try!" : stars === 3 ? "Hands-On Mastery!" : "Run Complete!"}</h2>
-          <p style="color:var(--ink-soft);margin-top:0.3rem;">${sess.correct}/${total} solved (${pct}%) · Score: <strong class="num">${sess.score}</strong> pts · <strong>+${earnedXp} XP</strong></p>
+          <h2>${stars === 3 ? "Full Hands-On Mastery!" : "Discovery Run Complete!"}</h2>
+          <p style="color:var(--ink-soft);margin-top:0.3rem;">${sess.correct}/${sess.total} solved hands-on (${pct}%) · Score: <strong class="num">${sess.score}</strong> pts · <strong>+${earnedXp} XP</strong></p>
           <div style="display:flex;gap:0.6rem;justify-content:center;flex-wrap:wrap;margin-top:0.9rem;">
-            <button class="btn btn-gold" id="res-again">↻ Play Again</button>
+            <button class="btn btn-gold" id="res-again">↻ Explore Again</button>
             <button class="btn btn-sky" id="res-menu">All 6 Stages</button>
             <button class="btn" id="res-hub">Chapter Hub</button>
           </div>
         </div>
         <section class="card">
-          <div class="block-label">Subtopic Accuracy Breakdown</div>
+          <div class="block-label">Concept Discovery Breakdown</div>
           <div class="breakdown-list">${bdRows}</div>
         </section>
       `;
 
-      host.querySelector("#res-again").onclick = () => {
-        Sfx.click();
-        if (sess.wasInteractive) startInteractiveRun(sess.singleStage);
-        else startRun(sess.singleStage);
-      };
+      host.querySelector("#res-again").onclick = () => { Sfx.click(); startInteractiveRun(sess.singleStage); };
       host.querySelector("#res-menu").onclick = () => { Sfx.click(); showLauncher(); };
       host.querySelector("#res-hub").onclick = () => { Sfx.click(); navigate({ view: "hub" }); };
       host.querySelectorAll("[data-revisit]").forEach(btn => {
@@ -4022,62 +4109,58 @@ input[type="range"] {
     draw();
   }
 
-  /* ---------- View 4: Final Grand Mastery Arena (Interactive First!) ---------- */
+  /* ---------- View 4: Grand Discovery Tour (100% Hands-On — ZERO QUIZ!) ---------- */
   function renderBossArena(main) {
-    const TOTAL_TIME = 20 * 60;
-    const hasInteractive = !!(window.INTERACTIVE_PLAY && MS.chapters.every(c => typeof window.INTERACTIVE_PLAY[c.id] === "function"));
-
     function showIntro() {
       const best = MS.state.bossBest;
       main.innerHTML = `
-        <div style="margin-bottom:0.6rem;"><button class="btn btn-sm btn-ghost" id="b-back">← Back to Chapter Hub</button></div>
+        <div style="margin-bottom:0.6rem;"><button class="btn btn-sm btn-ghost" id="b-back">← Back to Hub</button></div>
         <section class="hero">
           <div>
-            <div class="interactive-pill">✋ Hands-On Draw, Plot &amp; Drag Gauntlet</div>
-            <h1>🏆 Grand Mastery Arena</h1>
-            <p>Conquer every chapter by <strong>drawing, plotting, dragging, and snapping answers</strong> — with live step-by-step <em>Why</em> reveals, per-chapter mastery bars, and English/Malayalam voice coaching.</p>
+            <div class="interactive-pill">✋ 100% Hands-On · Animated What → How → Why · Zero Quizzes</div>
+            <h1>🏆 Grand Discovery Tour</h1>
+            <p>Walk through every single chapter hands-on — <strong>draw, plot, drag, tune, balance, and build</strong> each core idea, with animated <strong>What → How → Why</strong> breakthroughs and EN/മല voice narration.</p>
             <div class="hero-actions">
-              ${hasInteractive ? `<button class="btn btn-gold" id="b-iplay">✋ Hands-On Interactive Run (${MS.chapters.length} ch)</button>` : ""}
-              <button class="btn btn-mint" id="b-start">⚡ Timed Drag-Drop Gauntlet (${MS.chapters.length * 2} Q)</button>
-              <button class="btn btn-sky" id="b-quick">Quick Run (1/ch)</button>
+              <button class="btn btn-gold" id="b-iplay">✋ Start Full Discovery Tour (${MS.chapters.length} ch)</button>
+              <button class="btn btn-sky" id="b-sample">✨ Quick 5-Chapter Explorer</button>
             </div>
           </div>
           <div class="hero-summary">
-            <div class="hs-box"><strong>${best ? best.grade : "—"}</strong><span>Best Grade</span></div>
-            <div class="hs-box"><strong class="num">${best ? `${best.pct}%` : "—"}</strong><span>Best Accuracy</span></div>
-            <div class="hs-box"><strong class="num">${MS.chapters.length}</strong><span>Chapters Covered</span></div>
-            <div class="hs-box"><strong>20:00</strong><span>Timed Mode</span></div>
+            <div class="hs-box"><strong>${best ? best.grade : "—"}</strong><span>Best Mastery</span></div>
+            <div class="hs-box"><strong class="num">${best ? `${best.pct}%` : "—"}</strong><span>Discovered %</span></div>
+            <div class="hs-box"><strong class="num">${MS.chapters.length}</strong><span>Chapters</span></div>
+            <div class="hs-box"><strong>${window.StudioWasm?.ready ? "WASM" : "60fps"}</strong><span>Engine</span></div>
           </div>
         </section>
       `;
+      mountHeroWasmCanvas(main.querySelector(".hero"));
       main.querySelector("#b-back").onclick = () => { Sfx.click(); navigate({ view: "hub" }); };
-      const iplayBtn = main.querySelector("#b-iplay");
-      if (iplayBtn) iplayBtn.onclick = () => { Sfx.click(); runInteractiveBoss(); };
-      main.querySelector("#b-start").onclick = () => { Sfx.click(); runBoss(2, TOTAL_TIME); };
-      main.querySelector("#b-quick").onclick = () => { Sfx.click(); runBoss(1, 10 * 60); };
+      main.querySelector("#b-iplay").onclick = () => { Sfx.click(); runInteractiveBoss(MS.chapters.slice()); };
+      main.querySelector("#b-sample").onclick = () => { Sfx.click(); runInteractiveBoss(shuffle(MS.chapters.slice()).slice(0, 5)); };
     }
 
-    function runInteractiveBoss() {
+    function runInteractiveBoss(chosen) {
       cleanupLabAndTimers();
-      const pool = shuffle(MS.chapters.slice());
+      const pool = shuffle(chosen);
       const sess = { pool, i: 0, right: 0, score: 0, streak: 0, byCh: {} };
-      MS.chapters.forEach(c => { sess.byCh[c.id] = { title: c.title, right: 0, total: 0 }; });
+      pool.forEach(c => { sess.byCh[c.id] = { title: c.title, right: 0, total: 0 }; });
 
       function drawStep() {
         if (sess.i >= pool.length) { finishBoss(sess); return; }
         const ch = pool[sess.i];
-        const stageNum = randInt(2, 6);
+        const stageNum = randInt(1, 6);
         const chObj = window.INTERACTIVE_PLAY[ch.id](stageNum);
         let settled = false, revealFn = () => {};
 
         main.innerHTML = `
           <div class="game-hud">
             <div class="hud-group">
-              <button class="btn btn-sm" id="bq-exit">✕ Exit Arena</button>
-              <span class="stat-pill">✋ Challenge ${sess.i + 1}/${pool.length}</span>
+              <button class="btn btn-sm" id="bq-exit">✕ Exit Tour</button>
+              <span class="stat-pill">✋ Stop ${sess.i + 1}/${pool.length}</span>
               <span class="stat-pill">Ch ${ch.id}: ${esc(ch.title)}</span>
             </div>
             <div class="hud-group">
+              <span class="wasm-pill"><span class="whw-pulse-dot"></span> ${window.StudioWasm?.ready ? "Rust/WASM" : "60fps"}</span>
               <span class="streak-badge" id="bq-streak">Streak ${sess.streak}</span>
               <span class="stat-pill xp num" id="bq-score">${sess.score} pts</span>
             </div>
@@ -4090,24 +4173,31 @@ input[type="range"] {
             <div class="q-stem">${chObj.prompt}</div>
             <div id="bi-mount"></div>
             <div style="display:flex;gap:0.55rem;margin-top:0.85rem;flex-wrap:wrap;">
-              <button class="btn btn-sm btn-gold" id="bq-hint">💡 Hint</button>
-              <button class="btn btn-sm" id="bq-why">🔍 Show Why / How</button>
+              <button class="btn btn-sm btn-gold" id="bq-hint">💡 Nudge Hint</button>
+              <button class="btn btn-sm" id="bq-why">🎬 Animate What → How → Why</button>
               <button class="btn btn-sm btn-sky" id="bq-next" style="display:none;">Next Chapter →</button>
             </div>
             <div id="bq-hint-box" class="hint-box" style="display:none;"></div>
             <div id="bq-fb" style="display:none;"></div>
-            <div id="bq-why-box" class="why-box" style="display:none;"></div>
+            <div id="bq-why-host"></div>
           </section>
         `;
         wireAudio(main);
         const fb = main.querySelector("#bq-fb");
-        const whyBox = main.querySelector("#bq-why-box");
+        const whyHost = main.querySelector("#bq-why-host");
         const nxt = main.querySelector("#bq-next");
-        const showWhy = () => {
-          whyBox.innerHTML = `<strong>🔍 Why:</strong> ${chObj.why}`;
-          whyBox.style.display = "block";
+        const showWhy = (howMsg) => {
+          renderWhwCard(whyHost, {
+            badge: "🎬 Animated What · How · Why",
+            what: chObj.prompt,
+            how: howMsg || chObj.hint,
+            why: chObj.why,
+            mlText: chObj.mlPrompt || "",
+            autoPlay: true,
+            startBeat: 1,
+          });
           nxt.style.display = "inline-flex";
-          nxt.textContent = sess.i + 1 >= pool.length ? "Finish Arena →" : "Next Chapter →";
+          nxt.textContent = sess.i + 1 >= pool.length ? "Finish Tour →" : "Next Chapter →";
         };
         main.querySelector("#bq-exit").onclick = () => { Sfx.click(); showIntro(); };
         main.querySelector("#bq-hint").onclick = () => {
@@ -4119,7 +4209,7 @@ input[type="range"] {
           Sfx.click();
           if (!settled) { settled = true; sess.byCh[ch.id].total++; }
           try { revealFn(); } catch (_) {}
-          showWhy();
+          showWhy(`Watch the visual snap straight to the answer! ${chObj.hint}`);
         };
         nxt.onclick = () => { Sfx.click(); sess.i++; drawStep(); };
 
@@ -4136,7 +4226,7 @@ input[type="range"] {
             Sfx.correct(); celebrate(16);
             fb.className = "feedback-banner ok"; fb.style.display = "block";
             fb.innerHTML = `✓ ${esc(msg)}`;
-            showWhy();
+            showWhy(`${esc(msg)} (${chObj.hint})`);
           },
           onWrong(msg) {
             if (settled) return;
@@ -4144,125 +4234,11 @@ input[type="range"] {
             main.querySelector("#bq-streak").textContent = `Streak 0`;
             Sfx.wrong();
             fb.className = "feedback-banner bad"; fb.style.display = "block";
-            fb.innerHTML = `✕ ${esc(msg)} (Or click "Show Why / How" to reveal!)`;
+            fb.innerHTML = `↻ ${esc(msg)} (Try adjusting again or animate What → How → Why!)`;
           },
         });
       }
       drawStep();
-    }
-
-    function runBoss(perCh, timeLimit) {
-      cleanupLabAndTimers();
-      const qs = [];
-      for (const ch of MS.chapters) {
-        const pickedStages = shuffle([1, 2, 3, 4, 5, 6]).slice(0, perCh);
-        for (const s of pickedStages) {
-          const q = ch.genQuestion(s);
-          q.chId = ch.id; q.chTitle = ch.title;
-          qs.push(q);
-        }
-      }
-      const pool = shuffle(qs);
-      const sess = { pool, i: 0, right: 0, score: 0, streak: 0, timeLeft: timeLimit, byCh: {} };
-      MS.chapters.forEach(c => { sess.byCh[c.id] = { title: c.title, right: 0, total: 0 }; });
-
-      MS.bossTimer = setInterval(() => {
-        sess.timeLeft--;
-        const te = document.getElementById("boss-timer");
-        if (te) {
-          const m = Math.floor(Math.max(0, sess.timeLeft) / 60);
-          const s = Math.max(0, sess.timeLeft) % 60;
-          te.textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-          te.classList.toggle("urgent", sess.timeLeft < 60);
-        }
-        if (sess.timeLeft <= 0) {
-          clearInterval(MS.bossTimer); MS.bossTimer = null; finishBoss(sess);
-        }
-      }, 1000);
-
-      function drawQ() {
-        if (sess.i >= pool.length) { cleanupLabAndTimers(); finishBoss(sess); return; }
-        const q = pool[sess.i];
-        const m = Math.floor(Math.max(0, sess.timeLeft) / 60);
-        const s = Math.max(0, sess.timeLeft) % 60;
-        let locked = false;
-
-        main.innerHTML = `
-          <div class="game-hud">
-            <div class="hud-group">
-              <button class="btn btn-sm" id="bq-exit">✕ Exit Arena</button>
-              <span class="stat-pill">Question ${sess.i + 1}/${pool.length}</span>
-              <span class="stat-pill">Ch ${q.chId}: ${esc(q.chTitle)}</span>
-            </div>
-            <div class="hud-group">
-              <span class="streak-badge" id="bq-streak">Streak ${sess.streak}</span>
-              <span class="timer-badge ${sess.timeLeft < 60 ? "urgent" : ""}" id="boss-timer">${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}</span>
-            </div>
-          </div>
-
-          <section class="question-card">
-            <div class="block-head-row">
-              <div class="block-label">Chapter ${q.chId} · Stage ${q.stage}</div>
-              ${audButtons(`${q.stem}. Options: ${q.options.join(", ")}`, `${mlCh(q.chId)?.title || q.chTitle}. ${q.stem}`)}
-            </div>
-            <div class="q-stem">${q.stem}</div>
-            ${q.visual ? `<div class="q-visual">${q.visual}</div>` : ""}
-            <div id="bq-dnd-host"></div>
-            <div style="display:flex;gap:0.55rem;margin-top:0.85rem;flex-wrap:wrap;">
-              <button class="btn btn-sm btn-gold" id="bq-hint">💡 Hint</button>
-              <button class="btn btn-sm btn-sky" id="bq-next" style="display:none;">Next →</button>
-            </div>
-            <div id="bq-hint-box" class="hint-box" style="display:none;"></div>
-            <div id="bq-fb" style="display:none;"></div>
-          </section>
-        `;
-
-        wireAudio(main);
-        main.querySelector("#bq-exit").onclick = () => { cleanupLabAndTimers(); Sfx.click(); showIntro(); };
-        main.querySelector("#bq-hint").onclick = () => {
-          Sfx.click();
-          const hb = main.querySelector("#bq-hint-box");
-          hb.style.display = "block"; hb.innerHTML = `💡 ${q.hint}`;
-        };
-        const nxt = main.querySelector("#bq-next");
-        nxt.onclick = () => { Sfx.click(); sess.i++; drawQ(); };
-        const fb = main.querySelector("#bq-fb");
-
-        renderDragDropAnswer(main.querySelector("#bq-dnd-host"), {
-          options: q.options,
-          ansIndex: q.ans,
-          dropLabel: "✋ Drag the answer tile here (or tap a tile)",
-          onPick(picked, tile, zone, tiles) {
-            if (locked) return { lock: true };
-            locked = true;
-            sess.byCh[q.chId].total++;
-            if (picked === q.ans) {
-              sess.right++; sess.streak++;
-              sess.byCh[q.chId].right++;
-              sess.score += 100 * Math.min(4, 1 + Math.floor(sess.streak / 3));
-              tile.classList.add("correct");
-              zone.className = "dnd-zone ok"; zone.innerHTML = `<span>✓ ${q.options[q.ans]}</span>`;
-              Sfx.correct();
-              fb.className = "feedback-banner ok";
-              fb.innerHTML = `✓ Correct! ${q.solution}`;
-            } else {
-              sess.streak = 0;
-              tile.classList.add("wrong");
-              tiles[q.ans]?.classList.add("correct");
-              zone.className = "dnd-zone bad"; zone.innerHTML = `<span>✕ Answer: ${q.options[q.ans]}</span>`;
-              Sfx.wrong();
-              fb.className = "feedback-banner bad";
-              fb.innerHTML = `✕ ${q.solution}`;
-            }
-            main.querySelector("#bq-streak").textContent = `Streak ${sess.streak}`;
-            fb.style.display = "block";
-            nxt.style.display = "inline-flex";
-            nxt.textContent = sess.i + 1 >= pool.length ? "Finish Gauntlet →" : "Next →";
-            return { lock: true };
-          },
-        });
-      }
-      drawQ();
     }
 
     function gradeFor(pct) {
@@ -4282,14 +4258,12 @@ input[type="range"] {
       if (!MS.state.bossBest || pct > MS.state.bossBest.pct || (pct === MS.state.bossBest.pct && sess.score > MS.state.bossBest.score)) {
         MS.state.bossBest = { grade, pct, score: sess.score };
       }
-      addXp(earnedXp);
-      celebrate(45);
-      Sfx.levelUp();
+      addXp(earnedXp); celebrate(45); Sfx.levelUp();
 
-      const bars = MS.chapters.map((c, idx) => {
+      const bars = sess.pool.slice().sort((a, b) => a.id - b.id).map((c, idx) => {
         const st = sess.byCh[c.id] || { right: 0, total: 0 };
         const cp = st.total ? Math.round((st.right / st.total) * 100) : 0;
-        const color = cp >= 80 ? "#2D9E6E" : cp >= 50 ? "#E0A11B" : "#D9534F";
+        const color = cp >= 80 ? "#2D9E6E" : cp >= 50 ? "#E0A11B" : "#1E82B8";
         const y = 16 + idx * 24;
         return `<g>
           <text x="4" y="${y + 13}" font-size="11" font-weight="700" fill="#2F203D">Ch ${c.id}</text>
@@ -4299,7 +4273,7 @@ input[type="range"] {
         </g>`;
       }).join("");
 
-      const weak = MS.chapters.filter(c => {
+      const weak = sess.pool.filter(c => {
         const st = sess.byCh[c.id];
         return st && st.total > 0 && st.right / st.total < 0.7;
       });
@@ -4307,36 +4281,31 @@ input[type="range"] {
       main.innerHTML = `
         <div class="result-hero">
           <div class="big-grade">${grade}</div>
-          <h2>Grand Mastery Complete!</h2>
-          <p style="color:var(--ink-soft);margin-top:0.35rem;">${sess.right}/${total} solved (${pct}%) · Score: <strong class="num">${sess.score}</strong> · <strong>+${earnedXp} XP</strong></p>
+          <h2>Grand Discovery Tour Complete!</h2>
+          <p style="color:var(--ink-soft);margin-top:0.35rem;">${sess.right}/${total} discovered hands-on (${pct}%) · Score: <strong class="num">${sess.score}</strong> · <strong>+${earnedXp} XP</strong></p>
           <div style="display:flex;gap:0.6rem;justify-content:center;flex-wrap:wrap;margin-top:1rem;">
-            <button class="btn btn-gold" id="bf-retry">↻ Run Again</button>
+            <button class="btn btn-gold" id="bf-retry">↻ Tour Again</button>
             <button class="btn btn-sky" id="bf-hub">Back to Hub</button>
           </div>
         </div>
-
         <section class="card" style="margin-bottom:1rem;">
-          <div class="block-label">Per-Chapter Accuracy Breakdown</div>
-          <svg viewBox="0 0 460 ${MS.chapters.length * 24 + 24}" width="100%" style="max-width:680px;display:block;margin:0 auto;">
-            ${bars}
-          </svg>
+          <div class="block-label">Hands-On Mastery Journey</div>
+          <svg viewBox="0 0 460 ${sess.pool.length * 24 + 24}" width="100%" style="max-width:680px;display:block;margin:0 auto;">${bars}</svg>
         </section>
-
         <section class="card">
-          <div class="block-label">Review Weak Chapters (${weak.length})</div>
+          <div class="block-label">Chapters to Re-Explore (${weak.length})</div>
           ${weak.length === 0
-            ? `<p style="color:var(--mint-deep);font-weight:700;">Outstanding! Every single chapter cleared 70%+ accuracy!</p>`
+            ? `<p style="color:var(--mint-deep);font-weight:700;">Outstanding! Every chapter explored cleanly!</p>`
             : `<div class="breakdown-list">${weak.map(c => `
               <div class="bd-row">
                 <strong>Ch ${c.id}: ${esc(c.title)}</strong>
                 <div style="display:flex;gap:0.4rem;">
-                  <button class="btn btn-sm btn-gold" data-rev-play="${c.id}">✋ Draw Practice</button>
-                  <button class="btn btn-sm btn-sky" data-rev="${c.id}">Review Study →</button>
+                  <button class="btn btn-sm btn-gold" data-rev-play="${c.id}">✋ Explore Live</button>
+                  <button class="btn btn-sm btn-sky" data-rev="${c.id}">Study Why →</button>
                 </div>
               </div>`).join("")}</div>`}
         </section>
       `;
-
       main.querySelector("#bf-retry").onclick = () => { Sfx.click(); showIntro(); };
       main.querySelector("#bf-hub").onclick = () => { Sfx.click(); navigate({ view: "hub" }); };
       main.querySelectorAll("[data-rev]").forEach(b => {
@@ -9522,7 +9491,12 @@ input[type="range"] {
             let layer = g.grid;
             if (reveal) {
               const cp = [];
-              for (let x = -2.8; x <= 2.8; x += 0.15) cp.push(`${g.gx(x)},${g.gy(x * x + c)}`);
+              if (window.StudioWasm) {
+                const buf = window.StudioWasm.fillPolyCurve(48, 1, 0, c, -2.8, 2.8);
+                for (let i = 0; i < 48; i++) cp.push(`${g.gx(buf[i * 2])},${g.gy(buf[i * 2 + 1])}`);
+              } else {
+                for (let x = -2.8; x <= 2.8; x += 0.15) cp.push(`${g.gx(x)},${g.gy(x * x + c)}`);
+              }
               layer += `<polyline fill="none" stroke="#6C4BA0" stroke-width="3.6" points="${cp.join(" ")}"/>`;
             }
             pts.forEach(p => {
