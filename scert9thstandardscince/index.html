@@ -4070,10 +4070,24 @@ window.ML_FULL = {
     }
   }
 
-  function navigate(next) {
+  function routeHash() {
+    const r = MS.route;
+    if (r.view === "chapter") return `#ch${r.chId}-${r.tab || "study"}${(r.tab || "study") === "study" && r.lessonIdx ? `-${r.lessonIdx + 1}` : ""}`;
+    return r.view === "vault" || r.view === "boss" ? `#${r.view}` : "#hub";
+  }
+  function hashRoute(h) {
+    const m = String(h || "").match(/^#ch(\d+)(?:-(study|lab|game))?(?:-(\d+))?$/);
+    if (m && MS.chapters.some(c => c.id === Number(m[1]))) return { view: "chapter", chId: Number(m[1]), tab: m[2] || "study", lessonIdx: Math.max(0, Number(m[3] || 1) - 1) };
+    return h === "#vault" ? { view: "vault" } : h === "#boss" ? { view: "boss" } : { view: "hub" };
+  }
+  function navigate(next, fromHistory) {
     cleanupLabAndTimers();
     _speakMap.clear();
+    const oldCh = MS.route.chId;
     MS.route = Object.assign({}, MS.route, next);
+    if (next && next.chId && next.chId !== oldCh && next.lessonIdx === undefined) MS.route.lessonIdx = 0;
+    const hash = routeHash();
+    if (!fromHistory && location.hash !== hash) { try { history.pushState(null, "", hash); } catch (_) {} }
     renderTopBar();
     const main = document.getElementById("app-main");
     if (MS.route.view === "hub") renderHub(main);
@@ -5228,7 +5242,9 @@ window.ML_FULL = {
   MS.init = function init() {
     MS.state = loadState();
     renderTopBar();
-    navigate({ view: "hub" });
+    navigate(hashRoute(location.hash), true);
+    window.addEventListener("popstate", () => navigate(hashRoute(location.hash), true));
+    window.addEventListener("hashchange", () => { if (location.hash !== routeHash()) navigate(hashRoute(location.hash), true); });
   };
 
   window.MS = MS;
@@ -5340,6 +5356,7 @@ window.ML_FULL = {
     graph(o) {
       const { x, y, w, h, xr, yr } = o, k = this;
       const X = v => x + ((v - xr[0]) / (xr[1] - xr[0])) * w, Y = v => y + h - ((v - yr[0]) / (yr[1] - yr[0])) * h;
+      if (o.panel) k.rect(x - 38, y - 20, w + 54, h + 56, { f: P.paper, r: 10 });
       k.rect(x - 2, y - 6, w + 10, h + 8, { f: P.white, r: 4 });
       const xs = o.xs || niceStep(xr[1] - xr[0], o.xn || 5), ys = o.ys || niceStep(yr[1] - yr[0], o.yn || 4);
       const dx = xs < 1 ? (xs < 0.1 ? 2 : 1) : (xs % 1 ? 1 : 0), dy = ys < 1 ? (ys < 0.1 ? 2 : 1) : (ys % 1 ? 1 : 0);
@@ -5653,8 +5670,9 @@ window.ML_FULL = {
             ],
             compute: ({ pair, ang }) => {
               if (pair === "norm") return { stats: [["i", "0°"], ["r", "0°"], ["Direction", "No bending!"]], note: "Light hitting perpendicular to the surface passes straight through (though speed still changes)." };
-              const i = pair === "r2d" ? ang : Math.min(ang, 40);
+              const i = ang;
               const sinR = pair === "r2d" ? Math.sin((i * Math.PI) / 180) / 1.5 : Math.sin((i * Math.PI) / 180) * 1.5;
+              if (sinR > 1) return { stats: [["Incident i", `${i}°`], ["Refracted r", "none"], ["Result", "Total internal reflection"]], note: "Past the critical angle of 42° no light leaves the glass. Lesson 3 shows why." };
               const r = (Math.asin(Math.min(1, sinR)) * 180) / Math.PI;
               return {
                 stats: [["Incident i", `${i}°`], ["Refracted r", `${fmt(r, 1)}°`], ["Comparison", r < i ? "r < i (towards normal)" : "r > i (away from normal)"]],
@@ -5697,7 +5715,7 @@ window.ML_FULL = {
               };
             },
           },
-          spotlight: "SCERT Table 1.1 lists: <strong>Water 2.25×10⁸ m/s</strong>, <strong>Glass 2×10⁸ m/s</strong>, and <strong>Diamond 1.25×10⁸ m/s</strong> — diamond bends light more than twice as strongly as air!",
+          spotlight: "SCERT Table 1.1 lists: <strong>Water 2.25×10⁸ m/s</strong>, <strong>Glass 2×10⁸ m/s</strong>, and <strong>Diamond 1.25×10⁸ m/s</strong> — in diamond light moves at less than half its speed in air!",
           example: {
             problem: "Light travels at 2 × 10⁸ m/s in a glass block. Calculate its refractive index.",
             steps: [
@@ -6165,7 +6183,7 @@ window.ML_FULL = {
           rule: "<strong>g = GM / R²</strong>. Earth average: <strong>9.8 m/s²</strong> (greater at poles, smaller at equator). Moon: <strong>1.62 m/s²</strong> (≈ ⅙ Earth!).",
           widget: {
             title: "Planetary Gravity Comparator",
-            controls: [{ id: "p", label: "World", type: "select", val: "earth", options: [
+            controls: [{ id: "p", label: "World", type: "select", val: "moon", options: [
               { v: "earth", label: "Earth (g = 9.8 m/s²)" },
               { v: "moon", label: "Moon (g = 1.62 m/s²)" },
               { v: "mars", label: "Mars (g = 3.7 m/s²)" },
@@ -7481,6 +7499,7 @@ window.ML_FULL = {
       const goalR = isTir ? 90 : Math.round((Math.asin((n1 * Math.sin((goalI * Math.PI) / 180)) / n2) * 180) / Math.PI);
       return {
         subtopic: isTir ? "Critical Angle & Total Internal Reflection" : "Snell's Law Ray Bending",
+        motion: isTir ? { scene: "1-3", vals: { i: goalI } } : { scene: "1-1", vals: { pair: "r2d", ang: goalI } },
         prompt: isTir
           ? `Glass (n=1.5) → Air (n=1.0). <strong>Drag the glowing laser handle</strong> until light hits the <strong>Critical Angle (≈${crit}°)</strong> and grazes the boundary!`
           : `Air (n=1.0) → Glass (n=1.5). <strong>Drag the incident ray handle</strong> to angle <span class="math">i = ${goalI}°</span> and watch how the refracted ray bends toward the normal!`,
@@ -7881,6 +7900,230 @@ window.ML_FULL = {
 })();
 
 
+/* ===== scenes_ch1.js ===== */
+/* Chapter 1, Refraction of Light: the light itself travels, slows down, bends and reflects. */
+(() => {
+  "use strict";
+  const { P, clamp, lerp, ease, seg, rad, num, W } = window.MS.motion;
+  const deg = r => (r * 180) / Math.PI;
+  const NAME = { air: ["Air", 1, "#F4FAFD"], water: ["Water", 1.33, "#BFE4F6"], glass: ["Glass", 1.5, "#CDE9E3"], diamond: ["Diamond", 2.4, "#DDD5F7"] };
+  const speedTxt = n => `${num(3 / n, 2).replace(/0$/, "")} × 10⁸ m/s`;
+
+  function trail(k, x, y, a) { /* wave bars standing across the ray */
+    k.at(x, y, a, () => { k.rect(-2.4, -11, 4.8, 22, { f: P.gold, s: P.goldD, w: 1, r: 2 }); });
+  }
+
+  /* one ray hitting a flat boundary, drawn as pulses sent at equal times */
+  function bend(k, u, o) {
+    const cx = 180, cy = 148, D = 140, i = rad(o.i), sinR = (o.n1 * Math.sin(i)) / o.n2, tir = sinR > 1.004, r = tir ? i : Math.asin(Math.min(1, sinR));
+    k.rect(0, 0, W, cy, { f: o.c1 }); k.rect(0, cy, W, k.H - cy, { f: o.c2 });
+    k.line(0, cy, W, cy, P.ink, 2); k.line(cx, 14, cx, 286, P.mute, 1.5, [6, 5]); k.text("normal", cx + 6, tir ? 250 : 40, { size: 12, c: P.mute, a: "left" });
+    const v1 = 1 / o.n1, v2 = 1 / (tir ? o.n1 : o.n2), t1 = D / v1, tEnd = t1 + D / v2, T = u * tEnd * 1.02;
+    const at = q => (q <= t1 ? [cx - Math.sin(i) * (D - q * v1), cy - Math.cos(i) * (D - q * v1), Math.PI / 2 - i] : tir ? [cx + Math.sin(i) * (q - t1) * v2, cy - Math.cos(i) * (q - t1) * v2, i - Math.PI / 2] : [cx + Math.sin(r) * (q - t1) * v2, cy + Math.cos(r) * (q - t1) * v2, Math.PI / 2 - r]);
+    const s0 = at(0), h = at(Math.min(T, tEnd));
+    if (T > 0) k.line(s0[0], s0[1], ...at(Math.min(T, t1)).slice(0, 2), "rgba(217,83,79,0.75)", 3);
+    if (T > t1) { k.line(cx, cy, h[0], h[1], tir ? "rgba(108,75,160,0.8)" : "rgba(30,130,184,0.8)", 3); if (!tir && r !== i) k.line(cx, cy, cx + Math.sin(i) * 118, cy + Math.cos(i) * 118, "rgba(124,110,138,0.6)", 1.6, [4, 5]); }
+    const gap = 21; for (let n = 0; n * gap < T; n++) { const q = T - n * gap; if (q <= tEnd) trail(k, ...at(q)); }
+    k.at(s0[0], s0[1], Math.PI / 2 - i, () => { k.rect(-30, -9, 28, 18, { f: P.coral, s: P.ink, w: 2, r: 4 }); });
+    k.text(`${o.l1}: ${speedTxt(o.n1)}`, 350, 18, { size: 12.5, a: "right" }); k.text(`${o.l2}: ${speedTxt(o.n2)}`, 10, 284, { size: 12.5, a: "left" });
+    if (o.i > 3) { k.arc(cx, cy, 34, 90, 90 + o.i, { s: P.coral, w: 2.4 }); k.text(`i = ${o.i}°`, tir ? cx : cx + 9, tir ? cy - 62 : cy - 38, { size: 13, c: P.coralD, a: tir ? "center" : "left" }); }
+    if (T > t1 + 20) {
+      if (tir) { k.arc(cx, cy, 34, 90 - o.i, 90, { s: P.plum, w: 2.4 }); k.tag("All the light turns back", cx + 60, cy + 30, { c: P.plum }); }
+      else if (o.i > 3) { k.arc(cx, cy, 34, -90, -90 + deg(r), { s: P.sky, w: 2.4 }); k.text(`r = ${num(deg(r))}°`, cx - 9, cy + 38, { size: 13, c: P.skyD, a: "right" }); }
+      if (T > t1 + D * 0.55) k.tag(o.i <= 3 ? "Straight on, only slower" : tir ? "Total internal reflection" : r < i ? "Slower, so it turns towards the normal" : "Faster, so it turns away from the normal", 180, 252, { c: P.mintD, size: 13 });
+    }
+  }
+  const two = v => {
+    if (v.n1) return { n1: v.n1, n2: v.n2, i: v.ang, l1: v.l1, l2: v.l2, c1: v.c1 || "#F4FAFD", c2: v.c2 || "#CDE9E3" };
+    const A = NAME.air, G = NAME.glass, d2r = v.pair === "d2r";
+    return { n1: d2r ? 1.5 : 1, n2: d2r ? 1 : 1.5, i: v.pair === "norm" ? 0 : v.ang, l1: d2r ? "Glass" : "Air", l2: d2r ? "Air" : "Glass", c1: d2r ? G[2] : A[2], c2: d2r ? A[2] : G[2] };
+  };
+
+  /* fibre, given as a middle line with bounces between its walls */
+  function fibre(k, pts, u, half, col) {
+    k.poly(pts, { s: "#8FB9CC", w: half * 2 + 8, close: false }); k.poly(pts, { s: "#DDF3FA", w: half * 2, close: false });
+    const N = pts.length - 1, out = [], m = Math.floor(N * u), bounces = pts.bounces || 13;
+    for (let j = 0; j <= m; j++) {
+      const a = pts[Math.max(0, j - 1)], b = pts[Math.min(N, j + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L;
+      const f = (j / N) * bounces, z = Math.abs((f % 2) - 1) * 2 - 1; out.push([pts[j][0] + nx * z * (half - 2), pts[j][1] + ny * z * (half - 2)]);
+    }
+    if (out.length > 1) k.poly(out, { s: col || P.coral, w: 2.4, close: false });
+    const h = out[out.length - 1]; if (u > 0 && u < 1) { k.circ(h[0], h[1], 9, { f: "rgba(255,201,60,0.4)" }); k.circ(h[0], h[1], 4.5, { f: P.gold, s: P.goldD, w: 1.4 }); }
+    return out;
+  }
+  const wavy = (() => { const r = []; for (let j = 0; j <= 260; j++) { const x = 46 + (j / 260) * 262; r.push([x, 116 + 44 * Math.sin((j / 260) * Math.PI * 2.3)]); } return r; })();
+  const loop = (() => { const r = []; for (let j = 0; j <= 60; j++) r.push([40 + j * 2.3, 176]); for (let j = 0; j <= 200; j++) { const a = Math.PI / 2 - (j / 200) * Math.PI * 2; r.push([178 + 58 * Math.cos(a), 118 + 58 * Math.sin(a)]); } for (let j = 1; j <= 60; j++) r.push([178 + j * 2.3, 176]); r.bounces = 24; return r; })();
+
+  /* cut diamond: a real ray trace with n = 2.4 */
+  const gem = [[122, 78], [238, 78], [278, 116], [180, 202], [82, 116]];
+  const gemPath = (() => {
+    let p = [158, 78], d = [0.03, 0.99955]; const out = [[153, 8], p.slice()], ang = [];
+    for (let n = 0; n < 7; n++) {
+      let best = null;
+      gem.forEach((a, i) => {
+        const b = gem[(i + 1) % gem.length], ex = b[0] - a[0], ey = b[1] - a[1], den = d[0] * ey - d[1] * ex; if (Math.abs(den) < 1e-9) return;
+        const t = ((a[0] - p[0]) * ey - (a[1] - p[1]) * ex) / den, s = ((a[0] - p[0]) * d[1] - (a[1] - p[1]) * d[0]) / den;
+        if (t > 1e-6 && s >= 0 && s <= 1 && (!best || t < best.t)) { const L = Math.hypot(ex, ey); best = { t, nx: ey / L, ny: -ex / L }; }
+      });
+      if (!best) break; p = [p[0] + d[0] * best.t, p[1] + d[1] * best.t]; out.push(p.slice());
+      let c = d[0] * best.nx + d[1] * best.ny, nx = best.nx, ny = best.ny; if (c < 0) { c = -c; nx = -nx; ny = -ny; }
+      const inc = Math.acos(Math.min(1, c)); ang.push(deg(inc)); const sr = 2.4 * Math.sin(inc);
+      if (sr < 1) { const cr = Math.sqrt(1 - sr * sr), tx = d[0] - c * nx, ty = d[1] - c * ny; const o = [2.4 * tx + cr * nx, 2.4 * ty + cr * ny]; out.push([p[0] + o[0] * 60, p[1] + o[1] * 60]); break; }
+      d = [d[0] - 2 * c * nx, d[1] - 2 * c * ny];
+    }
+    out.ang = ang; return out;
+  })();
+  const along = (pts, f) => { let L = 0; const s = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1])); const T = s.reduce((a, b) => a + b, 0) * clamp(f); const out = [pts[0]]; for (let i = 0; i < s.length; i++) { if (L + s[i] >= T) { const q = (T - L) / s[i]; out.push([lerp(pts[i][0], pts[i + 1][0], q), lerp(pts[i][1], pts[i + 1][1], q)]); return { pts: out, hit: i }; } L += s[i]; out.push(pts[i + 1]); } return { pts: out, hit: s.length }; };
+
+  window.MS.registerScenes({
+    "1-1": {
+      h: 300, dur: 6,
+      cap: ["The bars are sent out at equal times. Where light is slower they crowd together, and the ray turns.",
+        "തുല്യ സമയ ഇടവേളകളിൽ അയച്ച പ്രകാശമാണിത്. വേഗം കുറയുന്നിടത്ത് അവ അടുത്തടുത്താകുന്നു, രശ്മി വളയുന്നു."],
+      ex: { n1: 1.33, n2: 2.4, ang: 50, l1: "Water", l2: "Diamond", c1: "#BFE4F6", c2: "#DDD5F7" }, c: [{ pair: "r2d", ang: 45 }, { pair: "norm" }],
+      read(u, v) { const o = two(v), s = (o.n1 * Math.sin(rad(o.i))) / o.n2, t1 = 140 * o.n1, tE = t1 + 140 * (s > 1.004 ? o.n1 : o.n2), n = u * tE * 1.02 < t1 || s > 1.004 ? o.n1 : o.n2; return [["Angle i", `${o.i}°`], ["Speed now", `${num(3 / n, 2).replace(/0$/, "")}×10⁸ m/s`], ["Angle r", s > 1.004 ? "no r: reflected" : `${num(deg(Math.asin(Math.min(1, s))))}°`]]; },
+      draw(k, u, v) { bend(k, u, two(v)); },
+    },
+    "1-2": {
+      h: 318, dur: 6,
+      cap: ["Both lights start together and run for one billionth of a second. The light that falls behind is in the medium with the bigger n.",
+        "രണ്ട് പ്രകാശവും ഒരുമിച്ച് പുറപ്പെടുന്നു. n കൂടിയ മാധ്യമത്തിലെ പ്രകാശം പിന്നിലാകുന്നു."],
+      ex: { med: "glass" }, c: [{ med: "diamond" }, { med: "glass" }],
+      clock: u => `${num(u, 2)} ns`,
+      read(u, v) { const n = NAME[v.med][1], s = 30 / n; return [["Air", `${num(30 * u)} cm`], [NAME[v.med][0], `${num(s * u)} cm`], ["n = ratio", n]]; },
+      draw(k, u, v) {
+        const [nm, n, col] = NAME[v.med], X = s => 26 + (s / 30) * 304; k.bg();
+        [["Vacuum or air", 1, "#F0F7FB", 42, P.coral], [nm, n, col, 100, P.sky]].forEach(([l, m, c, y, pc]) => {
+          k.rect(X(0) - 4, y - 14, 316, 32, { f: c, s: P.ink, w: 1.6, r: 6 }); const s = (30 / m) * u;
+          k.line(X(0), y + 2, X(s), y + 2, pc, 3); for (let j = 0; j < 9; j++) { const q = s - (j * 2.1) / m; if (q > 0) k.at(X(q), y + 2, 0, () => k.rect(-2, -9, 4, 18, { f: P.gold, s: P.goldD, w: 1, r: 2 })); }
+          k.text(l, 26, y - 22, { size: 12.5, a: "left" }); k.text(`${num(s)} cm`, 334, y - 22, { size: 12.5, c: pc === P.sky ? P.skyD : P.coralD, a: "right" });
+        });
+        const g = k.graph({ x: 44, y: 154, w: 290, h: 128, xr: [0, 1], yr: [0, 30], xl: "time (billionths of a second)", yl: "distance (cm)", xs: 0.2 });
+        g.line(t => 30 * t, 0, u, P.coral, 3.2); g.line(t => (30 / n) * t, 0, u, P.sky, 3.2); g.dot(u, 30 * u, P.coral); g.dot(u, (30 / n) * u, P.sky);
+        if (u > 0.25) k.text(`n = ${num(30 * u)} ÷ ${num((30 / n) * u)} = ${n}`, 52, 172, { size: 13, a: "left", c: P.plum });
+      },
+    },
+    "1-3": {
+      h: 330, dur: 7,
+      cap: ["The lamp swings outwards. The escaping ray leans down to the surface at 42°, and after that nothing gets out.",
+        "വിളക്ക് ചരിയുമ്പോൾ പുറത്തേക്കുള്ള രശ്മി പ്രതലത്തോട് അടുക്കുന്നു. 42° കഴിഞ്ഞാൽ പ്രകാശം മുഴുവൻ തിരിച്ചു പോകുന്നു."],
+      ex: { i: 50 }, c: [{ i: 42 }, { i: 65, rev: 1 }],
+      clock(u, v) { return `i = ${num(this.now(u, v), 0)}°`; },
+      now: (u, v) => (v.i <= 10 ? v.i * u : lerp(8, v.i, seg(u, 0, 0.92))),
+      read(u, v) { const i = this.now(u, v), s = Math.sin(rad(i)) * (v.rev ? 1 / 1.5 : 1.5); return [["Angle i", `${num(i, 0)}°`], ["Angle r", s > 1.005 ? "none" : `${num(deg(Math.asin(Math.min(1, s))), 0)}°`], ["Light", s > 1.005 ? "all reflected" : s > 0.99 ? "along the surface" : "goes out"]]; },
+      draw(k, u, v) {
+        const i = this.now(u, v), I = rad(i), cy = 104, cx = 180, D = 92, up = v.rev, n = up ? 1 / 1.5 : 1.5, s = Math.sin(I) * n, tir = s > 1.005, r = Math.asin(Math.min(1, s));
+        k.rect(0, 0, W, cy, { f: up ? "#CDE9E3" : "#F4FAFD" }); k.rect(0, cy, W, 104, { f: up ? "#F4FAFD" : "#CDE9E3" }); k.line(0, cy, W, cy, P.ink, 2); k.line(cx, 6, cx, 204, P.mute, 1.4, [6, 5]);
+        k.text(up ? "Glass" : "Air", 10, 16, { size: 13, a: "left" }); k.text(up ? "Air" : "Glass", 10, 196, { size: 13, a: "left" });
+        const sx = cx - Math.sin(I) * D, sy = cy + Math.cos(I) * D, c2 = tir ? 0 : Math.cos(r), R0 = tir ? 1 : Math.pow((n * Math.cos(I) - c2) / (n * Math.cos(I) + c2), 2);
+        k.line(sx, sy, cx, cy, P.coral, 4);
+        k.alpha(0.12 + 0.88 * R0, () => k.line(cx, cy, cx + Math.sin(I) * D, cy + Math.cos(I) * D, P.plum, 4));
+        if (!tir) k.alpha(Math.max(0.25, 1 - R0), () => k.arrow(cx, cy, cx + Math.sin(r) * D, cy - Math.cos(r) * D, P.sky, 4));
+        for (let j = 0; j < 3; j++) { const q = ((k.s * 0.55 + j / 3) % 1) * 2; if (q < 1) k.circ(lerp(sx, cx, q), lerp(sy, cy, q), 4, { f: P.gold, s: P.goldD, w: 1 }); else if (tir) k.circ(cx + Math.sin(I) * D * (q - 1), cy + Math.cos(I) * D * (q - 1), 4, { f: P.gold, s: P.goldD, w: 1 }); else k.circ(cx + Math.sin(r) * D * (q - 1), cy - Math.cos(r) * D * (q - 1), 4, { f: P.gold, s: P.goldD, w: 1 }); }
+        k.at(sx, sy, I + Math.PI, () => k.rect(-8, -22, 16, 22, { f: P.coral, s: P.ink, w: 2, r: 4 }));
+        k.text(`${num(i, 0)}°`, cx - 15 - i * 0.16, cy + 50, { size: 13, c: P.coralD, a: "right" });
+        if (tir) k.tag("Total internal reflection", 258, 22, { c: P.plum, size: 13 }); else if (s > 0.99) k.tag("Critical angle: r = 90°", 250, 22, { c: P.skyD, size: 13 });
+        const mx = 70, g = k.graph({ x: 44, y: 232, w: 290, h: 66, xr: [0, mx], yr: [0, 90], ys: 45, xs: 10, xl: "i (degrees)", yl: "r (degrees)" });
+        if (!up) k.rect(g.X(41.8), 232, g.X(mx) - g.X(41.8), 66, { f: "rgba(108,75,160,0.13)" });
+        const f = a => deg(Math.asin(Math.min(1, Math.sin(rad(a)) * n))); g.line(f, 0, Math.min(i, up ? 90 : 41.8), P.sky, 3);
+        if (!tir) g.dot(i, f(i)); else { k.line(g.X(i), 232, g.X(i), 298, P.plum, 2.4); k.text("no r here", g.X(56), 266, { size: 12.5, c: P.plum }); }
+        if (up && u > 0.6) k.text("r always stays smaller than i", 326, 284, { size: 12.5, c: P.mintD, a: "right" });
+      },
+    },
+    "1-4": {
+      h: 284, dur: 7,
+      cap: ["Follow the bright dot. At every wall it meets the surface beyond the critical angle, so none of it leaks out.",
+        "തിളങ്ങുന്ന ബിന്ദുവിനെ നോക്കൂ. ഓരോ തവണയും ക്രിട്ടിക്കൽ കോണിനേക്കാൾ കൂടിയ കോണിൽ തട്ടുന്നതിനാൽ പ്രകാശം പുറത്തുപോകുന്നില്ല."],
+      ex: { i: 0, loop: 1 }, c: [{ i: 0 }, { i: 0 }],
+      read(u, v) { return v.i === 2 ? [["Air near road", "hot, rarer"], ["Ray", u < 0.35 ? "bending" : u < 0.55 ? "turning back up" : "reaches the eye"]] : v.i === 3 ? [["Critical angle", "24.4°"], ["Reflections inside", String(Math.min(gemPath.ang.length - 1, Math.max(0, along(gemPath, u).hit - 1)))]] : v.i === 1 ? [["Going in", u < 0.45 ? "light" : "done"], ["Coming back", u < 0.5 ? "waiting" : "picture"]] : [["Reflections so far", String(Math.floor(u * (v.loop ? 24 : 13)))], ["Light lost", "almost none"]]; },
+      draw(k, u, v) {
+        k.bg();
+        if (v.i === 1) return endo(k, u);
+        if (v.i === 2) return mirage(k, u);
+        if (v.i === 3) {
+          k.bg("#2B2140", "#4B3B6B"); k.poly(gem, { f: "rgba(223,214,248,0.35)", s: "#FFF", w: 2.4 }); [[122, 78, 150, 116], [238, 78, 210, 116], [150, 116, 180, 202], [210, 116, 180, 202], [82, 116, 278, 116], [150, 116, 180, 78], [210, 116, 180, 78]].forEach(q => k.line(...q, "rgba(255,255,255,0.25)", 1.2));
+          const a = along(gemPath, u); k.poly(a.pts, { s: P.gold, w: 3, close: false }); const h = a.pts[a.pts.length - 1]; k.circ(h[0], h[1], 9, { f: "rgba(255,255,255,0.35)" }); k.circ(h[0], h[1], 4, { f: "#FFF" });
+          gemPath.slice(2, -1).forEach((p, j) => { if (a.hit >= j + 2 || (a.hit === j + 1 && u >= 1)) { const inn = gemPath.ang[j]; k.text(inn > 24.6 ? `${num(inn, 0)}° stays in` : `${num(inn, 0)}° gets out`, p[0] + (p[0] < 180 ? -12 : 12), p[1] + (p[1] > 100 ? 14 : -14), { size: 12.5, a: p[0] < 180 ? "right" : "left", halo: "rgba(43,33,64,0.9)", c: inn > 24.6 ? P.gold : "#9FE8C6" }); } });
+          k.text("Only below 24.4° can light leave a diamond", 180, 262, { size: 13, c: "#FFF", halo: false }); return;
+        }
+        const path = v.loop ? loop : wavy, last = path[path.length - 1], f = seg(u, 0.05, 0.9);
+        fibre(k, path, f, v.loop ? 8 : 13);
+        k.rect(4, path[0][1] - 20, 40, 40, { f: P.coral, s: P.ink, w: 2, r: 6 }); k.text("laser", 24, path[0][1] + 32, { size: 12.5 });
+        k.rect(last[0] + 2, last[1] - 20, 40, 40, { f: f >= 1 ? P.gold : "#EFE8DC", s: P.ink, w: 2, r: 6 }); k.text(f >= 1 ? "arrived" : "receiver", last[0] + 22, last[1] + 32, { size: 12.5, c: f >= 1 ? P.mintD : P.ink });
+        /* close view of one bounce */
+        k.rect(20, 214, 320, 56, { f: "#EEF8FC", s: P.line, w: 1.4, r: 8 }); k.line(30, 226, 330, 226, "#8FB9CC", 5); k.line(30, 262, 330, 262, "#8FB9CC", 5);
+        const zz = [[36, 246], [80, 229], [165, 259], [250, 229], [326, 256]], b = along(zz, (k.s * 0.4) % 1); k.poly(zz, { s: "rgba(217,83,79,0.35)", w: 2, close: false }); const h = b.pts[b.pts.length - 1]; k.circ(h[0], h[1], 5, { f: P.gold, s: P.goldD, w: 1.4 });
+        k.text("inside: core glass", 180, 246, { size: 12, c: P.skyD });
+      },
+    },
+  });
+
+  function endo(k, u) {
+    k.poly([[214, 24], [262, 14], [312, 30], [330, 90], [334, 180], [326, 246], [214, 246], [204, 180], [196, 96]], { f: "#F7D9C4", s: P.ink, w: 2 });
+    k.oval(272, 192, 44, 34, { f: "#E8A79B", s: P.coralD, w: 2.4 });
+    const pts = []; for (let j = 0; j <= 160; j++) { const t = j / 160, x = t < 0.55 ? lerp(60, 262, t / 0.55) : 262, y = t < 0.55 ? 52 - 20 * Math.sin((t / 0.55) * Math.PI) : lerp(52, 172, (t - 0.55) / 0.45); pts.push([x, y]); } pts.bounces = 26;
+    const a = seg(u, 0.02, 0.45), b = seg(u, 0.52, 0.94); fibre(k, pts, a >= 1 ? 1 : a, 6, P.goldD);
+    if (a >= 1) { k.alpha(0.75, () => k.poly([[256, 176], [268, 176], [294, 216], [246, 220]], { f: "rgba(255,235,140,0.75)" })); [[264, 208], [280, 200], [290, 186]].forEach(([x, y]) => k.circ(x, y, 5, { f: "#C2493F" })); }
+    if (b > 0) { const N = pts.length - 1; for (let j = 0; j < 7; j++) { const q = b * 1.25 - j * 0.045; if (q > 0 && q < 1) { const p = pts[Math.round((1 - q) * N)]; k.circ(p[0], p[1], 4, { f: P.sky, s: "#FFF", w: 1.4 }); } } }
+    k.rect(8, 92, 150, 112, { f: "#2F2A3A", s: P.ink, w: 2.4, r: 8 }); k.rect(16, 100, 134, 88, { f: "#141019", r: 4 }); const pic = seg(u, 0.72, 0.97);
+    if (pic > 0) k.clip(16, 100, 134 * pic, 88, () => { k.rect(16, 100, 134, 88, { f: "#E8A79B" }); k.oval(83, 144, 56, 34, { f: "#D98476" }); [[62, 150, 9], [92, 138, 11], [112, 158, 8]].forEach(([x, y, r]) => k.circ(x, y, r, { f: "#C2493F" })); });
+    k.text("doctor's screen", 83, 216, { size: 12.5 }); k.text(u < 0.5 ? "1. Light goes in through the fibre" : "2. The picture comes back the same way", 180, 264, { size: 12.5, c: u < 0.5 ? P.goldD : P.skyD });
+    k.text("stomach", 272, 236, { size: 12.5, c: P.coralD });
+  }
+  function mirage(k, u) {
+    k.bg("#CFEAF8", "#FFF2D8"); for (let j = 0; j < 7; j++) k.rect(0, 150 + j * 7, W, 7, { f: `rgba(255,${190 - j * 14},90,${0.05 + j * 0.05})` }); k.rect(0, 199, W, 90, { f: "#5F5969" });
+    k.tree(56, 199, 2.4); k.person(318, 200, { sc: 1.5, col: P.mint });
+    /* bent ray: straight down, turned round by the hot layers, straight up to the eye */
+    const path = []; for (let j = 0; j <= 20; j++) path.push([lerp(56, 160, j / 20), lerp(124, 180, j / 20)]);
+    for (let j = 1; j <= 16; j++) { const t = j / 16, m = 1 - t; path.push([m * m * 160 + 2 * m * t * 190 + t * t * 220, m * m * 180 + 2 * m * t * 197 + t * t * 179]); }
+    for (let j = 1; j <= 16; j++) path.push([lerp(220, 306, j / 16), lerp(179, 131, j / 16)]);
+    const f = seg(u, 0.04, 0.55), n = Math.max(1, Math.round((path.length - 1) * f)), got = path.slice(0, n + 1); k.poly(got, { s: P.coral, w: 3.2, close: false }); const h = got[got.length - 1]; if (f > 0 && f < 1) k.circ(h[0], h[1], 5, { f: P.gold, s: P.goldD, w: 1.4 });
+    const g = seg(u, 0.6, 0.85); if (g > 0) { const a = path[path.length - 1], b = path[path.length - 6], sl = (b[1] - a[1]) / (b[0] - a[0]), x2 = lerp(a[0], 60, g); k.line(b[0], b[1], x2, a[1] + sl * (x2 - a[0]), "#FFF", 2, [6, 5]); }
+    if (u > 0.82) k.alpha(seg(u, 0.82, 0.95) * 0.75, () => k.at(58, 204, 0, () => { k.c.scale(1, -1); k.tree(0, 0, 1.95); }));
+    k.text("hot, thin air", 122, 190, { size: 12.5, c: P.coralD }); k.text("cooler air", 188, 60, { size: 12.5, c: P.skyD });
+    k.text(u < 0.6 ? "The ray keeps bending in the hot layers" : "The eye sees an upside-down tree, as if in water", 190, 274, { size: 12.5, c: "#FFF", halo: false });
+  }
+
+  /* ---- Visual Lab ---- */
+  const lam = (n1, l1, c1, n2, l2, c2, ang) => ({ n1, l1, c1, n2, l2, c2, ang });
+  const angle = [{ id: "ang", label: "Incident angle i", min: 0, max: 75, step: 1, unit: "°" }];
+  window.MS.registerLabs({
+    1: window.MS.sceneLab({
+      missions: window.MS.labs[1].missions,
+      tabs: [
+        { label: "Glass → Air", scene: "1-1", vals: lam(1.5, "Glass", "#CDE9E3", 1, "Air", "#F4FAFD", 35), controls: angle },
+        { label: "Air → Glass", scene: "1-1", vals: lam(1, "Air", "#F4FAFD", 1.5, "Glass", "#CDE9E3", 45), controls: angle },
+        { label: "Air → Diamond", scene: "1-1", vals: lam(1, "Air", "#F4FAFD", 2.4, "Diamond", "#DDD5F7", 45), controls: angle },
+      ],
+      check(v, tab, mark, u) { if (u < 1) return; if (tab === 0 && v.ang > 42) mark(1); if (tab === 1 && v.ang > 0) mark(2); if (tab === 2 && v.ang > 0) mark(3); },
+    }),
+  });
+
+  /* ---- Six stages ---- */
+  const { pick } = window.MS, T = window.MS.sceneTask, aim = window.INTERACTIVE_PLAY[1];
+  const media = (ok, why) => ["air", "water", "glass", "diamond"].map(m => ({ label: m === "air" ? "Air" : NAME[m][0], vals: { med: m }, ok: m === ok, why: why(m) }));
+  window.MS.registerPlay(1, [
+    () => aim(1),
+    () => { const m = pick(["water", "glass", "diamond"]), n = NAME[m][1]; return T({ subtopic: "Refractive Index (n = c / v)", scene: "1-2", start: { med: "air" }, choices: media(m, q => `In ${NAME[q][0].toLowerCase()} light covers ${num(30 / NAME[q][1])} cm, so n = ${NAME[q][1]}.`),
+      prompt: `Which block has <strong>n = ${n}</strong>? In air, light covers 30 cm in this time. Choose a block and race the two lights.`, ml: `ഏത് മാധ്യമത്തിന്റെ അപവർത്തനാങ്കമാണ് ${n}? വായുവിൽ ഇതേ സമയം പ്രകാശം 30 cm സഞ്ചരിക്കും. തിരഞ്ഞെടുത്ത് ഓടിച്ചു നോക്കൂ.`,
+      hint: `n = distance in air ÷ distance in the block, so the light must cover 30 ÷ ${n} = ${num(30 / n)} cm.`, hintMl: `പ്രകാശം 30 ÷ ${n} = ${num(30 / n)} cm മാത്രം സഞ്ചരിക്കണം.`,
+      why: `In ${NAME[m][0].toLowerCase()} light moves at ${speedTxt(n)}, so n = 3 ÷ ${num(3 / n, 2)} = <strong>${n}</strong>.`, whyMl: `${NAME[m][0]}: പ്രകാശവേഗം ${speedTxt(n)}. അതിനാൽ n = ${n}.`, ok: () => `${NAME[m][0]}: 30 ÷ ${num(30 / n)} = ${n}.` }); },
+    () => { const m = pick(["water", "glass", "diamond"]), n = NAME[m][1]; return T({ subtopic: "Light Speed v = c / n", scene: "1-2", start: { med: "air" }, choices: media(m, q => `There light moves at ${speedTxt(NAME[q][1])}.`),
+      prompt: `Slow the light down to <strong>${speedTxt(n)}</strong>. Which medium does that?`, ml: `പ്രകാശവേഗം ${speedTxt(n)} ആക്കണം. ഏത് മാധ്യമമാണ് വേണ്ടത്?`, hint: `v = c ÷ n = 3 × 10⁸ ÷ n. Try each n: water 1.33, glass 1.5, diamond 2.4.`, hintMl: `v = c ÷ n. ജലം 1.33, ഗ്ലാസ് 1.5, വജ്രം 2.4.`,
+      why: `3 × 10⁸ ÷ ${n} = <strong>${speedTxt(n)}</strong>. The bigger n is, the slower the light.`, whyMl: `3 × 10⁸ ÷ ${n} = ${speedTxt(n)}. n കൂടുമ്പോൾ വേഗം കുറയും.`, ok: () => `${NAME[m][0]} slows light to ${speedTxt(n)}.` }); },
+    () => aim(5),
+    () => T({ subtopic: "Total Internal Reflection", scene: "1-3", start: { i: 20 }, sol: { i: 50 }, goal: v => v.i > 42, controls: [{ id: "i", label: "Incident angle i", min: 10, max: 65, step: 1, unit: "°" }],
+      prompt: `The light starts inside glass. Tilt the lamp so that <strong>no light escapes</strong> into the air.`, ml: `പ്രകാശം ഗ്ലാസിനുള്ളിലാണ്. ഒട്ടും പുറത്തുപോകാത്ത വിധം വിളക്ക് ചരിക്കൂ.`, hint: `The critical angle for glass and air is 42°. Go past it.`, hintMl: `ഗ്ലാസ്–വായു ക്രിട്ടിക്കൽ കോൺ 42° ആണ്. അത് കടക്കണം.`,
+      why: `Past <strong>42°</strong> the escaping ray would need more than 90°, which is impossible. So the whole beam reflects back into the glass.`, whyMl: `42° കഴിഞ്ഞാൽ r 90°-ൽ കൂടണം, അത് സാധ്യമല്ല. അതിനാൽ പ്രകാശം മുഴുവൻ പ്രതിപതിക്കുന്നു.`,
+      ok: v => `At ${v.i}° everything stays inside: total internal reflection.`, bad: v => `At ${v.i}° light still gets out. The limit is 42°.` }),
+    () => { const [n, q, ml] = pick([[0, "carry internet signals round corners", "ഇന്റർനെറ്റ് സിഗ്നലുകൾ വളഞ്ഞ വഴിയിലൂടെ എത്തിക്കാൻ"], [1, "let a doctor look inside the stomach without surgery", "ശസ്ത്രക്രിയ ഇല്ലാതെ വയറിനുൾവശം കാണാൻ"], [2, "make a hot road look wet", "ചൂടുള്ള റോഡ് നനഞ്ഞതായി തോന്നിക്കുന്നത്"], [3, "make a cut stone sparkle", "രത്നത്തിന് തിളക്കം നൽകുന്നത്"]]);
+      return T({ subtopic: "Applications of Total Internal Reflection", scene: "1-4", start: { i: 0 }, choices: ["Optical fibre cable", "Endoscope", "Summer mirage", "Diamond"].map((l, j) => ({ label: l, vals: { i: j }, ok: j === n, why: `That is the ${l.toLowerCase()}. Look for the one that can ${q}.` })),
+        prompt: `Which one of these uses trapped or bent light to <strong>${q}</strong>? Choose it and watch.`, ml: `${ml} സഹായിക്കുന്നത് ഏതാണ്? തിരഞ്ഞെടുത്ത് കാണൂ.`, hint: `Ask where the light must go in each case.`, hintMl: `ഓരോന്നിലും പ്രകാശം എങ്ങോട്ടാണ് പോകേണ്ടത് എന്ന് ചിന്തിക്കൂ.`,
+        why: `${["A fibre", "An endoscope", "A mirage", "A diamond"][n]} works because light meets a rarer medium beyond the critical angle and turns back.`, whyMl: `ക്രിട്ടിക്കൽ കോണിനേക്കാൾ കൂടിയ കോണിൽ പ്രകാശം പൂർണ്ണമായി തിരിച്ചുവരുന്നതാണ് കാരണം.`, ok: () => `Yes, that is the one.` }); },
+  ]);
+})();
+
+
 /* ===== scenes_ch2.js ===== */
 /* Chapter 2, Equations of Motion: the car, the numbers and the graphs all read the same clock. */
 (() => {
@@ -8115,6 +8358,604 @@ window.ML_FULL = {
         bad: v => { const q = u * v.t + (v.a * v.t * v.t) / 2; return `It was at ${u + v.a * v.t} m/s after ${fmt(q, 1)} m. You need ${V} m/s after ${s} m.`; },
       });
     },
+  ]);
+})();
+
+
+/* ===== scenes_ch3.js ===== */
+/* Chapter 3, Laws of Motion */
+(() => {
+  "use strict";
+  const { P, clamp, lerp, ease, seg, num, W } = window.MS.motion;
+  const drum = (k, x, y, full) => {
+    k.rect(x - 17, y - 42, 34, 42, { f: full ? "#7A9BD0" : "#DCE7F5", s: P.ink, w: 2, r: 6 }); k.line(x - 17, y - 29, x + 17, y - 29, P.ink, 1.4); k.line(x - 17, y - 14, x + 17, y - 14, P.ink, 1.4);
+    if (!full) k.rect(x - 14, y - 40, 28, 3, { f: "#FFF" });
+  };
+  const ground = (k, y, col = "#D8CBB4") => { k.rect(0, y, W, 10, { f: col }); k.line(0, y, W, y, P.ink, 2); };
+
+  /* two things get the same push F: x = F t² / 2m */
+  function twoPush(k, u, o) {
+    k.bg("#EAF5FB", P.paper); const T = 3, t = u * T, F = o.F, X0 = 62;
+    const list = [{ m: o.m1, n: o.n1, y: 70 }, { m: o.m2, n: o.n2, y: 146 }], xMax = o.x;
+    list.forEach((b, i) => {
+      ground(k, b.y); const s = Math.min(xMax, (F / b.m) * t * t / 2), x = X0 + (s / xMax) * 268, push = u > 0 && u < 1;
+      if (o.ball) { const r = i ? 9 : 20; k.circ(x, b.y - r, r, { f: i ? "#C9E265" : "#4B4168", s: P.ink, w: 2 }); const a = (x - X0) / r; k.line(x, b.y - r, x + Math.cos(a) * r * 0.8, b.y - r + Math.sin(a) * r * 0.8, i ? P.ink : "#FFF", 2); k.arrow(x - r - 34, b.y - r, x - r - 3, b.y - r, P.coral, push ? 4.5 : 3); } else { drum(k, x, b.y, i === 0); k.arrow(x - 52, b.y - 20, x - 20, b.y - 20, P.coral, push ? 4.5 : 3); }
+      k.text(b.n, 352, b.y - 52, { size: 12.5, a: "right", c: i ? P.skyD : P.plum });
+    });
+    const y = q => (F / list[0].m) * q * q / 2, z = q => Math.min(xMax, (F / list[1].m) * q * q / 2);
+    const g = k.graph({ x: 40, y: 184, w: 296, h: 84, xr: [0, T], yr: [0, xMax], xl: "time (s)", yl: "distance moved (m)", xs: 1, yn: 3 });
+    g.line(z, 0, t, P.sky, 3.2); g.line(y, 0, t, P.plum, 3.2); g.dot(t, z(t), P.sky); g.dot(t, y(t), P.plum);
+    k.text("Same push on both", 12, 14, { size: 12.5, a: "left", c: P.coralD });
+  }
+  function bus(k, u, v) {
+    /* braking: steady, brake at 35%. starting: rest, then speed up at 25% */
+    const st = v.start, t = u * 6, tb = st ? 1.5 : 2.4, V = q => (st ? clamp((q - tb) / 1.6) * 10 : 10 * (1 - clamp((q - tb) / 1.4)));
+    let s = 0; for (let q = 0; q < t; q += 0.05) s += V(q) * 0.05; const px = s * 9;
+    k.bg("#DDF0FA", P.paper); for (let i = 0; i < 6; i++) { const x = ((i * 95 - px) % 570 + 570) % 570 - 60; k.tree(x, 150, 0.9 + (i % 3) * 0.15); }
+    k.road(150, 24); for (let i = 0; i < 10; i++) { const x = ((i * 48 - px) % 480 + 480) % 480 - 40; k.rect(x, 162, 22, 3, { f: "#FFF" }); }
+    k.rect(60, 44, 236, 104, { f: "#FFD25A", s: P.ink, w: 2.4, r: 12 }); k.rect(70, 54, 200, 62, { f: "#EEF8FD", s: P.ink, w: 1.6, r: 6 }); k.rect(274, 58, 18, 40, { f: P.skyL, s: P.ink, w: 1.6, r: 4 });
+    const br = !st && t > tb && t < tb + 1.4; if (br) k.circ(62, 128, 8, { f: "rgba(255,50,40,0.6)" }); k.circ(290, 128, 4, { f: "#FFF" });
+    const lean = st ? -0.5 * Math.sin(Math.PI * seg(t, tb, tb + 2)) : 0.55 * Math.sin(Math.PI * seg(t, tb, tb + 1.9));
+    [[118, P.sky], [176, P.mint], [234, P.coral]].forEach(([x, c]) => { k.rect(x - 17, 92, 5, 34, { f: P.wood, s: P.ink, w: 1.2 }); k.rect(x - 17, 118, 26, 5, { f: P.wood, s: P.ink, w: 1.2 }); k.clip(66, 50, 208, 96, () => k.person(x, 138, { sit: 1, lean, col: c, sc: 1.05 })); });
+    k.line(66, 140, 292, 140, P.ink, 2.4); [102, 250].forEach(x => { k.circ(x, 150, 14, { f: P.ink }); k.circ(x, 150, 6, { f: "#DDD" }); const a = px / 14; k.line(x, 150, x + Math.cos(a) * 11, 150 + Math.sin(a) * 11, "#DDD", 2); });
+    if (Math.abs(lean) > 0.08) k.tag(st ? "Bodies stay back: inertia of rest" : "Bodies keep going forward: inertia of motion", 180, 24, { c: st ? P.plum : P.coralD });
+    const g = k.graph({ x: 40, y: 200, w: 296, h: 68, xr: [0, 6], yr: [0, 12], ys: 5, xs: 1, xl: "time (s)", yl: "bus velocity (m/s)" }); g.line(V, 0, t, P.sky, 3.2); g.dot(t, V(t), P.gold);
+  }
+  function carpet(k, u) {
+    k.bg("#F2F7E9", P.paper); k.line(110, 34, 350, 34, P.wood, 7); k.line(118, 34, 118, 262, P.wood, 7); k.line(342, 34, 342, 262, P.wood, 7); k.rect(0, 262, W, 24, { f: "#CFE3B8" });
+    const c = u * 3, hit = c % 1, n = Math.floor(c), away = hit < 0.12 || u >= 1 || u === 0 ? 0 : Math.sin(Math.PI * clamp((hit - 0.12) / 0.5)) * 26, x = 206 + away;
+    k.poly([[206, 34], [206 + away * 0.3, 80], [x, 130], [206 + away * 0.7, 190], [206 + away * 0.4, 226], [218 + away * 0.4, 226], [218 + away * 0.7, 190], [x + 12, 130], [218 + away * 0.3, 80], [218, 34]], { f: "#C2563F", s: P.ink, w: 2 });
+    for (let i = 0; i < 34; i++) { /* dust: stays where it was, then drops */
+      const hitNo = Math.floor(k.rnd(i) * 3), t0 = hitNo + 0.14, y0 = 60 + k.rnd(i + 50) * 150; const q = c - t0; let xx = 201 - k.rnd(i + 9) * 4, yy = y0;
+      if (q <= 0) { if (c > hitNo && hit > 0.12) xx += 0; if (hitNo > n || q <= 0) xx = 203 + (hitNo > n ? away * 0.6 : 0); } else { yy = Math.min(258 - k.rnd(i + 3) * 5, y0 + 210 * q * q); xx -= Math.min(26, q * 22) * (0.4 + k.rnd(i + 20)); }
+      k.circ(xx, yy, 2.6, { f: "#8A7A62" });
+    }
+    const sw = u >= 1 || u === 0 ? 0.5 : hit < 0.12 ? lerp(0.5, 0, hit / 0.12) : lerp(0, 0.5, clamp((hit - 0.12) / 0.6)); k.person(78, 262, { sc: 2, col: P.sky }); k.at(84, 186, -sw * 1.4, () => { k.line(0, 0, 66, -22, "#F2C39A", 8); k.line(56, -18, 116, -38, P.wood, 6); k.oval(114, -36, 14, 20, { s: P.wood, w: 4 }, 0.3); });
+    k.text("carpet jumps back", 288, 120, { size: 12.5, c: P.coralD }); k.text("dust stays, then falls", 288, 206, { size: 12.5, c: "#6B5C45" });
+  }
+
+  /* pushing a cart: F = m a */
+  function push(k, u, v) {
+    const m = v.m, F = v.f !== undefined ? v.f : v.m * v.a, a = F / m, T = v.T || 5, t = u * T, S = q => a * q * q / 2, sM = v.sMax || S(T), X = s => 92 + (s / sM) * 140, h = clamp(20 + Math.cbrt(m) * 9, 26, 66), w = h * 1.15;
+    k.bg("#EAF5FB", P.paper); ground(k, 122); for (let i = 0; i <= 4; i++) { k.line(X((sM * i) / 4), 122, X((sM * i) / 4), 130, P.ink, 1.6); k.text(`${num((sM * i) / 4, sM < 40 && (sM / 4) % 1 ? 1 : 0)}${i === 4 ? " m" : ""}`, X((sM * i) / 4), 142, { size: 11.5, c: P.soft, halo: false }); }
+    const s = Math.min(S(t), sM * 1.02), x = X(s);
+    k.person(x - 38, 122, { sc: 1.35, col: P.mint, lean: 0.25, arm: [22, -8], step: Math.sin(s * 5) * 5 });
+    k.rect(x - 6, 110 - h, w, h, { f: P.peachL, s: P.ink, w: 2.2, r: 5 }); k.text(`${m} kg`, x - 6 + w / 2, 110 - h / 2, { size: 13, halo: false }); [x + 4, x - 16 + w].forEach(cx => { k.circ(cx, 115, 7, { f: P.ink }); const q = ((s / sM) * 140) / 7; k.line(cx, 115, cx + Math.cos(q) * 5, 115 + Math.sin(q) * 5, "#FFF", 1.6); });
+    const al = 14 + clamp(F / 220) * 34 + clamp(F / 40) * 8; k.arrow(x + w - 4, 110 - h * 0.75, x + w - 4 + al, 110 - h * 0.75, P.coral, 4.4); k.text(`F = ${num(F, 0)} N`, x + w + 4 + al / 2, 110 - h * 0.75 - 15, { size: 13, c: P.coralD });
+    const V = a * T, g = k.graph({ x: 44, y: 172, w: 292, h: 92, xr: [0, T], yr: [0, Math.max(1, V * 1.1)], xl: "time t (s)", yl: "velocity (m/s)", xs: 1 }); g.line(q => a * q, 0, t, P.sky, 3.4); g.dot(t, a * t, P.gold); k.text(`slope: a = F ÷ m = ${num(F, 0)} ÷ ${m} = ${num(a, 2).replace(/\.?0+$/, "")} m/s²`, 52, 186, { size: 12.5, c: P.skyD, a: "left" });
+  }
+  /* catching: constant force F = Δp / t brings the ball to rest */
+  function catching(k, u, v) {
+    const dp = v.dp, T = v.t, F = dp / T, m = 0.5, V = dp / m; k.bg("#EAF5FB", P.paper); ground(k, 128, "#CFE3B8");
+    /* first third: flight. then the stop, shown slowly, 0..1 s */
+    const fl = seg(u, 0, 0.3), q = seg(u, 0.3, 1) * 1, tc = Math.min(q, T), back = 48 * (tc - (tc * tc) / (2 * T)) * 2, hx = 240 + back, bx = u < 0.3 ? lerp(20, 230, fl) : hx - 10;
+    k.person(316, 128, { sc: 1.75, col: P.sky, arm: [(hx - 316) / 1.75 + 3, -14], arm2: [(hx - 316) / 1.75 + 3, -9] }); k.rect(hx - 3, 62, 11, 28, { f: "#F2C39A", s: P.ink, w: 1.8, r: 5 });
+    k.circ(bx, 76, 9, { f: "#B5322D", s: P.ink, w: 1.8 }); if (u < 0.3 && u > 0.03) for (let i = 1; i < 4; i++) k.line(bx - 12 - i * 9, 70 + i * 3, bx - 6 - i * 5, 70 + i * 3, P.mute, 1.6);
+    const stop = u >= 0.3 && q < T; if (stop) { const al = clamp(F / 160) * 70 + 14; k.arrow(hx - 22, 44, hx - 22 - al, 44, P.coral, 4.4); k.text(`${num(F, 0)} N`, hx - 16, 44, { size: 13, c: P.coralD, a: "left" }); }
+    if (u >= 0.3) { k.line(230, 104, 230, 124, P.mute, 1.2, [3, 3]); k.arrow(230, 112, hx - 10, 112, P.mint, 2.4); } k.text(u < 0.3 ? "ball coming in" : q >= T ? `stopped in ${num(T)} s` : "hands move back with the ball", 14, 18, { size: 13, a: "left", c: q >= T ? P.mintD : P.ink });
+    const yM = Math.max(F * 1.35, dp * 3.2), g = k.graph({ x: 44, y: 164, w: 292, h: 104, xr: [0, 1], yr: [0, yM], xs: 0.2, xl: "time (s)", yl: "force on the hand (N)", yn: 3 });
+    if (T > 0.15) { k.clip(44, 158, 292, 110, () => k.rect(g.X(0), g.Y(dp / 0.1), g.X(0.1) - g.X(0), 268 - g.Y(dp / 0.1), { s: P.mute, w: 1.6, dash: [4, 3] })); k.text(`hands held still: ${num(dp / 0.1, 0)} N`, g.X(0.1) + 6, 172, { size: 12, c: P.mute, a: "left" }); }
+    if (u > 0.3) { k.rect(g.X(0), g.Y(F), g.X(tc) - g.X(0), g.Y(0) - g.Y(F), { f: "rgba(217,83,79,0.3)" }); g.path([[0, 0], [0, F], [tc, F]].concat(q >= T ? [[T, 0]] : []), P.coral, 3.2); if (q >= T * 0.6) k.text(`area = ${num(dp, 0)} N·s`, Math.max(g.X(T / 2), 100), Math.min(g.Y(F / 2), 254), { size: 12.5, c: P.coralD }); }
+  }
+  /* equal and opposite */
+  function pair(k, x, y1, y2, len, l1, l2) { k.arrow(x, y1, x, y1 - len, P.sky, 5); k.arrow(x, y2, x, y2 + len, P.coral, 5); }
+  function rocket(k, u) {
+    k.bg("#1E2A4D", "#7FA6D8"); for (let i = 0; i < 26; i++) k.circ(k.rnd(i) * W, k.rnd(i + 40) * 170, 1.1, { f: "#FFF" });
+    const lift = seg(u, 0.12, 1), y = 214 - 130 * lift * lift, on = u > 0.05; k.rect(0, 268, W, 30, { f: "#5F6F5A" }); k.rect(120, 262, 120, 8, { f: P.steelD });
+    if (on) for (let i = 0; i < 46; i++) { const q = (k.s * 1.5 + k.rnd(i)) % 1, yy = y + 46 + q * 92; if (yy < 266) k.circ(180 + (k.rnd(i + 70) - 0.5) * (14 + q * 44), yy, 3 + q * 7, { f: `rgba(255,${Math.round(210 - q * 120)},80,${0.8 * (1 - q)})` }); else k.circ(180 + (k.rnd(i + 70) - 0.5) * 210, 262 - k.rnd(i) * 8, 8, { f: "rgba(240,240,245,0.45)" }); }
+    k.poly([[162, y + 26], [144, y + 52], [164, y + 44]], { f: P.coral, s: P.ink, w: 2 }); k.poly([[198, y + 26], [216, y + 52], [196, y + 44]], { f: P.coral, s: P.ink, w: 2 }); k.rect(162, y - 24, 36, 70, { f: "#F6F3FA", s: P.ink, w: 2.2, r: 8 }); k.poly([[162, y - 20], [180, y - 56], [198, y - 20]], { f: P.coral, s: P.ink, w: 2.2 }); k.circ(180, y, 8, { f: P.skyL, s: P.ink, w: 2 });
+    if (on) { k.arrow(244, y + 6, 244, y - 54, "#8FD3FF", 5); k.text("gas pushes rocket UP", 252, y - 26, { size: 12.5, a: "left", c: "#FFF", halo: "rgba(30,42,77,0.75)" }); k.arrow(116, y + 50, 116, y + 110 > 258 ? 258 : y + 110, "#FFB199", 5); k.text("rocket pushes", 106, Math.min(236, y + 64), { size: 12.5, a: "right", c: "#FFF", halo: "rgba(30,42,77,0.75)" }); k.text("gas DOWN", 106, Math.min(252, y + 80), { size: 12.5, a: "right", c: "#FFF", halo: "rgba(30,42,77,0.75)" }); }
+  }
+  function swim(k, u) {
+    k.bg("#CFEAF8"); k.rect(0, 100, W, 198, { f: P.water }); const x = 70 + 200 * u, st = k.s * 3.2; for (let i = 0; i < 9; i++) k.c.beginPath(), k.c.arc(i * 44 + 10 - ((k.s * 6) % 44), 100, 22, Math.PI * 0.15, Math.PI * 0.85), k.style({ s: "#FFF", w: 2 });
+    k.line(x - 58, 124 + Math.sin(st * 2) * 7, x - 26, 116, "#F2C39A", 7); k.line(x - 58, 124 - Math.sin(st * 2) * 7, x - 26, 118, "#F2C39A", 7); k.line(x - 28, 116, x + 10, 112, P.coral, 14); k.circ(x + 24, 106, 10, { f: "#F2C39A", s: P.ink, w: 1.8 }); k.rect(x + 14, 95, 20, 6, { f: P.gold, s: P.ink, w: 1.4, r: 3 });
+    const a = st % (Math.PI * 2), hx = x + 8 + Math.cos(a) * 34, hy = 114 + Math.sin(a) * 32, inW = Math.sin(a) > 0; k.line(x + 6, 112, hx, hy, "#F2C39A", 7); k.circ(hx, hy, 5, { f: "#F2C39A", s: P.ink, w: 1.4 });
+    if (inW && u > 0 && u < 1) for (let i = 0; i < 7; i++) k.circ(hx - 14 - i * 9 - (k.s * 30) % 9, hy + (k.rnd(i) - 0.5) * 22, 3, { f: "rgba(255,255,255,0.8)" });
+    k.arrow(x, 176, x - 66, 176, P.coral, 5); k.text("hands push water BACK", x - 20, 196, { size: 12.5, c: P.coralD }); k.arrow(x, 222, x + 66, 222, P.sky, 5); k.text("water pushes swimmer FORWARD", x + 20, 242, { size: 12.5, c: P.skyD }); k.text("the two arrows are equal in size", 180, 280, { size: 12.5 });
+  }
+  function gun(k, u) {
+    k.bg("#EDE7DA"); ground(k, 214, "#C9BDA5"); const f = 0.3, q = seg(u, f, 1), T = q * 1.4, bx = 158 + T * 420, rec = 44 * (1 - Math.exp(-3 * q)), gx = 100 - rec;
+    k.at(gx, 130, 0, () => { k.poly([[-60, -8], [54, -8], [54, 4], [-10, 6], [-18, 34], [-34, 34], [-26, 6], [-62, 16]], { f: "#6C6478", s: P.ink, w: 2.2 }); k.rect(4, 6, 40, 6, { f: P.wood, s: P.ink, w: 1.2 }); });
+    if (q > 0 && q < 0.16) k.poly([[gx + 56, 128], [gx + 84, 116], [gx + 76, 128], [gx + 96, 128], [gx + 76, 130], [gx + 84, 142]], { f: P.gold, s: P.peach, w: 2 });
+    if (q > 0 && bx < 352) { k.rect(bx - 9, 122, 14, 8, { f: P.goldD, s: P.ink, w: 1.4, r: 3 }); k.line(bx - 60, 126, bx - 14, 126, "rgba(80,70,90,0.35)", 2); }
+    if (q > 0) { k.arrow(gx + 40, 92, gx + 110, 92, P.coral, 5); k.text("gun pushes bullet FORWARD", gx + 44, 74, { size: 12.5, c: P.coralD, a: "left" }); k.arrow(gx + 10, 180, gx - 60 > 8 ? gx - 60 : 8, 180, P.sky, 5); k.text("bullet pushes gun BACK", gx - 40, 198, { size: 12.5, c: P.skyD, a: "left" }); } else k.text("ready: nothing moves yet", 180, 60, { size: 13 });
+    if (u > 0.75) k.text("Same force: light bullet fast, heavy gun slow", 180, 246, { size: 12.5 }); k.text(`gun moved back ${num(rec / 9, 1)} cm`, 180, 270, { size: 12.5, c: P.skyD });
+  }
+  function wall(k, u) {
+    k.bg("#EAF5FB", P.paper); ground(k, 214, "#D9DEE6"); k.rect(296, 40, 64, 174, { f: "#D7A58B", s: P.ink, w: 2 }); for (let r = 0; r < 8; r++) { k.line(296, 62 + r * 22, 360, 62 + r * 22, "#A9705A", 1.4); k.line(310 + (r % 2) * 18, 40 + r * 22, 310 + (r % 2) * 18, 62 + r * 22, "#A9705A", 1.4); }
+    const pu = seg(u, 0.12, 0.42), c = seg(u, 0.42, 1), x = 246 - 26 * pu * pu - 104 * c, touch = u < 0.42, arm = touch ? (294 - x) / 2 : 22;
+    k.person(x, 208, { sc: 2, col: P.mint, arm: [arm, -18], arm2: [arm, -12], lean: touch ? 0.06 : -0.06 }); [x - 12, x + 12].forEach(q => { k.circ(q - 5, 210, 4, { f: P.coral, s: P.ink, w: 1.2 }); k.circ(q + 5, 210, 4, { f: P.coral, s: P.ink, w: 1.2 }); });
+    if (u > 0.12 && touch) { k.arrow(300, 104, 350, 104, P.coral, 5); k.text("10 N on the wall", 350, 84, { size: 12.5, c: P.coralD, a: "right" }); k.arrow(286, 178, 236, 178, P.sky, 5); }
+    if (u > 0.12) k.text("wall pushes back with 10 N", 14, 60, { size: 12.5, c: P.skyD, a: "left" }); k.text(touch ? "pushing the wall on roller skates" : "rolling backwards: the reaction was real", 180, 250, { size: 13 });
+  }
+
+  window.MS.registerScenes({
+    "3-1": {
+      h: 298, dur: 6.5,
+      cap: ["Things keep doing what they were doing until a force changes it, and a bigger mass changes more slowly.",
+        "ബലം മാറ്റം വരുത്തുന്നതുവരെ വസ്തുക്കൾ അതേ അവസ്ഥയിൽ തുടരുന്നു. മാസ് കൂടുമ്പോൾ മാറ്റം പതുക്കെയാകും."],
+      ex: { i: 0, ball: 1 }, c: [{ i: 0 }, { i: 2, start: 1 }],
+      clock: u => `${num(u * 100, 0)}%`,
+      draw(k, u, v) { if (v.i === 1) carpet(k, u); else if (v.i === 2) bus(k, u, v); else twoPush(k, u, v.ball ? { ball: 1, F: 0.4, m1: 5, m2: 0.2, n1: "5 kg bowling ball", n2: "0.2 kg tennis ball", x: 9 } : { F: 20, m1: 60, m2: 12, n1: "full barrel, 60 kg", n2: "empty barrel, 12 kg", x: 8 }); },
+      read(u, v) { const t = 3 * u; return v.i ? (v.i === 1 ? [["Carpet", "moves"], ["Dust", "stays at rest"]] : v.start ? [["Bus", "starts"], ["Upper body", "stays at rest"]] : [["Bus", "brakes"], ["Upper body", "keeps moving"]]) : v.ball ? [["Bowling ball", `${num(0.04 * t * t, 2)} m`], ["Tennis ball", `${num(t * t, 2)} m`]] : [["Full barrel", `${num((t * t) / 6, 2)} m`], ["Empty barrel", `${num((t * t) / 1.2, 2)} m`]]; },
+    },
+    "3-2": {
+      h: 300, dur: 6.5,
+      cap: ["The coloured block is mass times velocity. When the brakes act, momentum falls to zero at a steady rate, and that rate is the force.",
+        "നിറമുള്ള ചതുരം മാസ് × പ്രവേഗം ആണ്. ബ്രേക്ക് പിടിക്കുമ്പോൾ ആക്കം ഒരേ നിരക്കിൽ കുറയുന്നു. ആ നിരക്കാണ് ബലം."],
+      ex: { m: 0.06, v: 500, bullet: 1 }, c: [{ m: 10, v: 6 }, { m: 20, v: 10 }],
+      T: 5, now(u, v) { const t = u * 5, V = t < 3 ? v.v : Math.max(0, v.v * (1 - (t - 3) / 2)); return { t, V, s: t < 3 ? v.v * t : v.v * 3 + v.v * (t - 3) - (v.v * (t - 3) * (t - 3)) / 4 }; },
+      clock: u => `t = ${num(u * 5)} s`,
+      read(u, v) { const n = this.now(u, v); return [["Mass m", `${v.m} kg`], ["Velocity v", `${num(n.V, v.v > 40 ? 0 : 1)} m/s`], ["p = m × v", `${num(v.m * n.V, 1).replace(/\.0$/, "")} kg·m/s`]]; },
+      draw(k, u, v) {
+        const n = this.now(u, v), p0 = v.m * v.v, F = p0 / 2, px = (n.s / (v.v * 4)) * 250 * clamp(0.35 + v.v / 40, 0, 1), x = 66 + px, sz = clamp(18 + Math.cbrt(v.m) * 6.5, 20, 58);
+        k.bg("#EAF5FB", P.paper); ground(k, 92); const br = u * 5 >= 3 && n.V > 0;
+        if (v.bullet) { k.poly([[x - 18, 62], [x + 2, 62], [x + 14, 68], [x + 2, 74], [x - 18, 74]], { f: P.goldD, s: P.ink, w: 2 }); if (n.V > 0) [60, 68, 76].forEach(y => k.line(x - 54, y, x - 24, y, P.mute, 1.6)); if (u >= 0.6) k.rect(x + 4, 44, 70, 48, { f: "rgba(201,143,85,0.5)", s: P.ink, w: 1.6 }); } else { k.rect(x - sz, 82 - sz, sz * 1.25, sz, { f: P.peachL, s: P.ink, w: 2.2, r: 5 }); k.text(`${v.m} kg`, x - sz + sz * 0.62, 82 - sz / 2, { size: sz > 34 ? 13 : 11.5, halo: false }); [x - sz + 9, x + sz * 0.25 - 9].forEach(c => { k.circ(c, 86, 6.5, { f: P.ink }); const a = px / 6.5; k.line(c, 86, c + Math.cos(a) * 5, 86 + Math.sin(a) * 5, "#FFF", 1.5); }); }
+        if (n.V > 0) k.arrow(x + sz * 0.3 + 6, 40, x + sz * 0.3 + 6 + 10 + 44 * (n.V / v.v), 40, P.sky, 4); if (br) { k.arrow(x - 6, 20, x - 54, 20, P.coral, 4.4); k.text(`F = ${num(F, 0)} N`, x, 20, { size: 12.5, c: P.coralD, a: "left" }); }
+        /* area picture */
+        const bw = 26 + 64 * clamp(Math.cbrt(v.m / 200)), bh = 24 + 74 * clamp(Math.sqrt(v.v / (v.bullet ? 500 : 40))), hh = bh * (n.V / v.v); k.text("momentum = m × v", 76, 124, { size: 12.5, c: P.plum }); k.rect(40, 254 - bh, bw, bh, { s: P.mute, w: 1.4, dash: [4, 3] }); k.rect(40, 254 - hh, bw, hh, { f: P.plumL, s: P.plum, w: 2 }); k.text(`m = ${v.m} kg`, 40 + bw / 2, 268, { size: 12 }); k.text("v", 28, 254 - bh / 2, { size: 13 });
+        const g = k.graph({ x: 194, y: 138, w: 146, h: 118, xr: [0, 5], yr: [0, p0 * 1.15], xs: 1, xl: "time (s)", yl: "p (kg·m/s)", yn: 3 }), f = q => (q < 3 ? p0 : p0 * (1 - (q - 3) / 2)); g.line(f, 0, n.t, P.plum, 3.2); g.dot(n.t, f(n.t), P.gold); if (n.t > 3.4) k.text("falls steadily", 336, 152, { size: 11.5, c: P.coralD, a: "right" });
+      },
+    },
+    "3-3": {
+      h: 298, dur: v => (v.push ? 6 : 6.5),
+      cap: ["Stopping the ball takes the same impulse every time. Give it more time and the force on the hand is smaller.",
+        "പന്ത് നിർത്താൻ വേണ്ട ആവേഗം എപ്പോഴും ഒന്നുതന്നെ. സമയം കൂട്ടിയാൽ കൈയിൽ അനുഭവപ്പെടുന്ന ബലം കുറയും."],
+      ex: { push: 1, m: 100, a: 2, T: 5 }, c: [{ push: 1, m: 5, a: 4, T: 3 }, { dp: 15, t: 0.8 }],
+      clock: (u, v) => (v.push ? `t = ${num(u * (v.T || 5))} s` : `${num(seg(u, 0.3, 1), 2)} s`),
+      read(u, v) { if (v.push) { const F = v.f !== undefined ? v.f : v.m * v.a, a = F / v.m; return [["Force", `${num(F, 0)} N`], ["Acceleration", `${num(a, 2).replace(/\.?0+$/, "")} m/s²`], ["Velocity", `${num(a * u * (v.T || 5))} m/s`]]; } return [["Impulse", `${v.dp} N·s`], ["Stopping time", `${num(v.t)} s`], ["Force", `${num(v.dp / v.t)} N`]]; },
+      draw(k, u, v) { if (v.push) push(k, u, v); else catching(k, u, v); },
+    },
+    "3-4": {
+      h: 298, dur: 6,
+      cap: ["Two equal arrows, on two different bodies. That is why both of them move and nothing cancels.",
+        "ഒരേ വലുപ്പമുള്ള രണ്ട് ബലങ്ങൾ, രണ്ട് വ്യത്യസ്ത വസ്തുക്കളിൽ. അതുകൊണ്ടാണ് അവ റദ്ദാകാത്തത്."],
+      ex: { i: 2 }, c: [{ i: 0 }, { i: 9 }],
+      draw(k, u, v) { [rocket, swim, gun][v.i] ? [rocket, swim, gun][v.i](k, u) : wall(k, u); },
+      read(u, v) { return [[["Action on", "gas"], ["Reaction on", "rocket"]], [["Action on", "water"], ["Reaction on", "swimmer"]], [["Action on", "bullet"], ["Reaction on", "gun"]]][v.i] || [["Action on wall", "10 N"], ["Reaction on you", "10 N"]]; },
+    },
+  });
+
+  /* ---- Visual Lab ---- */
+  let last = null;
+  window.MS.registerLabs({
+    3: window.MS.sceneLab({
+      missions: window.MS.labs[3].missions,
+      tabs: [
+        { label: "Push the cart (F = ma)", scene: "3-3", vals: { push: 1, f: 40, m: 10, T: 4, sMax: 80 }, controls: [{ id: "f", label: "Force F", min: 10, max: 100, step: 10, unit: "N" }, { id: "m", label: "Cart mass m", min: 10, max: 40, step: 5, unit: "kg" }] },
+        { label: "Catch the ball", scene: "3-3", vals: { dp: 20, t: 0.4 }, controls: [{ id: "t", label: "Stopping time t", min: 0.1, max: 1, step: 0.1, unit: "s" }, { id: "dp", label: "Momentum of the ball", min: 5, max: 30, step: 5, unit: "kg·m/s" }] },
+      ],
+      check(v, tab, mark, u) {
+        if (u < 1) return;
+        if (tab === 1) { if (v.t >= 0.8) mark(3); return; }
+        if (Math.abs(v.f / v.m - 5) < 0.01) mark(1);
+        if (last && last.f === v.f && (v.m === last.m * 2 || last.m === v.m * 2)) mark(2);
+        if (!last || last.f !== v.f || last.m !== v.m) last = { f: v.f, m: v.m };
+      },
+    }),
+  });
+
+  /* ---- Six stages ---- */
+  const { pick, fmt } = window.MS, T = window.MS.sceneTask;
+  window.MS.registerPlay(3, [
+    () => T({ subtopic: "Newton's First Law & Inertia", scene: "3-1", start: { i: 0 },
+      choices: [{ label: "The full barrel", why: "The full barrel hardly moved. More mass, more inertia." }, { label: "The empty barrel", ok: true }, { label: "Both the same", why: "Look at the two lines on the graph: they are far apart." }],
+      prompt: `Both barrels get the <strong>same push</strong>. Which one will move farther in 3 seconds? Choose, then run it.`, ml: `രണ്ട് വീപ്പകൾക്കും ഒരേ തള്ളൽ. 3 സെക്കൻഡിൽ ഏതാണ് കൂടുതൽ ദൂരം നീങ്ങുക? തിരഞ്ഞെടുത്ത് നോക്കൂ.`,
+      hint: `Inertia depends only on mass. Which has less of it?`, hintMl: `ജഡത്വം മാസിനെ മാത്രം ആശ്രയിക്കുന്നു. മാസ് കുറവ് ഏതിനാണ്?`, why: `The empty barrel has less mass, so less inertia, and the same force changes its motion more.`, whyMl: `ഒഴിഞ്ഞ വീപ്പയ്ക്ക് മാസ് കുറവ്, ജഡത്വവും കുറവ്. അതിനാൽ കൂടുതൽ നീങ്ങുന്നു.`, ok: () => `The empty barrel went five times as far.` }),
+    () => { const [m, v] = pick([[20, 6], [50, 4], [15, 8], [40, 5], [25, 10]]), p = m * v; return T({ subtopic: "Momentum p = mv", scene: "3-2", start: { m: 5, v: 2 }, sol: { m, v }, goal: q => q.m * q.v === p,
+      controls: [{ id: "m", label: "Mass m", min: 5, max: 60, step: 5, unit: "kg" }, { id: "v", label: "Velocity v", min: 1, max: 20, step: 1, unit: "m/s" }],
+      prompt: `Load the cart and set its speed so that its momentum is <strong>${p} kg·m/s</strong>.`, ml: `വണ്ടിയുടെ ആക്കം ${p} kg·m/s ആകാൻ മാസും പ്രവേഗവും ക്രമീകരിക്കൂ.`, hint: `p = m × v. Find two numbers whose product is ${p}.`, hintMl: `p = m × v. ഗുണനഫലം ${p} ആകുന്ന രണ്ട് സംഖ്യകൾ കണ്ടെത്തൂ.`,
+      why: `${m} kg × ${v} m/s = <strong>${p} kg·m/s</strong>. A light, fast cart and a heavy, slow cart can have the same momentum.`, whyMl: `${m} × ${v} = ${p}. ഭാരം കുറഞ്ഞ വേഗമുള്ള വണ്ടിക്കും ഭാരം കൂടിയ പതുക്കെ പോകുന്ന വണ്ടിക്കും ഒരേ ആക്കം വരാം.`, ok: q => `${q.m} × ${q.v} = ${p} kg·m/s.`, bad: q => `${q.m} × ${q.v} = ${q.m * q.v} kg·m/s. You need ${p}.` }); },
+    () => { const a = pick([2, 3, 4, 5]), m = pick([10, 20]); return T({ subtopic: "Newton's Second Law F = ma", scene: "3-3", start: { push: 1, f: 10, m: 40, T: 4, sMax: 80 }, sol: { f: a * m, m }, goal: q => Math.abs(q.f / q.m - a) < 0.005,
+      controls: [{ id: "f", label: "Force F", min: 10, max: 100, step: 10, unit: "N" }, { id: "m", label: "Cart mass m", min: 10, max: 40, step: 10, unit: "kg" }],
+      prompt: `Push the cart so that it gains exactly <strong>${a} m/s every second</strong>. Set the force and the mass.`, ml: `വണ്ടിക്ക് ഓരോ സെക്കൻഡിലും ${a} m/s വീതം കൂടണം. ബലവും മാസും ക്രമീകരിക്കൂ.`, hint: `a = F ÷ m, so the force must be ${a} times the mass.`, hintMl: `a = F ÷ m. ബലം മാസിന്റെ ${a} മടങ്ങാകണം.`,
+      why: `F = ma: ${a * m} N ÷ ${m} kg = <strong>${a} m/s²</strong>. Double the mass and you need double the force.`, whyMl: `F = ma: ${a * m} N ÷ ${m} kg = ${a} m/s². മാസ് ഇരട്ടിയായാൽ ബലവും ഇരട്ടി വേണം.`, ok: q => `${q.f} ÷ ${q.m} = ${a} m/s².`, bad: q => `${q.f} ÷ ${q.m} = ${fmt(q.f / q.m, 2)} m/s². You need ${a}.` }); },
+    () => { const [dp, t] = pick([[20, 0.5], [30, 0.6], [15, 0.5], [24, 0.8], [18, 0.6]]), F = Math.round(dp / t); return T({ subtopic: "Impulse F × t", scene: "3-3", start: { dp, t: 0.1 }, sol: { t }, goal: q => Math.abs(q.t - t) < 0.01, controls: [{ id: "t", label: "Stopping time t", min: 0.1, max: 1, step: 0.1, unit: "s" }],
+      prompt: `The ball brings a momentum of ${dp} kg·m/s. Move the hands back long enough to make the force exactly <strong>${F} N</strong>.`, ml: `പന്തിന്റെ ആക്കം ${dp} kg·m/s. കൈയിലെ ബലം കൃത്യം ${F} N ആകാൻ എത്ര നേരം കൊണ്ട് നിർത്തണം?`, hint: `F × t = ${dp}, so t = ${dp} ÷ ${F}.`, hintMl: `F × t = ${dp}, അതിനാൽ t = ${dp} ÷ ${F}.`,
+      why: `The impulse is always ${dp} N·s. Spread over <strong>${t} s</strong> it needs only ${F} N, instead of ${dp * 10} N in 0.1 s.`, whyMl: `ആവേഗം എപ്പോഴും ${dp} N·s. അത് ${t} സെക്കൻഡിൽ പരത്തിയാൽ ${F} N മതി.`, ok: () => `${dp} ÷ ${t} = ${F} N. The hand hardly hurts.`, bad: q => `In ${fmt(q.t, 1)} s the force is ${fmt(dp / q.t, 1)} N. You need ${F} N.` }); },
+    () => { const [i, who, a, b, wm] = pick([[0, "A rocket pushes hot gas downwards.", "rocket", "up", "റോക്കറ്റ് ചൂടുവാതകം താഴേക്ക് തള്ളുന്നു. റോക്കറ്റ് എങ്ങോട്ട്?"], [1, "A swimmer pushes water backwards.", "swimmer", "forward", "നീന്തുന്നയാൾ വെള്ളം പിന്നോട്ട് തള്ളുന്നു. ആൾ എങ്ങോട്ട്?"], [2, "A gun pushes the bullet forward.", "gun", "backward", "തോക്ക് വെടിയുണ്ടയെ മുന്നോട്ട് തള്ളുന്നു. തോക്ക് എങ്ങോട്ട്?"]]);
+      const opp = { up: "down", forward: "backward", backward: "forward" }[b]; return T({ subtopic: "Newton's Third Law", scene: "3-4", start: { i }, choices: [{ label: `The ${a} moves ${opp}`, why: `Watch the arrows: the push on the ${a} points ${b}.` }, { label: `The ${a} moves ${b}`, ok: true }, { label: "The forces cancel, nothing moves", why: "They act on two different bodies, so they cannot cancel." }],
+        prompt: `${who} What happens to the ${a}?`, ml: wm, hint: `The reaction is equal and in the opposite direction, and it acts on the ${a}.`, hintMl: `പ്രതിപ്രവർത്തനം തുല്യവും വിപരീത ദിശയിലുമാണ്.`, why: `The reaction acts on the ${a} and points <strong>${b}</strong>. The action acts on another body, so they never cancel.`, whyMl: `പ്രവർത്തനവും പ്രതിപ്രവർത്തനവും രണ്ട് വസ്തുക്കളിലാണ്, അതിനാൽ റദ്ദാകുന്നില്ല.`, ok: () => `Equal and opposite: the ${a} moves ${b}.` }); },
+    () => { const m = pick([10, 20]), V = pick([8, 12, 16]), a = V / 4, F = m * a; return T({ subtopic: "Motion Boss: F, m and v together", scene: "3-3", start: { push: 1, f: 10, m, T: 4, sMax: 60 }, sol: { f: F }, goal: q => q.f === F, controls: [{ id: "f", label: "Force F", min: 10, max: 100, step: 10, unit: "N" }],
+      prompt: `The ${m} kg cart starts from rest and must reach <strong>${V} m/s in 4 s</strong>. Choose the force.`, ml: `${m} kg വണ്ടി നിശ്ചലാവസ്ഥയിൽ നിന്ന് 4 സെക്കൻഡിൽ ${V} m/s എത്തണം. ബലം എത്ര?`, hint: `First a = ${V} ÷ 4, then F = m × a.`, hintMl: `ആദ്യം a = ${V} ÷ 4, പിന്നെ F = m × a.`,
+      why: `a = ${V} ÷ 4 = ${a} m/s², so F = ${m} × ${a} = <strong>${F} N</strong>. The impulse is F × t = ${F * 4} N·s, the same as mv = ${m * V}.`, whyMl: `a = ${a} m/s², F = ${m} × ${a} = ${F} N. ആവേഗം ${F * 4} N·s = mv.`, ok: () => `${V} m/s after 4 s with ${F} N.`, bad: q => `With ${q.f} N it reached ${fmt((q.f / m) * 4, 1)} m/s. You need ${V}.` }); },
+  ]);
+})();
+
+
+/* ===== scenes_ch4.js ===== */
+/* Chapter 4, Gravitation */
+(() => {
+  "use strict";
+  const { P, clamp, lerp, ease, seg, rad, num, W } = window.MS.motion;
+  const WORLD = { earth: ["Earth", 9.8, "#3F8FCB", "#6DBB78"], moon: ["Moon", 1.62, "#B9B7C4", "#9A98A8"], mars: ["Mars", 3.7, "#D2693F", "#B4512C"], jup: ["Jupiter", 24.8, "#DDB184", "#C08B5B"] };
+  const stars = (k, n = 40, h = k.H) => { for (let i = 0; i < n; i++) k.circ(k.rnd(i) * W, k.rnd(i + 90) * h, 0.6 + k.rnd(i + 7), { f: "rgba(255,255,255,0.8)" }); };
+  const globe = (k, x, y, r, key, rot = 0) => { const w = WORLD[key]; k.circ(x, y, r, { f: w[2] }); k.c.save(); k.c.beginPath(); k.c.arc(x, y, r, 0, 7); k.c.clip(); for (let i = 0; i < 6; i++) { const q = ((i / 6 + rot) % 1) * 2.6 - 1.3; k.oval(x + q * r, y + (k.rnd(i + 3) - 0.5) * r * 1.3, r * 0.34, key === "jup" ? r * 0.08 : r * 0.22, { f: w[3] }); } k.c.restore(); k.circ(x, y, r, { s: P.ink, w: 2 }); };
+
+  function springBalance(k, x, y, W1, Wmax, o = {}) { /* returns the y of the hook */
+    const ext = 74 * clamp(W1 / Wmax); k.rect(x - 15, y, 30, 104, { f: "#FFF7DE", s: P.ink, w: 2, r: 5 }); for (let i = 0; i <= 5; i++) { k.line(x - 15, y + 14 + i * 14.8, x - 8, y + 14 + i * 14.8, P.ink, 1.2); }
+    k.spring(x + 3, y + 3, x + 3, y + 14 + ext, 8, 4.5); k.poly([[x - 8, y + 14 + ext], [x + 1, y + 10 + ext], [x + 1, y + 18 + ext]], { f: P.coral }); k.line(x + 3, y + 14 + ext, x + 3, y + 112 + ext, P.steelD, 2); return y + 112 + ext;
+  }
+
+  window.MS.registerScenes({
+    "4-1": {
+      h: 322, dur: 6.5,
+      cap: ["Pull the two bodies apart and both arrows shrink together. At twice the distance only a quarter of the pull is left.",
+        "അകലം കൂട്ടുമ്പോൾ രണ്ട് ബലങ്ങളും ഒരുപോലെ കുറയുന്നു. അകലം ഇരട്ടിയായാൽ ബലം നാലിലൊന്ന്."],
+      ex: { mFactor: 1, rFactor: 3 }, c: [{ mFactor: 1, rFactor: 2 }, { mFactor: 1, rFactor: 4 }],
+      now(u, v) { const two = v.mFactor > 1 && v.rFactor > 1; const m = lerp(1, v.mFactor, v.mFactor > 1 ? ease(seg(u, 0.05, two ? 0.4 : 0.9)) : 0), r = lerp(1, v.rFactor, v.rFactor > 1 ? seg(u, two ? 0.5 : 0.05, 0.95) : 0); return { m, r, F: m / (r * r) }; },
+      clock(u, v) { return `r = ${num(this.now(u, v).r)}×`; },
+      read(u, v) { const n = this.now(u, v); return [["Distance", `${num(n.r)} × r`], ["Mass 1", `${num(n.m)} × m`], ["Force", `${num(n.F, 2)} × F`]]; },
+      draw(k, u, v) {
+        const n = this.now(u, v); k.bg("#1B2447", "#33437A"); stars(k, 46, 180); const y = 88, x1 = 52, x2 = x1 + 68 * n.r, R = 24 * Math.cbrt(n.m), al = clamp(Math.sqrt(n.F) * 30, 5, 66);
+        k.line(x1, 142, x2, 142, "#FFF", 1.4); k.line(x1, 136, x1, 148, "#FFF", 1.4); k.line(x2, 136, x2, 148, "#FFF", 1.4); k.text(`${num(n.r)} r`, (x1 + x2) / 2, 156, { size: 13, c: "#FFF", halo: "rgba(27,36,71,0.9)" });
+        globe(k, x1, y, R, "earth", u * 0.6); k.circ(x2, y, 14, { f: "#D9D6E2", s: P.ink, w: 2 }); k.circ(x2 - 4, y - 3, 3, { f: "#B9B7C4" }); k.circ(x2 + 5, y + 4, 2.4, { f: "#B9B7C4" });
+        k.arrow(x1, y - R - 9, x1 + al, y - R - 9, P.gold, 4.6); k.arrow(x2, y - R - 21, x2 - al, y - R - 21, P.gold, 4.6); k.text("equal pulls", 180, 16, { size: 12.5, c: P.gold, halo: false });
+        const yM = Math.max(1, v.mFactor) * 1.3, g = k.graph({ panel: 1, x: 44, y: 192, w: 292, h: 92, xr: [0, 4.2], yr: [0, yM], xs: 1, yn: 4, xl: "distance (× r)", yl: "force (× F)" }), f = r => n.m / (r * r);
+        g.line(f, 1, 4.2, "rgba(124,110,138,0.35)", 2, [4, 4]); if (n.r > 1) g.line(f, 1, n.r, P.coral, 3.4); [1, 2, 3, 4].forEach(r => { if (r <= n.r + 0.01) { k.line(g.X(r), g.Y(0), g.X(r), g.Y(f(r)), P.mint, 4); k.text(["", "1", "1/4", "1/9", "1/16"][r] + (n.m > 1.01 ? ` × ${num(n.m, 0)}` : ""), g.X(r) + 6, g.Y(f(r)) - 11, { size: 12.5, c: P.mintD, a: "left" }); } }); g.dot(n.r, n.F, P.gold);
+      },
+    },
+    "4-2": {
+      h: 316, dur: v => (v.pole ? 6 : 6.5),
+      cap: ["Both balls are let go together. The steeper line belongs to the place with the bigger g.",
+        "രണ്ട് പന്തും ഒരുമിച്ച് വിടുന്നു. g കൂടിയ സ്ഥലത്തെ വരയ്ക്കാണ് കൂടുതൽ ചരിവ്."],
+      ex: { p: "moon", m: 6.122, w60: 1 }, c: [{ two: 1 }, { pole: 1 }],
+      T(v) { const g = v.two ? 9.8 : Math.min(9.8, WORLD[v.p][1]); return Math.sqrt(40 / g); },
+      clock(u, v) { return v.pole ? `${num(90 * ease(u), 0)}° N` : `t = ${num(u * this.T(v), 2)} s`; },
+      read(u, v) {
+        if (v.pole) { const a = 90 * ease(u), s = Math.sin(rad(a)); return [["Latitude", `${num(a, 0)}°`], ["Distance to centre", `${num(6378 - 21 * s * s, 0)} km`], ["g", `${num(9.78 + 0.052 * s * s, 3)} m/s²`]]; }
+        if (v.two) return [["10 kg ball", `${num(9.8 * u * this.T(v))} m/s`], ["1 kg ball", `${num(9.8 * u * this.T(v))} m/s`], ["g", "9.8 m/s²"]];
+        const w = WORLD[v.p]; return [["Local g", `${w[1]} m/s²`], ["Mass", v.w60 ? "same" : `${v.m} kg`], [`Weight on ${w[0]}`, `${num(v.w60 ? (60 * w[1]) / 9.8 : v.m * w[1], 0)} N`]];
+      },
+      draw(k, u, v) {
+        if (v.pole) return poles(k, u);
+        k.bg(); const T = this.T(v), t = u * T, L = v.two ? [["10 kg", 9.8, "earth", 10], ["1 kg", 9.8, "earth", 1]] : [["Earth", 9.8, "earth", v.m], [WORLD[v.p][0], WORLD[v.p][1], v.p, v.m]], H = 20;
+        const vMax = Math.max(...L.map(l => Math.min(l[1] * T, Math.sqrt(2 * l[1] * H)))), yT = 30, yB = 170; const same = v.two || v.p === "earth";
+        L.forEach((l, i) => {
+          const x = i * 98; k.rect(x + 2, 4, 94, 196, { f: l[2] === "earth" ? "#DDF0FA" : "#252B4A", r: 6 }); k.clip(x + 2, 4, 94, 196, () => { if (l[2] !== "earth") for (let j = 0; j < 12; j++) k.circ(x + k.rnd(j) * 94, k.rnd(j + 20) * 150, 1, { f: "#FFF" }); k.circ(x + 49, yB + 150, 146, { f: WORLD[l[2]][2] }); });
+          const s = Math.min(H, (l[1] * t * t) / 2), y = lerp(yT, yB - 8, s / H), r = v.two ? (i ? 7 : 13) : 10, landed = s >= H; for (let q = 0; q < t && q < 5; q += T / 8) { const d = (l[1] * q * q) / 2; if (d < H) k.circ(x + 49, lerp(yT, yB - 8, d / H), 2.4, { f: l[2] === "earth" ? "rgba(217,83,79,0.4)" : "rgba(255,201,60,0.6)" }); }
+          k.circ(x + 49, y, r, { f: P.coral, s: P.ink, w: 2 }); if (!landed && u > 0) k.arrow(x + 49, y + r + 1, x + 49, y + r + 8 + l[1] * 1.3, P.gold, 3.4);
+          const light = l[2] !== "earth"; k.text(l[0], x + 49, 186, { size: 13, c: light ? "#FFF" : P.ink, halo: light ? "rgba(37,43,74,0.7)" : undefined }); if (!v.two) k.text(`${num(v.w60 ? (60 * l[1]) / 9.8 : l[3] * l[1], 0)} N`, x + 49, 14, { size: 12, c: light ? P.gold : P.coralD, halo: false });
+        });
+        const g = k.graph({ x: 230, y: 24, w: 112, h: 146, xr: [0, T], yr: [0, vMax * 1.08], xl: "time (s)", yl: "velocity (m/s)", xn: 3 });
+        L.forEach((l, i) => { const tl = Math.min(t, Math.sqrt((2 * H) / l[1])); g.line(q => l[1] * q, 0, tl, i ? P.coral : P.sky, same && i ? 2 : 3.6, same && i ? [5, 4] : null); g.dot(tl, l[1] * tl, i ? P.coral : P.sky, "", { r: same && !i ? 6.5 : 4.5 }); });
+        const w = v.two ? null : WORLD[v.p]; k.rect(10, 210, 340, 94, { f: P.white, s: P.line, r: 10 });
+        if (v.two) { k.text("The 10 kg ball is pulled 10 times harder,", 180, 230, { size: 13 }); k.text("but it is also 10 times harder to move.", 180, 250, { size: 13 }); k.text("So both gain 9.8 m/s each second.", 180, 278, { size: 13, c: P.mintD }); } else { const gm = 31, bar = (y, l, c) => { const q = seg(u, 0, 0.8); k.text(l[0], 72, y, { size: 12.5, a: "right", halo: false }); k.rect(80, y - 9, 218 * (l[1] / gm) * q, 18, { f: c, r: 4 }); k.text(`${l[1]} m/s²`, 86 + 218 * (l[1] / gm) * q, y, { size: 12.5, a: "left", halo: false }); }; k.text("gain in velocity every second", 180, 224, { size: 12.5, c: P.soft }); bar(250, L[0], P.sky); bar(282, L[1], P.coral); }
+      },
+    },
+    "4-3": {
+      h: 308, dur: 6,
+      cap: ["The same bag hangs on both balances. The mass never changes, but the Moon stretches the spring six times less.",
+        "രണ്ട് ത്രാസിലും ഒരേ മാസ്. മാസ് മാറുന്നില്ല, പക്ഷേ ചന്ദ്രനിൽ സ്പ്രിങ് ആറിലൊന്ന് മാത്രമേ വലിയുന്നുള്ളൂ."],
+      ex: { m: 12 }, c: [{ m: 10 }, { m: 30 }],
+      clock: (u, v) => `${num(v.m * seg(u, 0.05, 0.9))} kg`,
+      read(u, v) { const m = v.m * seg(u, 0.05, 0.9); return [["Mass", `${num(m)} kg`], ["Weight on Earth", `${num(m * 9.8)} N`], ["Weight on Moon", `${num(m * 1.62)} N`]]; },
+      draw(k, u, v) {
+        k.bg(); const m = v.m * seg(u, 0.05, 0.9), top = Math.max(v.m * 9.8, 40); [["earth", 0, 9.8], ["moon", 104, 1.62]].forEach(([key, x, g]) => {
+          const e = key === "earth"; k.rect(x, 0, 104, 308, { f: e ? "#DDF0FA" : "#252B4A" }); k.clip(x, 0, 104, 308, () => { if (!e) for (let j = 0; j < 18; j++) k.circ(x + k.rnd(j) * 104, k.rnd(j + 30) * 240, 1, { f: "#FFF" }); k.circ(x + 52, 448, 170, { f: WORLD[key][2] }); });
+          k.line(x + 24, 14, x + 80, 14, e ? P.ink : "#DDD", 5); const hy = springBalance(k, x + 52, 16, m * g, top * 1.05), r = clamp(10 + Math.cbrt(v.m) * 5, 12, 30) * clamp(Math.cbrt(m / v.m), 0.35, 1);
+          k.poly([[x + 55, hy], [x + 55 - r, hy + 12], [x + 55 - r * 1.1, hy + 12 + r * 1.4], [x + 55 + r * 1.1, hy + 12 + r * 1.4], [x + 55 + r, hy + 12]], { f: P.wood, s: P.ink, w: 2 }); k.text(`${num(m, 0)} kg`, x + 55, hy + 14 + r * 0.7, { size: 11.5, halo: false, c: "#FFF" });
+          k.tag(`${num(m * g, m * g < 100 ? 1 : 0)} N`, x + 52, 282, { c: e ? P.skyD : P.plum, size: 13 }); k.text(e ? "Earth" : "Moon", x + 52, 300, { size: 12, c: "#FFF", halo: false });
+        });
+        const g = k.graph({ x: 252, y: 40, w: 92, h: 214, xr: [0, Math.max(4, v.m)], yr: [0, top * 1.05], xl: "mass (kg)", yl: "weight (N)", xn: 2 }); g.line(q => 9.8 * q, 0, m, P.sky, 3.2); g.line(q => 1.62 * q, 0, m, P.plum, 3.2); g.dot(m, 9.8 * m, P.sky, "Earth", { dx: -8, a: "right", dy: -2, c: P.skyD }); g.dot(m, 1.62 * m, P.plum, "Moon", { dy: -14, dx: -6, a: "right", c: P.plum });
+      },
+    },
+    "4-4": {
+      h: 330, dur: v => (v.lift ? 6 : 6),
+      cap: ["The stone's picture is kept at every second. The gaps grow, because 9.8 m/s is added each second.",
+        "ഓരോ സെക്കൻഡിലെയും കല്ലിന്റെ സ്ഥാനം നോക്കൂ. ഓരോ സെക്കൻഡിലും 9.8 m/s കൂടുന്നതിനാൽ ഇടവേളകൾ വലുതാകുന്നു."],
+      ex: { t: 2 }, c: [{ lift: 1 }, { t: 1 }],
+      clock: (u, v) => (v.lift ? (u < 0.35 ? "cable holds" : "free fall") : `t = ${num(u * v.t, 2)} s`),
+      read(u, v) { if (v.lift) return [["True weight", "490 N"], ["Scale shows", u < 0.35 ? "490 N" : "0 N"]]; const t = u * v.t; return [["Time", `${num(t, 1)} s`], ["Speed v = gt", `${num(9.8 * t)} m/s`], ["Fallen s = ½gt²", `${num(4.9 * t * t)} m`]]; },
+      draw(k, u, v) {
+        if (v.lift) return lift(k, u);
+        const T = v.t, t = u * T, S = 4.9 * T * T, y0 = 34, yB = 300, Y = s => lerp(y0, yB - 12, s / S); k.bg("#DDF0FA", "#F7FBEF"); k.rect(0, y0 + 12, 58, 400, { f: "#C9A982", s: P.ink, w: 2 }); for (let i = 0; i < 12; i++) k.line(6 + k.rnd(i) * 30, 60 + i * 21, 24 + k.rnd(i) * 30, 64 + i * 21, "#A98760", 1.5); k.rect(0, yB, W, 40, { f: "#B9D9A5" }); k.line(0, yB, W, yB, P.ink, 1.6);
+        k.person(30, y0 + 12, { sc: 0.75, arm: [24, -4] }); const rs = [0, 0.25, 0.5, 0.75, 1]; rs.forEach(f => { k.line(140, Y(S * f), 148, Y(S * f), P.ink, 1.4); k.text(`${num(S * f, S < 10 ? 1 : 0)}${f === 1 ? " m" : ""}`, 134, Y(S * f), { size: 11, c: P.soft, a: "right", bold: false }); }); k.line(148, y0, 148, yB - 12, P.ink, 1.4);
+        const st = T <= 1 ? 0.25 : T <= 2 ? 0.5 : 1; for (let q = 0; q <= t + 1e-6; q += st) { k.alpha(0.45, () => k.circ(82, Y(4.9 * q * q), 7, { f: P.coral, s: P.ink, w: 1.2 })); if (q > 0 && T <= 6) k.text(`${Number(q.toFixed(2))} s`, 70, Y(4.9 * q * q), { size: 11.5, a: "right", c: P.coralD, halo: "rgba(255,254,250,0.8)" }); }
+        const y = Y(4.9 * t * t); k.circ(82, y, 9, { f: "#8C8598", s: P.ink, w: 2 }); if (u > 0 && u < 1) k.arrow(100, y, 100, y + 10 + 40 * u, P.sky, 3.6);
+        const g = k.graph({ x: 206, y: 34, w: 138, h: 98, xr: [0, T], yr: [0, 9.8 * T * 1.08], xl: "t (s)", yl: "speed (m/s)", xn: 4, yn: 3 }); g.line(q => 9.8 * q, 0, t, P.sky, 3.2); g.dot(t, 9.8 * t, P.gold);
+        const g2 = k.graph({ x: 206, y: 182, w: 138, h: 90, xr: [0, T], yr: [0, S * 1.08], xl: "t (s)", yl: "distance fallen (m)", xn: 4, yn: 3 }); g2.line(q => 4.9 * q * q, 0, t, P.coral, 3.2); g2.dot(t, 4.9 * t * t, P.gold);
+      },
+    },
+  });
+
+  function poles(k, u) {
+    k.bg("#1B2447", "#33437A"); stars(k, 40, 316); const cx = 130, cy = 160, a = 112, b = 96, th = rad(90 * ease(u)); k.oval(cx, cy, a, b, { f: "#3F8FCB" }); k.c.save(); k.c.beginPath(); k.c.ellipse(cx, cy, a, b, 0, 0, 7); k.c.clip(); for (let i = 0; i < 7; i++) { const q = ((i / 7 + k.s * 0.05) % 1) * 2.6 - 1.3; k.oval(cx + q * a, cy + (k.rnd(i + 5) - 0.5) * 120, 34, 20, { f: "#6DBB78" }); } k.rect(cx - 40, cy - b - 2, 80, 12, { f: "#FFF", r: 6 }); k.rect(cx - 40, cy + b - 10, 80, 12, { f: "#FFF", r: 6 }); k.c.restore(); k.oval(cx, cy, a, b, { s: P.ink, w: 2 }); k.circ(cx, cy, cy * 0 + 112, { s: "rgba(255,255,255,0.45)", w: 1.2, dash: [4, 4] });
+    const x = cx + a * Math.cos(th), y = cy - b * Math.sin(th); k.line(cx, cy, x, y, "#FFF", 2, [5, 4]); k.circ(cx, cy, 4, { f: "#FFF" }); const L = Math.hypot(x - cx, y - cy), ux = (x - cx) / L, uy = (y - cy) / L, s = Math.sin(th), gg = 9.78 + 0.052 * s * s, al = 26 + 34 * s * s; k.arrow(x + ux * (al + 12), y + uy * (al + 12), x + ux * 8, y + uy * 8, P.gold, 5); k.circ(x, y, 6, { f: P.coral, s: "#FFF", w: 2 });
+    k.text("equator", cx + a - 8, cy + 16, { size: 12, c: "#FFF", halo: "rgba(27,36,71,0.8)", a: "right" }); k.text("pole", cx, cy - b + 24, { size: 12, c: "#FFF", halo: "rgba(27,36,71,0.8)" });
+    k.rect(262, 24, 92, 150, { f: P.white, r: 10 }); k.text("g", 308, 42, { size: 13 }); k.text(num(gg, 2), 308, 64, { size: 22, c: P.goldD, halo: false }); k.text("m/s²", 308, 84, { size: 12 }); k.text("to centre", 308, 112, { size: 12 }); k.text(num(6378 - 21 * s * s, 0), 308, 132, { size: 17, c: P.skyD, halo: false }); k.text("km", 308, 150, { size: 12 });
+    k.text(u < 0.95 ? "Walking from the equator to the pole" : "Closer to the centre, so g is slightly greater", 180, 296, { size: 13, c: "#FFF", halo: false });
+  }
+  function lift(k, u) {
+    const f = seg(u, 0.35, 1), d = f * f * 150, y = 40 + d; k.bg("#ECE8F2"); k.rect(70, 0, 150, 330, { f: "#D8D2E2", s: P.ink, w: 2 }); for (let i = 0; i < 9; i++) k.line(70, 20 + i * 38, 220, 20 + i * 38, "rgba(124,110,138,0.35)", 1.2);
+    if (u < 0.35) k.line(145, 0, 145, y, P.ink, 3); else { k.line(145, 0, 139 + Math.sin(k.s * 6) * 4, 16, P.ink, 3); k.line(145, y, 150, y - 14, P.ink, 3); }
+    k.rect(90, y, 110, 120, { f: "#F9F6FC", s: P.ink, w: 3, r: 5 }); k.person(145, y + 104 - (f > 0 ? 4 : 0), { sc: 1.6, col: P.mint, arm: f > 0 ? [12, -30] : [10, 4], arm2: f > 0 ? [-12, -30] : [-10, 4] }); k.rect(116, y + 106, 58, 10, { f: P.steel, s: P.ink, w: 1.8, r: 3 }); if (f > 0) { k.arrow(80, y + 30, 80, y + 80, P.coral, 4); k.arrow(212, y + 30, 212, y + 80, P.coral, 4); }
+    k.rect(240, 40, 110, 104, { f: P.white, s: P.line, r: 10 }); k.text("scale shows", 295, 56, { size: 12.5 }); k.dial(295, 112, 38, f > 0 ? 0 : 0.7, f > 0 ? "0 N" : "490 N"); k.text(f > 0 ? "You and the lift" : "Standing still:", 295, 178, { size: 12.5, c: f > 0 ? P.coralD : P.ink }); k.text(f > 0 ? "fall together, so" : "the scale pushes", 295, 196, { size: 12.5, c: f > 0 ? P.coralD : P.ink }); k.text(f > 0 ? "nothing presses it" : "up with 490 N", 295, 214, { size: 12.5, c: f > 0 ? P.coralD : P.ink });
+  }
+
+  /* ---- Visual Lab ---- */
+  const seen = new Set(), worlds = { id: "p", label: "Planet", type: "select", options: Object.entries(WORLD).map(([v, w]) => ({ v, label: `${w[0]} (g = ${w[1]})` })) };
+  window.MS.registerLabs({
+    4: window.MS.sceneLab({
+      missions: window.MS.labs[4].missions,
+      tabs: [
+        { label: "Distance and pull", scene: "4-1", vals: { mFactor: 1, rFactor: 2 }, controls: [{ id: "rFactor", label: "Distance", min: 1, max: 4, step: 1, unit: "× r" }, { id: "mFactor", label: "Mass of the big body", min: 1, max: 4, step: 1, unit: "× m" }] },
+        { label: "Weight on planets", scene: "4-2", vals: { p: "moon", m: 60 }, controls: [worlds, { id: "m", label: "Your mass", min: 10, max: 100, step: 10, unit: "kg" }] },
+      ],
+      check(v, tab, mark, u) { if (u < 1) return; if (tab === 0) { if (v.rFactor === 2 && v.mFactor === 1) mark(1); if (v.rFactor === 3 && v.mFactor === 1) mark(2); } else { seen.add(v.p); if (seen.has("moon") && seen.has("jup")) mark(3); } },
+    }),
+  });
+
+  /* ---- Six stages ---- */
+  const { pick, fmt } = window.MS, T = window.MS.sceneTask;
+  window.MS.registerPlay(4, [
+    () => { const [m, r, l] = pick([[1, 2, "¼ of F"], [1, 3, "1/9 of F"], [4, 2, "equal to F again"], [2, 1, "2 times F"], [2, 2, "½ of F"]]), F = m / (r * r); return T({ subtopic: "Inverse-Square Law F ∝ 1/r²", scene: "4-1", start: { mFactor: m === 4 ? 4 : m === 2 && r === 2 ? 2 : 1, rFactor: 1 }, sol: { mFactor: m, rFactor: r }, goal: v => Math.abs(v.mFactor / (v.rFactor * v.rFactor) - F) < 1e-6,
+      controls: [{ id: "rFactor", label: "Distance", min: 1, max: 4, step: 1, unit: "× r" }, { id: "mFactor", label: "Mass of the big body", min: 1, max: 4, step: 1, unit: "× m" }],
+      prompt: `At first the pull is F. Change the distance or the mass so that it becomes <strong>${l}</strong>.`, ml: `ആദ്യം ബലം F. അകലമോ മാസോ മാറ്റി ബലം F-ന്റെ ${fmt(F, 2)} മടങ്ങാക്കൂ.`, hint: `Force = mass factor ÷ (distance factor)².`, hintMl: `ബലം = മാസ് മടങ്ങ് ÷ (അകല മടങ്ങ്)².`,
+      why: `${m} ÷ ${r}² = <strong>${fmt(F, 2)}</strong>. The distance counts twice, because it is squared.`, whyMl: `${m} ÷ ${r}² = ${fmt(F, 2)}. അകലത്തിന്റെ വർഗ്ഗമാണ് കണക്കാക്കുന്നത്.`, ok: v => `${v.mFactor} ÷ ${v.rFactor}² = ${fmt(F, 2)} F.`, bad: v => `${v.mFactor} ÷ ${v.rFactor}² = ${fmt(v.mFactor / v.rFactor ** 2, 2)} F. You need ${fmt(F, 2)} F.` }); },
+    () => T({ subtopic: "Where is g greater?", scene: "4-2", start: { pole: 1, p: "earth", m: 50 }, choices: [{ label: "At the equator", why: "Watch g rise as you walk away from the equator." }, { label: "At the poles", ok: true }, { label: "Same everywhere", why: "The Earth is slightly flattened, so g is not quite the same." }],
+      prompt: `Walk from the equator to the pole. Where is <strong>g</strong> slightly greater?`, ml: `ഭൂമധ്യരേഖയിൽ നിന്ന് ധ്രുവത്തിലേക്ക് നടക്കൂ. g അല്പം കൂടുതൽ എവിടെയാണ്?`, hint: `g = GM ÷ R². Where is the ground closest to the centre?`, hintMl: `g = GM ÷ R². കേന്ദ്രത്തോട് ഏറ്റവും അടുത്ത സ്ഥലം ഏതാണ്?`,
+      why: `The Earth is flattened at the poles. The ground there is about 21 km closer to the centre, so <strong>g is about 9.83</strong> instead of 9.78 m/s².`, whyMl: `ധ്രുവങ്ങളിൽ ഭൂമി അല്പം പരന്നതാണ്. കേന്ദ്രത്തോട് ഏകദേശം 21 km അടുത്ത്, അതിനാൽ g കൂടുതൽ.`, ok: () => `At the pole g reaches about 9.83 m/s².` }),
+    () => { const m = pick([10, 20, 30, 50]), w = m * 9.8; return T({ subtopic: "Weight W = mg", scene: "4-3", start: { m: 5 }, sol: { m }, goal: v => v.m === m, controls: [{ id: "m", label: "Mass in the bag", min: 5, max: 60, step: 5, unit: "kg" }],
+      prompt: `Fill the bag until the spring balance on Earth shows <strong>${w} N</strong>.`, ml: `ഭൂമിയിലെ സ്പ്രിങ് ത്രാസ് ${w} N കാണിക്കുന്നതുവരെ സഞ്ചി നിറയ്ക്കൂ.`, hint: `W = m × 9.8, so m = ${w} ÷ 9.8.`, hintMl: `W = m × 9.8, അതിനാൽ m = ${w} ÷ 9.8.`,
+      why: `${w} ÷ 9.8 = <strong>${m} kg</strong>. On the Moon the same bag would show only ${fmt(m * 1.62, 1)} N.`, whyMl: `${w} ÷ 9.8 = ${m} kg. ചന്ദ്രനിൽ ഇതേ സഞ്ചി ${fmt(m * 1.62, 1)} N മാത്രം.`, ok: () => `${m} × 9.8 = ${w} N.`, bad: v => `${v.m} × 9.8 = ${fmt(v.m * 9.8, 0)} N. You need ${w} N.` }); },
+    () => { const t = pick([2, 3, 4, 5]), V = fmt(9.8 * t, 1); return T({ subtopic: "Free Fall v = gt", scene: "4-4", start: { t: 1 }, sol: { t }, goal: v => v.t === t, controls: [{ id: "t", label: "Falling time t", min: 1, max: 6, step: 1, unit: "s" }],
+      prompt: `Let the stone fall until it moves at <strong>${V} m/s</strong>. For how many seconds?`, ml: `കല്ലിന്റെ വേഗം ${V} m/s ആകുന്നതുവരെ വീഴട്ടെ. എത്ര സെക്കൻഡ്?`, hint: `v = 9.8 × t, so t = ${V} ÷ 9.8.`, hintMl: `v = 9.8 × t, അതിനാൽ t = ${V} ÷ 9.8.`, why: `Every second adds 9.8 m/s: ${t} × 9.8 = <strong>${V} m/s</strong>.`, whyMl: `ഓരോ സെക്കൻഡിലും 9.8 m/s കൂടുന്നു: ${t} × 9.8 = ${V}.`, ok: () => `After ${t} s it falls at ${V} m/s.`, bad: v => `After ${v.t} s it falls at ${fmt(9.8 * v.t, 1)} m/s. You need ${V}.` }); },
+    () => { const t = pick([2, 3, 4, 5]), S = fmt(4.9 * t * t, 1); return T({ subtopic: "Free Fall s = ½gt²", scene: "4-4", start: { t: 1 }, sol: { t }, goal: v => v.t === t, controls: [{ id: "t", label: "Falling time t", min: 1, max: 6, step: 1, unit: "s" }],
+      prompt: `The cliff is <strong>${S} m</strong> high. How long does the stone take to reach the ground?`, ml: `പാറയുടെ ഉയരം ${S} m. കല്ല് നിലത്തെത്താൻ എത്ര സമയം?`, hint: `s = ½ × 9.8 × t² = 4.9 t². So t² = ${S} ÷ 4.9.`, hintMl: `s = 4.9 t². അതിനാൽ t² = ${S} ÷ 4.9.`, why: `t² = ${S} ÷ 4.9 = ${t * t}, so t = <strong>${t} s</strong>.`, whyMl: `t² = ${t * t}, അതിനാൽ t = ${t} s.`, ok: () => `4.9 × ${t}² = ${S} m.`, bad: v => `In ${v.t} s it falls ${fmt(4.9 * v.t * v.t, 1)} m. The cliff is ${S} m.` }); },
+    () => { const p = pick(["moon", "mars", "jup"]), w = Math.round(50 * WORLD[p][1]); return T({ subtopic: "Gravity Boss: find the planet", scene: "4-2", start: { p: "earth", m: 50 }, choices: ["moon", "mars", "jup"].map(q => ({ label: WORLD[q][0], vals: { p: q }, ok: q === p, why: `On ${WORLD[q][0]} a 50 kg person weighs ${Math.round(50 * WORLD[q][1])} N.` })),
+      prompt: `A 50 kg astronaut weighs <strong>${w} N</strong> here. Where is this?`, ml: `50 kg മാസുള്ള യാത്രികന്റെ ഭാരം ഇവിടെ ${w} N. ഇത് എവിടെയാണ്?`, hint: `g = W ÷ m = ${w} ÷ 50.`, hintMl: `g = W ÷ m = ${w} ÷ 50.`, why: `${w} ÷ 50 = ${fmt(w / 50, 2)} m/s², which is g on <strong>${WORLD[p][0]}</strong>. The mass is still 50 kg.`, whyMl: `${w} ÷ 50 = ${fmt(w / 50, 2)} m/s². അത് ${WORLD[p][0]}-ലെ g ആണ്. മാസ് 50 kg തന്നെ.`, ok: () => `${WORLD[p][0]}: 50 × ${WORLD[p][1]} ≈ ${w} N.` }); },
+  ]);
+})();
+
+
+/* ===== scenes_ch5.js ===== */
+/* Chapter 5, Buoyant Force */
+(() => {
+  "use strict";
+  const { P, clamp, lerp, ease, seg, num, W } = window.MS.motion;
+  const LIQ = [["Kerosene", 800, "#FFE9A6"], ["Fresh water", 1000, "#9FD8F4"], ["Salt water", 1030, "#75C6EB"]];
+  const wave = (k, x, y, w, amp = 1.6) => { const c = k.c; c.beginPath(); for (let i = 0; i <= w; i += 4) { const yy = y + Math.sin(i * 0.12 + k.s * 3) * amp; i ? c.lineTo(x + i, yy) : c.moveTo(x, yy); } k.style({ s: "rgba(255,255,255,0.9)", w: 2 }); };
+  const jar = (k, x, y, w, h, level, col, o = {}) => { k.rect(x, y + h - level, w, level, { f: col }); wave(k, x + 2, y + h - level, w - 4, o.amp); k.poly([[x, y], [x, y + h], [x + w, y + h], [x + w, y]], { s: P.ink, w: 2.6, close: false }); };
+  const balance = (k, x, y, val, max, L = 96) => { const e = (L - 26) * clamp(val / max); k.rect(x - 14, y, 28, L, { f: "#FFF7DE", s: P.ink, w: 2, r: 5 }); for (let i = 0; i <= 6; i++) k.line(x - 14, y + 12 + (i * (L - 26)) / 6, x - 8, y + 12 + (i * (L - 26)) / 6, P.ink, 1.2); k.spring(x + 3, y + 3, x + 3, y + 12 + e, 8, 4); k.poly([[x - 7, y + 12 + e], [x + 1, y + 8 + e], [x + 1, y + 16 + e]], { f: P.coral }); k.line(x + 3, y + 12 + e, x + 3, y + L + 8 + e, P.steelD, 2); return y + L + 8 + e; };
+  const stone = (k, x, y, s = 1) => k.at(x, y, 0, () => k.poly([[-16, 0], [-20, 12], [-12, 26], [8, 28], [20, 16], [15, 2], [2, -4]], { f: "#8C8598", s: P.ink, w: 2 }), s);
+
+  window.MS.registerScenes({
+    "5-1": {
+      h: 318, dur: 6.5,
+      cap: ["Lower the stone. While it is going under, the water pushes up more and more, and the pointer climbs by exactly that push.",
+        "കല്ല് താഴ്ത്തുമ്പോൾ വെള്ളം മുകളിലേക്ക് തള്ളുന്നു. ആ തള്ളലിന് തുല്യമായി ത്രാസിലെ ഭാരം കുറയുന്നു."],
+      ex: { air: 15, liq: 10 }, c: [{ air: 20, liq: 14 }, { air: 12, liq: 7 }],
+      now(u, v) { const liq = Math.min(v.liq, v.air), d = seg(u, 0.05, 0.95) * 90, f = clamp((d - 33) / 27); return { liq, d, f, w: v.air - (v.air - liq) * f }; },
+      clock(u, v) { return `${num(this.now(u, v).w)} N`; },
+      read(u, v) { const n = this.now(u, v); return [["In air", `${v.air} N`], ["Balance shows", `${num(n.w)} N`], ["Upward push", `${num(v.air - n.w)} N`]]; },
+      draw(k, u, v) {
+        const n = this.now(u, v), yS = 236; k.bg("#F3F8EE", P.paper); k.rect(24, 12, 8, 296, { f: P.wood, s: P.ink, w: 1.6 }); k.rect(24, 12, 88, 8, { f: P.wood, s: P.ink, w: 1.6 }); k.rect(14, 304, 160, 8, { f: P.wood, s: P.ink, w: 1.6 });
+        const mx = Math.max(20, v.air * 1.1), sy = yS - 60 + n.d, top = sy - 31 - 68 - 34 * clamp(n.w / mx); k.line(103, 20, 103, top, P.ink, 2);
+        const hy = balance(k, 100, top, n.w, mx, 60) + 24; jar(k, 58, 184, 92, 118, 66 + 7 * n.f, "rgba(159,216,244,0.75)"); k.line(103, hy - 24, 103, hy + 4, P.steelD, 2);
+        k.clip(0, 0, 180, 318, () => stone(k, 103, hy + 7, 0.95)); k.alpha(0.45, () => k.rect(60, yS - 7 * n.f, 88, 64 + 7 * n.f, { f: P.water }));
+        if (n.f > 0.03) { const al = 8 + 34 * n.f * clamp((v.air - n.liq) / 8, 0.25, 1); k.arrow(103, hy + 36 + al, 103, hy + 36, P.mint, 5); k.text(`${num(v.air - n.w)} N`, 156, hy + 22, { size: 13, c: P.mintD, a: "left" }); }
+        k.tag(`${num(n.w)} N`, 124, top + 24, { c: P.coralD, size: 13, a: "left" });
+        const g = k.graph({ x: 244, y: 34, w: 98, h: 168, xr: [0, 90], yr: [0, Math.max(10, Math.ceil(v.air / 5) * 5)], xt: false, xl: "lowered →", yl: "reading (N)", yn: 5 }), f = d => v.air - (v.air - n.liq) * clamp((d - 33) / 27);
+        k.line(g.X(33), 34, g.X(33), 202, P.waterD, 1.4, [4, 3]); k.line(g.X(60), 34, g.X(60), 202, P.waterD, 1.4, [4, 3]); k.text("touches water", g.X(36), 213, { size: 10.5, c: P.skyD, halo: false }); g.line(f, 0, n.d, P.coral, 3.2); g.dot(n.d, f(n.d), P.gold);
+        k.rect(196, 252, 154, 50, { f: P.white, s: P.line, r: 8 }); k.text("buoyant force", 273, 266, { size: 12, c: P.mintD }); k.text(`${v.air} − ${num(n.w)} = ${num(v.air - n.w)} N`, 273, 285, { size: 13.5 });
+      },
+    },
+    "5-2": {
+      h: 312, dur: 6.5,
+      cap: ["Three equal blocks go under together. The denser the liquid, the harder it pushes up, and the easier the load on the balance.",
+        "ഒരേ വലുപ്പമുള്ള മൂന്ന് കട്ടകൾ ഒരുമിച്ച് താഴുന്നു. സാന്ദ്രത കൂടിയ ദ്രാവകം കൂടുതൽ ശക്തിയായി മുകളിലേക്ക് തള്ളുന്നു."],
+      ex: { block: 1 }, c: [{ vol: 5 }, { rho: 1 }],
+      clock: u => `${num(seg(u, 0.1, 0.75) * 100, 0)}% under`,
+      read(u, v) { if (v.block) return [["Mass", "1600 kg"], ["Volume", "2 m³"], ["Density", "800 kg/m³"]]; if (v.rho) return [["Mass", `${num(1 + 7 * u, 0)} kg`], ["Volume", "0.001 m³"], ["Density", `${num((1 + 7 * u) * 1000, 0)} kg/m³`]]; const f = seg(u, 0.1, 0.75); return LIQ.map(l => [l[0], `${num(v.vol * l[1] * 9.8 * 0.001 * f)} N`]); },
+      draw(k, u, v) {
+        if (v.block) return floatBlock(k, u, 0.8, { big: 1 });
+        if (v.rho) { k.bg("#F3F8EE", P.paper); const n = Math.min(8, 1 + Math.floor(u * 7.999)); k.text("same box, more matter inside", 180, 20, { size: 13 }); k.rect(80, 44, 130, 130, { f: "#FFF", s: P.ink, w: 2.6 }); for (let i = 0; i < n * 9; i++) k.circ(94 + (k.rnd(i) * 102 + k.s * 0) % 102, 58 + k.rnd(i + 200) * 102, 5, { f: P.peach, s: P.ink, w: 1.2 }); k.bar(270, 190, 34, 136, (1 + 7 * u) / 9, P.peach, "density", `${num((1 + 7 * u) * 1000, 0)}`); k.text("density = mass ÷ volume", 180, 236, { size: 14, c: P.plum }); k.text(`${num(1 + 7 * u)} kg ÷ 0.001 m³ = ${num((1 + 7 * u) * 1000, 0)} kg/m³`, 180, 264, { size: 13.5 }); k.text("so its unit is kg/m³", 180, 290, { size: 13, c: P.mintD }); return; }
+        const f = seg(u, 0.1, 0.75), side = clamp(22 + v.vol * 3.4, 24, 54), wt = v.vol * 2.7 * 9.8, mx = 1.06 * v.vol * 10.1; k.bg("#F3F8EE", P.paper); k.rect(0, 8, W, 7, { f: P.wood, s: P.ink, w: 1.4 });
+        LIQ.forEach((l, i) => { const x = 14 + i * 116, cx = x + 50, F = v.vol * l[1] * 9.8 * 0.001, by = 106 - side + side * f - 14 * (1 - seg(u, 0, 0.1)) + 16 * seg(u, 0.75, 1); k.line(cx, 15, cx, by, P.steelD, 2); jar(k, x, 76, 100, 122, 92 + side * side * 0.012 * f, l[2]); k.rect(cx - side / 2, by, side, side, { f: "#A9B4C6", s: P.ink, w: 2, r: 3 }); k.alpha(0.42, () => k.clip(x, 106, 100, 92, () => k.rect(cx - side / 2, by, side, side, { f: l[2] }))); if (f > 0.02) k.arrow(cx, by + side + 8 + 26 * f * (l[1] / 1030), cx, by + side + 3, P.mint, 5); k.text(l[0], cx, 212, { size: 12.5 }); k.text(`${l[1]} kg/m³`, cx, 228, { size: 11.5, c: P.soft }); k.rect(x + 4, 246, 92, 16, { f: "#EFE8DC", r: 4 }); k.rect(x + 4, 246, 92 * clamp((F * f) / mx), 16, { f: P.mint, r: 4 }); k.text(`${num(F * f)} N`, cx, 278, { size: 14, c: P.mintD }); });
+        k.text("upward push on the same block", 180, 300, { size: 12.5, c: P.soft });
+      },
+    },
+    "5-3": {
+      h: 316, dur: 6.5,
+      cap: ["Drop by drop, the water that flows out weighs exactly as much as the block seems to lose.",
+        "പുറത്തേക്ക് ഒഴുകിയ വെള്ളത്തിന്റെ ഭാരവും കട്ടയ്ക്ക് നഷ്ടപ്പെട്ടതായി തോന്നുന്ന ഭാരവും എപ്പോഴും തുല്യമാണ്."],
+      ex: { w: 4.5 }, c: [{ w: 8 }, { ship: 1 }],
+      clock: (u, v) => (v.ship ? `${num(seg(u, 0.1, 0.9) * 100, 0)}%` : `${num(seg(u, 0.15, 0.85) * 100, 0)}% under`),
+      read(u, v) { if (v.ship) return [["Steel lump", "sinks"], ["Same steel as a hull", "floats"]]; const f = v.w * seg(u, 0.15, 0.85); return [["Weight lost", `${num(f)} N`], ["Water collected", `${num(f)} N`], ["Equal?", "yes, always"]]; },
+      draw(k, u, v) {
+        if (v.ship) return ship(k, u);
+        const f = seg(u, 0.15, 0.85), F = v.w * f, W0 = v.w * 2.4, sd = clamp(30 + v.w * 1.6, 32, 54); k.bg("#F3F8EE", P.paper); k.rect(0, 292, W, 24, { f: "#E3D3B8" }); k.line(0, 292, W, 292, P.ink, 2);
+        const by = 176 - sd + sd * f - 16 * (1 - seg(u, 0, 0.15)) + 14 * seg(u, 0.85, 1), top = by - 70 - 36 * clamp((W0 - F) / (W0 * 1.05)); k.line(93, 0, 93, top, P.ink, 2); balance(k, 90, top, W0 - F, W0 * 1.05, 62); k.rect(32, 176, 124, 110, { f: "rgba(159,216,244,0.8)" }); wave(k, 34, 176, 120); k.poly([[30, 150], [30, 288], [158, 288], [158, 190], [196, 206], [196, 200], [158, 174], [158, 150]], { s: P.ink, w: 2.6, close: false });
+        k.rect(93 - sd / 2, by, sd, sd, { f: "#A9B4C6", s: P.ink, w: 2, r: 3 }); k.alpha(0.45, () => k.clip(32, 176, 124, 110, () => k.rect(93 - sd / 2, by, sd, sd, { f: P.water })));
+        if (f > 0.02) { k.arrow(93, by + sd + 8 + 22 * f, 93, by + sd + 3, P.mint, 5); }
+        if (u > 0.16 && u < 0.9) for (let i = 0; i < 6; i++) { const q = (k.s * 1.6 + i / 6) % 1; k.circ(196 + q * 12, 206 + q * q * 48, 3, { f: P.waterD }); }
+        k.rect(188, 270, 84, 22, { f: "#E9EDF3", s: P.ink, w: 2, r: 4 }); k.rect(180, 264, 100, 6, { f: P.steelD, s: P.ink, w: 1.4 }); jar(k, 196, 214, 62, 48, 40 * f, P.water, { amp: 0.8 }); k.text(`${num(F)} N`, 230, 281, { size: 13, c: P.coralD, halo: false });
+        k.tag(`${num(W0 - F)} N`, 140, top + 26, { c: P.coralD, size: 13 });
+        [["weight lost", 296, P.mint], ["water out", 334, P.sky]].forEach(([l, x, c]) => { const h = 150 * clamp(F / (v.w * 1.1)); k.rect(x - 13, 40, 26, 150, { f: "#F0E9DC", r: 4 }); k.rect(x - 13, 190 - h, 26, h, { f: c, r: 4 }); k.rect(x - 13, 40, 26, 150, { s: P.ink, w: 1.6, r: 4 }); k.text(num(F), x, 28, { size: 12.5 }); }); k.text("lost", 296, 204, { size: 12, c: P.mintD }); k.text("out", 334, 204, { size: 12, c: P.skyD }); if (f > 0) k.line(280, 190 - 150 * clamp(F / (v.w * 1.1)), 350, 190 - 150 * clamp(F / (v.w * 1.1)), P.coral, 1.6, [4, 3]);
+      },
+    },
+    "5-4": {
+      h: 312, dur: 7,
+      cap: ["The block bobs until the push of the water equals its weight. The part that stays under is the relative density.",
+        "വെള്ളത്തിന്റെ തള്ളൽ ഭാരത്തിന് തുല്യമാകുന്നതുവരെ കട്ട പൊങ്ങിയും താണും നിൽക്കുന്നു. മുങ്ങിയ ഭാഗമാണ് ആപേക്ഷിക സാന്ദ്രത."],
+      ex: { rd: 0.8, liquid: 1 }, c: [{ rd: 2.5 }, { rd: 0.6 }],
+      clock: u => `${num(7 * u)} s`,
+      read(u, v) { if (v.liquid) return [["This liquid", "800 kg/m³"], ["Water", "1000 kg/m³"], ["Relative density", "0.8"]]; return [["Relative density", num(v.rd)], ["Under water", `${num(sub(u, v.rd) * 100, 0)}%`], ["Result", v.rd < 0.999 ? "floats" : v.rd < 1.001 ? "hangs anywhere" : "sinks"]]; },
+      draw(k, u, v) { if (v.liquid) return weigh(k, u); floatBlock(k, u, v.rd, {}); },
+    },
+  });
+
+  /* depth of the lower face, in block heights; a damped bob for floating blocks, a slow fall for heavy ones */
+  function depth(u, rd) { const t = u * 7; if (t < 0.5) return -0.6 + 0.6 * (t / 0.5) ** 2; const q = t - 0.5; if (rd < 0.999) return rd - rd * Math.exp(-0.75 * q) * Math.cos(3.1 * q) ; if (rd < 1.001) return Math.min(1.6, 1.6 * ease(q / 3)); return Math.min(2.35, 0.55 * q * Math.sqrt(rd - 0.75) + 0.1 * q * q * (rd - 1)); }
+  const sub = (u, rd) => clamp(depth(u, rd));
+  function floatBlock(k, u, rd, o) {
+    const liq = o.col || P.water, yS = 96, h = 66, d = depth(u, rd), by = yS + d * h - h, s = sub(u, rd); k.bg("#EAF5FB", P.paper); jar(k, 40, 60, 168, 226, 190 + 7 * s, liq); k.rect(90, by, 70, h, { f: rd < 0.45 ? "#F2DDB2" : rd < 1 ? P.wood : rd < 1.6 ? "#C97B5D" : "#8C8598", s: P.ink, w: 2.2, r: 5 }); k.alpha(0.38, () => k.clip(42, yS - 7 * s, 164, 200, () => k.rect(90, by, 70, h, { f: "#2E8FC4" })));
+    const wA = 16 + 34 * Math.min(rd, 2) / 1.2, bA = 34 / 1.2 * s + (s > 0 ? 16 : 0), cy = by + h / 2; k.arrow(112, cy, 112, cy + wA, P.coral, 5); if (s > 0.02) k.arrow(140, cy, 140, cy - bA, P.mint, 5); k.text(o.big ? "1600 kg" : `RD ${num(rd)}`, 125, by - 10, { size: 12.5 });
+    k.text("weight", 30, 22, { size: 12.5, c: P.coralD, a: "left" }); k.text("push of the water", 84, 22, { size: 12.5, c: P.mintD, a: "left" });
+    const mx = Math.max(1.1, Math.min(2.6, rd * 1.1)); k.bar(236, 200, 34, 134, rd / mx, P.coral, "weight", num(rd, 2)); k.bar(296, 200, 34, 134, s / mx, P.mint, "push", num(s, 2)); k.text("1 = weight of a full", 284, 230, { size: 11, c: P.mute, halo: false }); k.text("block of water", 284, 244, { size: 11, c: P.mute, halo: false }); const done = u > 0.86;
+    k.tag(rd < 0.999 ? (done ? `Rests with ${num(rd * 100, 0)}% under` : "bobbing up and down") : rd < 1.001 ? "Push = weight: stays where you leave it" : s >= 1 ? "Push is too small: it sinks" : "going under", 180, 299, { c: rd > 1.001 ? P.coralD : P.mintD, size: 12.5 });
+  }
+  function weigh(k, u) {
+    const f = ease(seg(u, 0.1, 0.8)); k.bg("#F3F8EE", P.paper); const m = [[96, "liquid", 800, "#FFE9A6"], [264, "water", 1000, P.water]], tilt = 0.12 * f; k.line(180, 60, 180, 262, P.steelD, 7); k.rect(130, 260, 100, 12, { f: P.steelD, s: P.ink, w: 1.6, r: 4 }); k.at(180, 66, tilt, () => k.line(-92, 0, 92, 0, P.ink, 5)); k.circ(180, 66, 6, { f: P.gold, s: P.ink, w: 1.8 });
+    m.forEach(([x, l, r, c], i) => { const y = 66 + (i ? 1 : -1) * 90 * Math.sin(tilt); k.line(x, y, x - 34, y + 104, P.steelD, 1.4); k.line(x, y, x + 34, y + 104, P.steelD, 1.4); k.rect(x - 40, y + 104, 80, 6, { f: P.steel, s: P.ink, w: 1.6, r: 3 }); jar(k, x - 24, y + 40, 48, 64, 56 * seg(u, 0, 0.45), c, { amp: 0.8 }); k.text(l, x, y + 126, { size: 13 }); k.text(`${num(r * seg(u, 0, 0.45), 0)} kg`, x, y + 28, { size: 13, c: i ? P.skyD : P.goldD }); });
+    k.text("1 m³ of each on the balance", 180, 22, { size: 13 }); if (u > 0.7) k.tag("800 ÷ 1000 = 0.8, no unit", 180, 294, { c: P.mintD, size: 14 });
+  }
+  function ship(k, u) {
+    k.bg("#DDF0FA"); const yS = 118; k.rect(0, yS, W, 200, { f: P.water }); wave(k, 0, yS, W, 2.4); const d1 = clamp(u * 1.5) ** 1.4, y1 = lerp(yS - 60, 278, d1); k.rect(52, y1 - 26, 46, 30, { f: "#7D8796", s: P.ink, w: 2, r: 4 }); k.text("steel lump", 75, y1 - 38, { size: 12.5 });
+    const d2 = ease(seg(u, 0.05, 0.4)), y2 = lerp(yS - 56, yS + 34, d2) + Math.sin(k.s * 2) * 1.6 * d2; k.poly([[176, y2 - 58], [342, y2 - 58], [320, y2], [198, y2]], { f: "#C4574F", s: P.ink, w: 2.4 }); k.poly([[190, y2 - 50], [328, y2 - 50], [312, y2 - 6], [206, y2 - 6]], { f: "#FDF6EA", s: P.ink, w: 1.4 }); k.rect(232, y2 - 84, 56, 26, { f: "#FFF", s: P.ink, w: 2 }); k.rect(268, y2 - 100, 14, 18, { f: P.gold, s: P.ink, w: 1.6 }); k.alpha(0.35, () => k.clip(0, yS, W, 200, () => k.poly([[176, y2 - 58], [342, y2 - 58], [320, y2], [198, y2]], { f: "#2E8FC4" }))); k.text("same steel, hollow", 259, y2 - 30, { size: 12 });
+    if (d2 > 0.5) [215, 259, 303].forEach(x => k.arrow(x, y2 + 40, x, y2 + 6, P.mint, 5)); if (d1 > 0.5) k.arrow(75, y1 + 26 > 300 ? 300 : y1 + 26, 75, y1 + 8, P.mint, 4); k.text("little water pushed aside: small push", 180, 298, { size: 12.5, c: P.coralD }); if (d2 > 0.8) k.text("much water pushed aside: big push", 236, 206, { size: 12.5, c: P.mintD });
+  }
+
+  /* ---- Visual Lab ---- */
+  const liquids = { water: ["Water", 1000], kero: ["Kerosene", 800], salt: ["Salt water", 1030], glyc: ["Glycerine", 1260] };
+  window.MS.registerScenes({ "lab-5": { h: 312, dur: 7, cap: window.MS.scenes["5-4"].cap, clock: u => `${num(7 * u)} s`, read(u, v) { const r = v.o / liquids[v.f][1]; return [["Object", `${v.o} kg/m³`], [liquids[v.f][0], `${liquids[v.f][1]} kg/m³`], ["Under the surface", `${num(sub(u, r) * 100, 0)}%`]]; }, draw(k, u, v) { floatBlock(k, u, v.o / liquids[v.f][1], { col: { water: "#9FD8F4", kero: "#FFE9A6", salt: "#75C6EB", glyc: "#BFE6C9" }[v.f] }); } } });
+  window.MS.registerLabs({
+    5: window.MS.sceneLab({
+      missions: window.MS.labs[5].missions,
+      tabs: [{ label: "Float or sink", scene: "lab-5", vals: { o: 700, f: "water" }, controls: [{ id: "o", label: "Object density", min: 300, max: 1800, step: 10, unit: "kg/m³" }, { id: "f", label: "Liquid", type: "select", options: Object.entries(liquids).map(([v, l]) => ({ v, label: `${l[0]} (${l[1]})` })) }] }],
+      check(v, tab, mark, u) { if (u < 1) return; const r = liquids[v.f][1]; if (v.o < r) mark(1); if (v.o === r) mark(2); if (v.f === "salt" || v.f === "glyc") mark(3); },
+    }),
+  });
+
+  /* ---- Six stages ---- */
+  const { pick, fmt } = window.MS, T = window.MS.sceneTask;
+  window.MS.registerPlay(5, [
+    () => { const [a, b] = pick([[20, 5], [15, 6], [24, 8], [18, 4], [30, 9]]); return T({ subtopic: "Loss of Weight", scene: "5-1", start: { air: a, liq: a }, sol: { liq: a - b }, goal: v => v.liq === a - b, controls: [{ id: "liq", label: "Weight in water", min: 1, max: a, step: 1, unit: "N" }],
+      prompt: `The stone weighs ${a} N in air. The water pushes it up with <strong>${b} N</strong>. What will the balance show under water?`, ml: `വായുവിൽ കല്ലിന്റെ ഭാരം ${a} N. വെള്ളം ${b} N കൊണ്ട് മുകളിലേക്ക് തള്ളുന്നു. വെള്ളത്തിൽ ത്രാസ് എത്ര കാണിക്കും?`, hint: `Weight in liquid = weight in air − buoyant force.`, hintMl: `ദ്രാവകത്തിലെ ഭാരം = വായുവിലെ ഭാരം − പ്ലവക്ഷമബലം.`, why: `${a} − ${b} = <strong>${a - b} N</strong>. The stone did not lose mass, the water carries part of it.`, whyMl: `${a} − ${b} = ${a - b} N. കല്ലിന്റെ മാസ് കുറഞ്ഞിട്ടില്ല, ഒരു ഭാഗം വെള്ളം താങ്ങുന്നു.`, ok: () => `${a} − ${b} = ${a - b} N.`, bad: v => `Then the push would be ${a - v.liq} N, but it is ${b} N.` }); },
+    () => { const [o, l] = pick([[1, "Which liquid gives the smallest push on the same block?"], [2, "Which liquid gives the biggest push on the same block?"]]), n = o === 1 ? 0 : 2; return T({ subtopic: "Density & Buoyant Force", scene: "5-2", start: { vol: 5 }, choices: LIQ.map((q, i) => ({ label: q[0], ok: i === n, why: `Compare the green arrows: ${LIQ[n][0].toLowerCase()} is the one.` })),
+      prompt: `<strong>${l}</strong> Choose, then lower the three blocks.`, ml: n ? `ഒരേ കട്ടയിൽ ഏറ്റവും കൂടുതൽ തള്ളൽ നൽകുന്ന ദ്രാവകം ഏത്?` : `ഒരേ കട്ടയിൽ ഏറ്റവും കുറവ് തള്ളൽ നൽകുന്ന ദ്രാവകം ഏത്?`, hint: `The push depends on the density of the liquid: 800, 1000 or 1030 kg/m³.`, hintMl: `തള്ളൽ ദ്രാവകത്തിന്റെ സാന്ദ്രതയെ ആശ്രയിക്കുന്നു: 800, 1000, 1030.`, why: `Same volume pushed aside, so the ${n ? "densest" : "least dense"} liquid gives the ${n ? "biggest" : "smallest"} push: <strong>${LIQ[n][0]}</strong>.`, whyMl: `ഒരേ വ്യാപ്തം ആദേശം ചെയ്യുന്നതിനാൽ സാന്ദ്രതയാണ് തീരുമാനിക്കുന്നത്.`, ok: () => `${LIQ[n][0]}, ${LIQ[n][1]} kg/m³.` }); },
+    () => { const w = pick([4, 6, 7, 9, 12]); return T({ subtopic: "Archimedes' Principle", scene: "5-3", start: { w: 2 }, sol: { w }, goal: v => v.w === w, controls: [{ id: "w", label: "Weight the block loses", min: 1, max: 15, step: 1, unit: "N" }],
+      prompt: `The collecting jar must hold <strong>${w} N</strong> of water at the end. How much weight must the block lose?`, ml: `അവസാനം പാത്രത്തിൽ ${w} N വെള്ളം വേണം. കട്ടയ്ക്ക് എത്ര ഭാരം കുറയണം?`, hint: `Buoyant force = weight of the liquid pushed out.`, hintMl: `പ്ലവക്ഷമബലം = ആദേശം ചെയ്യപ്പെട്ട ദ്രാവകത്തിന്റെ ഭാരം.`, why: `The two are always equal, so the block loses <strong>${w} N</strong>.`, whyMl: `രണ്ടും എപ്പോഴും തുല്യം. അതിനാൽ കട്ടയ്ക്ക് ${w} N കുറയുന്നു.`, ok: () => `${w} N lost, ${w} N of water collected.`, bad: v => `Only ${v.w} N of water came out. You need ${w} N.` }); },
+    () => { const g = pick([["floats with exactly 40% under water", 0.4, "40% മാത്രം മുങ്ങി പൊങ്ങിക്കിടക്കണം"], ["floats with exactly 90% under water, like ice", 0.9, "ഐസ് പോലെ 90% മുങ്ങി പൊങ്ങിക്കിടക്കണം"], ["hangs anywhere in the water without rising or sinking", 1, "വെള്ളത്തിൽ എവിടെയും നിൽക്കണം, പൊങ്ങുകയോ താഴുകയോ അരുത്"]]); return T({ subtopic: "Float or Sink", scene: "5-4", start: { rd: 2 }, sol: { rd: g[1] }, goal: v => Math.abs(v.rd - g[1]) < 0.01, controls: [{ id: "rd", label: "Relative density", min: 0.2, max: 2.5, step: 0.1 }],
+      prompt: `Choose a material that <strong>${g[0]}</strong>.`, ml: `കട്ട ${g[2]}. ആപേക്ഷിക സാന്ദ്രത ക്രമീകരിക്കൂ.`, hint: `The part under water is equal to the relative density.`, hintMl: `മുങ്ങുന്ന ഭാഗം ആപേക്ഷിക സാന്ദ്രതയ്ക്ക് തുല്യമാണ്.`, why: `At relative density <strong>${g[1]}</strong> the water pushed aside weighs as much as the block.`, whyMl: `ആപേക്ഷിക സാന്ദ്രത ${g[1]} ആകുമ്പോൾ ആദേശം ചെയ്ത വെള്ളത്തിന്റെ ഭാരം കട്ടയുടേതിന് തുല്യം.`, ok: () => `Relative density ${g[1]} does it.`, bad: v => (v.rd > 1 ? `${fmt(v.rd, 1)} is denser than water, so it sank.` : `It floated with ${fmt(v.rd * 100, 0)}% under.`) }); },
+    () => { const [n, r, f] = pick([["Cork", 240, "water"], ["Ice", 920, "water"], ["Wood", 600, "water"], ["Wax", 900, "water"]]), rd = r / 1000; return T({ subtopic: "Relative Density", scene: "lab-5", start: { o: 1500, f }, sol: { o: r }, goal: v => v.o === r, controls: [{ id: "o", label: "Density", min: 200, max: 1800, step: 20, unit: "kg/m³" }],
+      prompt: `${n} has relative density <strong>${rd}</strong>. Set its density and drop it in water (1000 kg/m³).`, ml: `ആപേക്ഷിക സാന്ദ്രത ${rd} ഉള്ള വസ്തുവാണിത്. ഇതിന്റെ സാന്ദ്രത ക്രമീകരിച്ച് വെള്ളത്തിൽ ഇടൂ.`, hint: `Density = relative density × 1000.`, hintMl: `സാന്ദ്രത = ആപേക്ഷിക സാന്ദ്രത × 1000.`, why: `${rd} × 1000 = <strong>${r} kg/m³</strong>. Relative density has no unit, because it is a ratio.`, whyMl: `${rd} × 1000 = ${r} kg/m³. അനുപാതമായതിനാൽ ആപേക്ഷിക സാന്ദ്രതയ്ക്ക് യൂണിറ്റില്ല.`, ok: () => `${r} ÷ 1000 = ${rd}. It floats with ${fmt(rd * 100, 0)}% under.`, bad: v => `${v.o} ÷ 1000 = ${fmt(v.o / 1000, 2)}, not ${rd}.` }); },
+    () => T({ subtopic: "Ship Boss", scene: "5-3", start: { ship: 1 }, choices: [{ label: "The lump floats, the hull sinks", why: "Watch how little water the lump pushes aside." }, { label: "The hull floats, the lump sinks", ok: true }, { label: "Both sink, steel is heavy", why: "The hollow hull pushes aside far more water." }],
+      prompt: `The <strong>same steel</strong> is used for a lump and for a hollow hull. What happens in water?`, ml: `ഒരേ ഉരുക്ക് ഒരു കട്ടയായും പൊള്ളയായ കപ്പലായും. വെള്ളത്തിൽ എന്ത് സംഭവിക്കും?`, hint: `The push equals the weight of the water pushed aside. Which shape pushes aside more?`, hintMl: `കൂടുതൽ വെള്ളം ആദേശം ചെയ്യുന്നത് ഏത് രൂപമാണ്?`, why: `The hollow hull pushes aside water weighing as much as the whole ship before it is covered, so it <strong>floats</strong>.`, whyMl: `പൊള്ളയായ രൂപം സ്വന്തം ഭാരത്തിന് തുല്യമായ വെള്ളം ആദേശം ചെയ്യുന്നു, അതിനാൽ പൊങ്ങിക്കിടക്കുന്നു.`, ok: () => `Same steel, different shape: the hull floats.` }),
+  ]);
+})();
+
+
+/* ===== scenes_ch6.js ===== */
+/* Chapter 6, Work and Energy */
+(() => {
+  "use strict";
+  const { P, clamp, lerp, ease, seg, num, W } = window.MS.motion;
+  const g0 = 9.8;
+  const J = v => (Math.abs(v) >= 1000 ? `${num(v / 1000, 2).replace(/\.?0+$/, "")} kJ` : `${num(v, Math.abs(v) < 100 && v % 1 ? 1 : 0)} J`);
+
+  function pushBox(k, u, F, s, o = {}) {
+    k.bg("#EAF5FB", P.paper); const X = d => 88 + (d / 20) * 210, d = s * seg(u, 0.05, 0.95), x = X(d); k.rect(0, 112, W, 8, { f: "#D8CBB4" }); k.line(0, 112, W, 112, P.ink, 2);
+    for (let i = 0; i <= 20; i += 5) { k.line(X(i), 112, X(i), 119, P.ink, 1.6); k.text(`${i}${i === 20 ? " m" : ""}`, X(i), 131, { size: 11.5, c: P.soft, halo: false }); }
+    if (o.wall) k.rect(x + 42, 20, 46, 92, { f: "#D7A58B", s: P.ink, w: 2 }); const sh = o.wall && u > 0 && u < 1 ? Math.sin(k.s * 30) * 0.6 : 0; k.person(x - 30, 112, { sc: 1.35, col: P.mint, lean: 0.26, arm: [o.wall ? 48 : 20, -7], step: Math.sin(d * 4) * 5 }); if (!o.wall) k.rect(x, 70, 42, 42, { f: P.wood, s: P.ink, w: 2.2, r: 3 }); else k.circ(x + 34 + sh, 82, 5, { f: "#F2C39A", s: P.ink, w: 1.4 });
+    const al = 14 + F * 0.42; if (!o.wall) { k.arrow(x + 44, 88, x + 44 + al, 88, P.coral, 4.6); k.text(`${F} N`, x + 48 + al / 2, 72, { size: 13, c: P.coralD }); } else k.text(`push ${F} N`, x + 6, 26, { size: 13, c: P.coralD });
+    if (d > 0) { k.arrow(X(0), 146, x, 146, P.sky, 3); k.text(`s = ${num(d)} m`, Math.max(120, (X(0) + x) / 2), 159, { size: 12.5, c: P.skyD }); }
+    const yM = Math.max(10, F * 1.25), g = k.graph({ x: 46, y: 184, w: 200, h: 88, xr: [0, 20], yr: [0, yM], xs: 5, yn: 3, xl: "distance (m)", yl: "force (N)" }); g.area(() => F, 0, d, "rgba(45,158,110,0.35)"); g.line(() => F, 0, 20, "rgba(217,83,79,0.35)", 2, [4, 4]); g.line(() => F, 0, d, P.coral, 3.2);
+    k.bar(286, 272, 40, 88, (F * d) / Math.max(1, F * 20), P.mint, "work", J(F * d)); if (F * d > F * 3) k.text(`area = ${num(F * d, 0)}`, Math.max(92, g.X(d / 2)), g.Y(F / 2), { size: 12.5, c: P.mintD });
+  }
+  /* lifting: person pulls, gravity does negative work */
+  function liftBox(k, u, m, h) {
+    k.bg("#EAF5FB", P.paper); const y = h * seg(u, 0.05, 0.95), Y = d => 252 - (d / h) * 176, w = m * g0; k.rect(0, 278, W, 24, { f: "#CFE3B8" }); k.line(0, 278, W, 278, P.ink, 2); k.line(60, 20, 60, 278, P.wood, 7); k.line(56, 22, 146, 22, P.wood, 7); k.circ(118, 32, 10, { f: P.steel, s: P.ink, w: 2 }); k.line(118, 32, 118 + Math.cos(y * 3) * 8, 32 + Math.sin(y * 3) * 8, P.ink, 2);
+    k.line(118, 32, 118, Y(y) - 2, P.ink, 2); k.line(128, 34, 186, 224, P.ink, 2); k.person(200, 278, { sc: 1.35, col: P.mint, lean: 0.2, arm: [-8, -16] }); k.rect(94, Y(y), 48, 26, { f: P.wood, s: P.ink, w: 2.2, r: 3 }); k.text(`${m} kg`, 118, Y(y) + 13, { size: 12, halo: false, c: "#FFF" }); k.arrow(100, Y(y) - 2, 100, Y(y) - 34, P.mint, 4.6); k.arrow(136, Y(y) + 28, 136, Y(y) + 58, P.coral, 4.6);
+    for (let i = 0; i <= 4; i++) { const d = (h * i) / 4; k.line(66, Y(d) + 26, 72, Y(d) + 26, P.ink, 1.4); k.text(`${num(d, d % 1 ? 1 : 0)}${i === 4 ? " m" : ""}`, 52, Y(d) + 26, { size: 11.5, a: "right", c: P.soft }); }
+    k.rect(240, 24, 112, 230, { f: P.white, s: P.line, r: 10 }); k.text("your work", 296, 42, { size: 12.5, c: P.mintD }); k.text(`+${num(w * y, 0)} J`, 296, 62, { size: 16, c: P.mintD, halo: false }); k.text("gravity's work", 296, 228, { size: 12.5, c: P.coralD }); k.text(`−${num(w * y, 0)} J`, 296, 208, { size: 16, c: P.coralD, halo: false }); k.line(256, 136, 336, 136, P.ink, 2); const q = 56 * (y / h); k.rect(268, 136 - q, 24, q, { f: P.mint }); k.rect(300, 136, 24, q, { f: P.coral }); k.text(`F = ${num(w, 0)} N, h = ${num(y)} m`, 180, 292, { size: 12.5 });
+  }
+
+  /* falling hammer. H = start height, hEnd = where the clock stops */
+  function fall(u, v) { const H = 10, hE = v.h, tE = Math.sqrt((2 * (H - hE)) / g0), t = tE * seg(u, 0.06, 0.96), h = Math.max(hE, H - (g0 * t * t) / 2); return { H, t, h, m: v.m || 2, vel: Math.sqrt(2 * g0 * (H - h)) }; }
+
+  window.MS.registerScenes({
+    "6-1": {
+      h: 304, dur: 6,
+      cap: ["Work appears only while the box moves. The shaded area under the force line is the work done.",
+        "പെട്ടി നീങ്ങുമ്പോൾ മാത്രമേ പ്രവൃത്തി ഉണ്ടാകൂ. ബലരേഖയ്ക്ക് താഴെയുള്ള പരപ്പളവാണ് പ്രവൃത്തി."],
+      ex: { lift: 1, m: 5, H: 4 }, c: [{ f: 1, s: 1, joule: 1 }, { f: 50, s: 0 }],
+      clock: (u, v) => (v.lift ? `${num(v.H * seg(u, 0.05, 0.95))} m` : v.joule ? `${num(seg(u, 0.05, 0.95), 2)} m` : `${num(v.s * seg(u, 0.05, 0.95))} m`),
+      read(u, v) { const q = seg(u, 0.05, 0.95); if (v.lift) return [["Force", `${num(v.m * g0, 0)} N`], ["Height", `${num(v.H * q)} m`], ["Work", J(v.m * g0 * v.H * q)]]; return [["Force", `${v.f} N`], ["Distance", `${num(v.s * q)} m`], ["Work", J(v.f * v.s * q)]]; },
+      draw(k, u, v) { if (v.lift) liftBox(k, u, v.m, v.H); else if (v.joule) joule(k, u); else pushBox(k, u, v.f, v.s, { wall: v.s === 0 }); },
+    },
+    "6-2": {
+      h: 312, dur: 7,
+      cap: ["Lifting the ball fills the blue bar, speeding it up fills the red bar. Twice the speed gives four times the red.",
+        "പന്ത് ഉയർത്തുമ്പോൾ നീല കൂടുന്നു, വേഗം കൂട്ടുമ്പോൾ ചുവപ്പ് കൂടുന്നു. വേഗം ഇരട്ടിയായാൽ ചുവപ്പ് നാലിരട്ടി."],
+      ex: { m: 4, v: 3, h: 0 }, c: [{ m: 2, v: 6, h: 0 }, { m: 2, v: 4, h: 0, twice: 1 }],
+      now(u, v) { const a = v.h ? ease(seg(u, 0, 0.4)) : 1, b = seg(u, v.h ? 0.4 : 0.02, 0.85); return { h: v.h * (v.h ? a : 0), V: v.v * Math.min(1, b), a, b }; },
+      read(u, v) { if (v.twice) { const q = seg(u, 0.05, 0.9); return [["Slow ball", `${num(4 * q)} m/s, ${num(16 * q * q, 0)} J`], ["Fast ball", `${num(8 * q)} m/s, ${num(64 * q * q, 0)} J`]]; } const n = this.now(u, v); return [["PE = mgh", J(v.m * g0 * n.h)], ["KE = ½mv²", J((v.m * n.V * n.V) / 2)], ["Total", J(v.m * g0 * n.h + (v.m * n.V * n.V) / 2)]]; },
+      draw(k, u, v) {
+        if (v.twice) return twice(k, u);
+        const n = this.now(u, v), r = 10 + v.m * 0.9, y = 262 - n.h * 21, dist = n.b * n.b * v.v * 13; k.bg("#EAF5FB", P.paper); k.rect(0, 270, W, 42, { f: "#CFE3B8" }); k.line(0, 270, W, 270, P.ink, 2); k.line(16, 60, 16, 270, P.ink, 1.6); for (let i = 0; i <= 10; i += 2) { k.line(12, 262 - i * 21 + 8, 20, 262 - i * 21 + 8, P.ink, 1.4); k.text(`${i}`, 25, 262 - i * 21 + 8, { size: 11, a: "left", c: P.soft }); } k.text("m", 16, 48, { size: 12 });
+        const x = 62 + Math.min(150, dist); if (v.h) { k.rect(40, y + 8, 188, 6, { f: P.steelD, s: P.ink, w: 1.4 }); k.line(134, y + 14, 134, 270, P.steelD, 5); } const rot = (x - 62) / r; k.circ(x, y + 8 - r, r, { f: P.gold, s: P.ink, w: 2.2 }); k.line(x, y + 8 - r, x + Math.cos(rot) * r * 0.85, y + 8 - r + Math.sin(rot) * r * 0.85, P.ink, 2); k.text(`${v.m} kg`, x, y - 2 * r - 4, { size: 12.5 }); if (n.V > 0.05) { k.arrow(x + r + 2, y + 8 - r, x + r + 8 + n.V * 3.4, y + 8 - r, P.sky, 4.2); k.text(`${num(n.V)} m/s`, x + r + 14, y - r - 9, { size: 12.5, c: P.skyD, a: "left" }); }
+        const pe = v.m * g0 * n.h, ke = (v.m * n.V * n.V) / 2, mx = Math.max(20, v.m * g0 * v.h, (v.m * v.v * v.v) / 2) * 1.08; k.bar(250, 236, 38, 180, pe / mx, P.sky, "PE", J(pe)); k.bar(306, 236, 38, 180, ke / mx, P.coral, "KE", J(ke)); k.text(v.h && u < 0.4 ? "lifting: PE grows" : "speeding up: KE grows with v²", 180, 292, { size: 13, c: v.h && u < 0.4 ? P.skyD : P.coralD });
+      },
+    },
+    "6-3": {
+      h: 316, dur: 6,
+      cap: ["The hammer loses height and gains speed. What leaves the blue bar goes into the red bar, so the total line stays flat.",
+        "ചുറ്റിക താഴുമ്പോൾ ഉയരം കുറഞ്ഞ് വേഗം കൂടുന്നു. നീലയിൽ കുറയുന്നത് ചുവപ്പിൽ കൂടുന്നു, ആകെ ഊർജം മാറുന്നില്ല."],
+      ex: { h: 5, m: 1 }, c: [{ h: 0, m: 2 }, { fan: 1, h: 0 }],
+      clock(u, v) { return v.fan ? `${num(u * 6)} s` : `h = ${num(fall(u, v).h)} m`; },
+      read(u, v) { if (v.fan) return [["In: electrical", "50 J each second"], ["Out: moving air", "most of it"], ["Out: heat", "a little"]]; const n = fall(u, v), T = n.m * g0 * 10, pe = n.m * g0 * n.h; return [["PE", J(pe)], ["KE", J(T - pe)], ["PE + KE", J(T)]]; },
+      draw(k, u, v) {
+        if (v.fan) return fan(k, u);
+        const n = fall(u, v), Y = h => 256 - h * 21, T = n.m * g0 * 10, pe = n.m * g0 * n.h, ke = T - pe; k.bg("#EAF5FB", P.paper); k.rect(0, 278, 130, 40, { f: "#CFE3B8" }); k.line(0, 278, 130, 278, P.ink, 2); k.rect(50, 266, 40, 12, { f: P.wood, s: P.ink, w: 2 }); k.line(108, Y(10) + 10, 108, 266, P.ink, 1.6); for (let i = 0; i <= 10; i += 5) { k.line(104, Y(i) + 10, 112, Y(i) + 10, P.ink, 1.4); k.text(`${i} m`, 116, Y(i) + 10, { size: 11.5, a: "left", c: P.soft }); }
+        for (let q = 0; q < n.t; q += 0.2) { const hh = 10 - (g0 * q * q) / 2; k.alpha(0.3, () => k.rect(54, Y(hh) - 8, 32, 18, { f: "#8C8598", r: 3 })); } const y = Y(n.h); k.line(70, y - 6, 70, y - 34, P.wood, 6); k.rect(52, y - 10, 36, 20, { f: "#7B7488", s: P.ink, w: 2.2, r: 4 }); if (n.vel > 0.3 && u < 0.97) k.arrow(30, y - 8, 30, y - 4 + n.vel * 2.4, P.coral, 4.2); if (n.vel > 0.3) k.text(`${num(n.vel)} m/s`, 34, Math.min(300, y + n.vel * 2.4 + 10 > 262 ? 296 : y + n.vel * 2.4 + 10), { size: 12.5, c: P.coralD });
+        k.bar(166, 150, 32, 112, pe / T, P.sky, "PE", num(pe, 0)); k.bar(214, 150, 32, 112, ke / T, P.coral, "KE", num(ke, 0)); const bx = 266; k.rect(bx, 38, 32, 112, { f: "#F3EDE1", r: 4 }); k.rect(bx, 150 - (112 * pe) / T, 32, (112 * pe) / T, { f: P.sky }); k.rect(bx, 38, 32, (112 * ke) / T, { f: P.coral }); k.rect(bx, 38, 32, 112, { s: P.ink, w: 1.6, r: 4 }); k.text("total", bx + 16, 160, { size: 12 }); k.text(num(T, 0), bx + 16, 29, { size: 12 }); k.text("joules", 326, 29, { size: 11.5, c: P.soft });
+        const g = k.graph({ x: 186, y: 192, w: 152, h: 86, xr: [0, 10], yr: [0, T * 1.18], xs: 5, yn: 3, xl: "distance fallen (m)", yl: "energy (J)" }), d = 10 - n.h; g.line(q => T - n.m * g0 * q, 0, d, P.sky, 3); g.line(q => n.m * g0 * q, 0, d, P.coral, 3); g.line(() => T, 0, d, P.mint, 3); g.dot(d, pe, P.sky); g.dot(d, ke, P.coral);
+      },
+    },
+    "6-4": {
+      h: 312, dur: 6,
+      cap: ["Both lifts do the same work. The one that finishes sooner climbs the steeper line: that is more power.",
+        "രണ്ട് ലിഫ്റ്റും ഒരേ പ്രവൃത്തി ചെയ്യുന്നു. വേഗം തീർക്കുന്നതിനാണ് കൂടുതൽ പവർ, അതിന്റെ വരയ്ക്ക് കൂടുതൽ ചരിവ്."],
+      ex: { w: 15, t: 20 }, c: [{ w: 0.6, t: 3 }, { w: 5, t: 5 }],
+      TT: v => (v.t < 10 ? v.t * 2 : 60), clock(u, v) { return `t = ${num(u * this.TT(v))} s`; },
+      read(u, v) { const t = u * this.TT(v), d = Math.min(1, t / v.t); return [["Work done", J(v.w * 1000 * d)], ["Time", `${num(Math.min(t, v.t))} s`], ["Power", `${num((v.w * 1000) / v.t, 0)} W`]]; },
+      draw(k, u, v) {
+        const M = this.TT(v), t = u * M, W1 = v.w * 1000; k.bg("#EAF5FB", P.paper); [[34, v.t, P.coral, "this machine"], [108, M, P.sky, `slow one: ${num(M, 0)} s`]].forEach(([x, T, c, l], i) => { const f = Math.min(1, t / T), y = lerp(214, 56, f); k.rect(x - 22, 24, 52, 226, { f: "#FFF", s: P.ink, w: 2, r: 4 }); k.circ(x + 4, 36, 8, { f: P.steel, s: P.ink, w: 1.8 }); const a = f * 18; k.line(x + 4, 36, x + 4 + Math.cos(a) * 7, 36 + Math.sin(a) * 7, P.ink, 2); k.line(x + 4, 40, x + 4, y, P.ink, 2); k.rect(x - 16, y, 40, 34, { f: c, s: P.ink, w: 2, r: 4 }); if (f >= 1) k.text("done", x + 4, y + 17, { size: 12, c: "#FFF", halo: false }); k.text(l, x + 4, 262 + i * 16, { size: 11.5, c: i ? P.skyD : P.coralD }); });
+        const g = k.graph({ x: 196, y: 40, w: 146, h: 156, xr: [0, M], yr: [0, v.w * 1.15], xl: "time (s)", yl: "work (kJ)", xn: 4 }); g.line(q => Math.min(1, q / v.t) * v.w, 0, t, P.coral, 3.4); g.line(q => (q / M) * v.w, 0, t, P.sky, 2.6); g.dot(t, Math.min(1, t / v.t) * v.w, P.gold); k.rect(172, 244, 180, 54, { f: P.white, s: P.line, r: 10 }); k.text(`P = W ÷ t = ${num(W1, 0)} ÷ ${v.t}`, 262, 259, { size: 13 }); k.text(`= ${num(W1 / v.t, 0)} W`, 262, 281, { size: 15, c: P.coralD, halo: false });
+      },
+    },
+  });
+
+  function joule(k, u) {
+    const d = seg(u, 0.05, 0.95), y = lerp(214, 62, d); k.bg("#EAF5FB", P.paper); k.rect(0, 256, W, 48, { f: "#CFE3B8" }); k.line(0, 256, W, 256, P.ink, 2); k.line(150, 62 + 18, 150, 232, P.ink, 1.6); k.line(145, 80, 155, 80, P.ink, 1.6); k.line(145, 232, 155, 232, P.ink, 1.6); k.text("1 m", 164, 156, { size: 13, a: "left" }); k.person(60, 256, { sc: 1.6, col: P.sky, arm: [22, (y + 6 - 256) / 1.6 + 16] });
+    k.circ(108, y + 6, 13, { f: P.coral, s: P.ink, w: 2 }); k.line(108, y - 6, 111, y - 12, P.wood, 2.4); k.oval(116, y - 11, 5, 2.6, { f: "#6DBB78" }, 0.3); k.arrow(86, y + 6, 86, y - 24, P.mint, 4); k.text("1 N", 84, y - 34, { size: 12.5, c: P.mintD }); k.bar(226, 226, 44, 150, d, P.mint, "work", `${num(d, 2)} J`); k.text("A small apple (1 N) lifted 1 m = 1 joule", 180, 284, { size: 13 });
+  }
+  function twice(k, u) {
+    const q = seg(u, 0.05, 0.9); k.bg("#EAF5FB", P.paper); [[60, 4, P.sky], [130, 8, P.coral]].forEach(([y, V, c]) => { k.rect(0, y + 14, W, 6, { f: "#D8CBB4" }); k.line(0, y + 14, W, y + 14, P.ink, 1.6); const x = 30 + (V / 8) * 250 * q * q; k.circ(x, y, 14, { f: c, s: P.ink, w: 2 }); const a = (x - 30) / 14; k.line(x, y, x + Math.cos(a) * 11, y + Math.sin(a) * 11, "#FFF", 2.4); k.arrow(x + 18, y, x + 20 + V * 5 * q, y, c, 4); k.text(`${num(V * q)} m/s`, 350, y - 24, { size: 13, a: "right", c: P.ink }); });
+    const g = k.graph({ x: 46, y: 176, w: 180, h: 94, xr: [0, 8.6], yr: [0, 70], xs: 2, ys: 16, xl: "speed (m/s)", yl: "KE (J)" }), f = x => x * x; g.line(f, 0, 8 * q, P.plum, 3.2); g.dot(4 * q, f(4 * q), P.sky); g.dot(8 * q, f(8 * q), P.coral); k.bar(262, 270, 30, 96, (16 * q * q) / 66, P.sky, "", num(16 * q * q, 0)); k.bar(312, 270, 30, 96, (64 * q * q) / 66, P.coral, "", num(64 * q * q, 0)); if (u > 0.85) k.text("4 times", 302, 290, { size: 13, c: P.coralD });
+  }
+  function fan(k, u) {
+    k.bg("#EAF5FB", P.paper); const w = clamp(u * 6), a = k.s * 9 * w + 0; k.line(0, 290, W, 290, P.ink, 2); k.line(180, 150, 180, 280, P.steelD, 7); k.rect(146, 278, 68, 12, { f: P.steelD, s: P.ink, w: 2, r: 4 }); k.circ(180, 112, 62, { f: "rgba(255,255,255,0.7)", s: P.ink, w: 2.4 }); for (let i = 0; i < 3; i++) k.at(180, 112, a + (i * Math.PI * 2) / 3, () => k.oval(28, 0, 28, 12, { f: "rgba(30,130,184,0.75)", s: P.skyD, w: 1.6 }, 0.25)); k.circ(180, 112, 9, { f: P.gold, s: P.ink, w: 2 });
+    k.poly([[30, 288], [30, 236], [110, 236], [110, 284], [150, 284]], { s: P.ink, w: 3, close: false }); const pts = [[30, 288], [30, 236], [110, 236], [110, 284], [150, 284]]; for (let i = 0; i < 9; i++) { const q = ((k.s * 0.35 + i / 9) % 1) * 4, j = Math.min(3, Math.floor(q)), f = q - j; if (u > 0) k.circ(lerp(pts[j][0], pts[j + 1][0], f), lerp(pts[j][1], pts[j + 1][1], f), 4, { f: P.gold, s: P.goldD, w: 1.2 }); } k.rect(14, 262, 32, 26, { f: "#FFF", s: P.ink, w: 2, r: 4 }); k.circ(24, 275, 2.4, { f: P.ink }); k.circ(36, 275, 2.4, { f: P.ink });
+    if (w > 0.2) for (let i = 0; i < 5; i++) { const x = 252 + ((k.s * 60 + i * 26) % 90); k.c.beginPath(); k.c.moveTo(x, 78 + i * 16); k.c.quadraticCurveTo(x + 10, 72 + i * 16, x + 22, 78 + i * 16); k.style({ s: P.sky, w: 2.4 }); } k.text("electrical energy in", 78, 220, { size: 12.5, c: P.goldD }); k.text("moving air: kinetic", 296, 178, { size: 12.5, c: P.skyD }); k.text("motor: a little heat", 290, 236, { size: 12.5, c: P.coralD });
+  }
+
+  /* ---- Visual Lab ---- */
+  window.MS.registerLabs({
+    6: window.MS.sceneLab({
+      missions: window.MS.labs[6].missions,
+      tabs: [{ label: "Falling hammer", scene: "6-3", vals: { h: 3, m: 2 }, controls: [{ id: "h", label: "Stop at height", min: 0, max: 10, step: 1, unit: "m" }, { id: "m", label: "Mass of the hammer", min: 1, max: 5, step: 1, unit: "kg" }] }, { label: "Lift and speed", scene: "6-2", vals: { m: 2, v: 4, h: 5 }, controls: [{ id: "h", label: "Height h", min: 0, max: 10, step: 1, unit: "m" }, { id: "v", label: "Speed v", min: 0, max: 12, step: 1, unit: "m/s" }, { id: "m", label: "Mass m", min: 1, max: 10, step: 1, unit: "kg" }] }],
+      check(v, tab, mark, u) { if (u < 1 || tab) return; if (v.h === 5) mark(1); if (v.h === 0) mark(2); if (v.m === 5) mark(3); },
+    }),
+  });
+
+  /* ---- Six stages ---- */
+  const { pick, fmt } = window.MS, T = window.MS.sceneTask;
+  window.MS.registerPlay(6, [
+    () => { const [F, s] = pick([[20, 8], [50, 6], [40, 10], [30, 15], [25, 12]]), w = F * s; return T({ subtopic: "Work W = F × s", scene: "6-1", start: { f: F, s: 1 }, sol: { s }, goal: v => v.s === s, controls: [{ id: "s", label: "Distance s", min: 1, max: 20, step: 1, unit: "m" }],
+      prompt: `You push with ${F} N. How far must the box move for <strong>${w} J</strong> of work?`, ml: `${F} N ബലം കൊണ്ട് തള്ളുന്നു. ${w} J പ്രവൃത്തി ചെയ്യാൻ പെട്ടി എത്ര ദൂരം നീങ്ങണം?`, hint: `s = W ÷ F = ${w} ÷ ${F}.`, hintMl: `s = W ÷ F = ${w} ÷ ${F}.`, why: `${F} N × ${s} m = <strong>${w} J</strong>. It is also the shaded area on the graph.`, whyMl: `${F} × ${s} = ${w} J. ഗ്രാഫിലെ നിറമുള്ള പരപ്പളവും അതുതന്നെ.`, ok: () => `${F} × ${s} = ${w} J.`, bad: v => `${F} × ${v.s} = ${F * v.s} J. You need ${w} J.` }); },
+    () => { const m = pick([2, 4, 5, 10]), h = pick([3, 4, 5, 6, 8]), pe = fmt(m * g0 * h, 1); return T({ subtopic: "Potential Energy PE = mgh", scene: "6-2", start: { m, v: 0, h: 1 }, sol: { h }, goal: v => v.h === h, controls: [{ id: "h", label: "Height h", min: 1, max: 10, step: 1, unit: "m" }],
+      prompt: `Lift the ${m} kg ball until its potential energy is <strong>${pe} J</strong> (g = 9.8 m/s²).`, ml: `${m} kg പന്തിന് ${pe} J സ്ഥിതികോർജം കിട്ടുന്നതുവരെ ഉയർത്തൂ.`, hint: `h = PE ÷ (m × 9.8) = ${pe} ÷ ${fmt(m * g0, 1)}.`, hintMl: `h = PE ÷ (m × 9.8).`, why: `${m} × 9.8 × ${h} = <strong>${pe} J</strong>.`, whyMl: `${m} × 9.8 × ${h} = ${pe} J.`, ok: () => `At ${h} m the blue bar shows ${pe} J.`, bad: v => `At ${v.h} m it has ${fmt(m * g0 * v.h, 1)} J. You need ${pe} J.` }); },
+    () => { const m = pick([2, 4, 6]), V = pick([3, 4, 5, 6, 8]), ke = (m * V * V) / 2; return T({ subtopic: "Kinetic Energy KE = ½mv²", scene: "6-2", start: { m, v: 1, h: 0 }, sol: { v: V }, goal: v => v.v === V, controls: [{ id: "v", label: "Speed v", min: 1, max: 12, step: 1, unit: "m/s" }],
+      prompt: `Give the ${m} kg ball a kinetic energy of <strong>${ke} J</strong>.`, ml: `${m} kg പന്തിന് ${ke} J ഗതികോർജം നൽകൂ.`, hint: `½ × ${m} × v² = ${ke}, so v² = ${(2 * ke) / m}.`, hintMl: `½ × ${m} × v² = ${ke}, അതിനാൽ v² = ${(2 * ke) / m}.`, why: `v² = ${V * V}, so v = <strong>${V} m/s</strong>.`, whyMl: `v² = ${V * V}, അതിനാൽ v = ${V} m/s.`, ok: () => `½ × ${m} × ${V}² = ${ke} J.`, bad: v => `At ${v.v} m/s it has ${(m * v.v * v.v) / 2} J. You need ${ke} J.` }); },
+    () => { const m = pick([1, 2, 5]), h = pick([2, 4, 5, 6, 8]), ke = fmt(m * g0 * (10 - h), 1); return T({ subtopic: "Conservation of Energy", scene: "6-3", start: { h: 10, m }, sol: { h }, goal: v => v.h === h, controls: [{ id: "h", label: "Stop at height", min: 0, max: 10, step: 1, unit: "m" }],
+      prompt: `The ${m} kg hammer falls from 10 m with ${fmt(m * g0 * 10, 0)} J. Stop it at the height where KE is exactly <strong>${ke} J</strong>.`, ml: `${m} kg ചുറ്റിക 10 m-ൽ നിന്ന് വീഴുന്നു (ആകെ ${fmt(m * g0 * 10, 0)} J). KE കൃത്യം ${ke} J ആകുന്ന ഉയരത്തിൽ നിർത്തൂ.`, hint: `PE left = ${fmt(m * g0 * 10, 0)} − ${ke} = ${fmt(m * g0 * h, 1)} J, and PE = m × 9.8 × h.`, hintMl: `ബാക്കി PE = ${fmt(m * g0 * h, 1)} J. PE = m × 9.8 × h.`, why: `The hammer has fallen ${10 - h} m, so it lost ${ke} J of PE and gained the same KE. It is at <strong>${h} m</strong>.`, whyMl: `${10 - h} m വീണപ്പോൾ ${ke} J PE കുറഞ്ഞ് KE ആയി. ഉയരം ${h} m.`, ok: () => `At ${h} m: PE ${fmt(m * g0 * h, 1)} J + KE ${ke} J.`, bad: v => `At ${v.h} m the KE is ${fmt(m * g0 * (10 - v.h), 1)} J. You need ${ke} J.` }); },
+    () => { const [w, t] = pick([[15, 20], [12, 10], [30, 15], [18, 30], [10, 25]]), p = (w * 1000) / t; return T({ subtopic: "Power P = W ÷ t", scene: "6-4", start: { w, t: 60 }, sol: { t }, goal: v => v.t === t, controls: [{ id: "t", label: "Time t", min: 5, max: 60, step: 5, unit: "s" }],
+      prompt: `The lift does ${w} kJ of work. How quickly must it finish to have a power of <strong>${p} W</strong>?`, ml: `ലിഫ്റ്റ് ${w} kJ പ്രവൃത്തി ചെയ്യുന്നു. പവർ ${p} W ആകാൻ എത്ര സമയത്തിൽ തീർക്കണം?`, hint: `t = W ÷ P = ${w * 1000} ÷ ${p}.`, hintMl: `t = W ÷ P = ${w * 1000} ÷ ${p}.`, why: `${w * 1000} J ÷ ${t} s = <strong>${p} W</strong>. Less time means more power.`, whyMl: `${w * 1000} ÷ ${t} = ${p} W. സമയം കുറയുമ്പോൾ പവർ കൂടും.`, ok: () => `${w * 1000} ÷ ${t} = ${p} W.`, bad: v => `In ${v.t} s the power is ${fmt((w * 1000) / v.t, 0)} W. You need ${p} W.` }); },
+    () => { const V = pick([4, 6, 8, 10, 12]), ke = V * V; return T({ subtopic: "Energy Boss", scene: "6-2", start: { m: 2, v: 2, h: 5 }, sol: { v: V, h: Math.round(5) }, goal: v => Math.abs(2 * g0 * v.h + v.v * v.v - (98 + ke)) < 0.05, controls: [{ id: "v", label: "Speed v", min: 0, max: 12, step: 1, unit: "m/s" }, { id: "h", label: "Height h", min: 0, max: 10, step: 1, unit: "m" }],
+      prompt: `The 2 kg ball needs a <strong>total</strong> energy of <strong>${98 + ke} J</strong>. Set its height and speed.`, ml: `2 kg പന്തിന്റെ ആകെ ഊർജം ${98 + ke} J ആകണം. ഉയരവും വേഗവും ക്രമീകരിക്കൂ.`, hint: `At 5 m its PE is 98 J. The rest must be KE = v² (because ½ × 2 = 1).`, hintMl: `5 m ഉയരത്തിൽ PE 98 J. ബാക്കി KE = v² ആകണം.`, why: `98 J + ½ × 2 × ${V}² = 98 + ${ke} = <strong>${98 + ke} J</strong>.`, whyMl: `98 + ${ke} = ${98 + ke} J.`, ok: v => `${fmt(2 * g0 * v.h, 0)} + ${v.v * v.v} = ${98 + ke} J.`, bad: v => `Now it is ${fmt(2 * g0 * v.h, 1)} + ${v.v * v.v} = ${fmt(2 * g0 * v.h + v.v * v.v, 1)} J. You need ${98 + ke} J.` }); },
   ]);
 })();
 
