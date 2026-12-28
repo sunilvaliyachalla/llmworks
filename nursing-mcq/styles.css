@@ -107,6 +107,8 @@ td:last-child{text-align:end;white-space:nowrap;font-weight:600}
 .why{margin-top:20px}
 .why h3{margin:0 0 2px;font-size:18px;font-weight:600}
 .why .trick{margin-top:14px;padding:12px 14px;background:var(--field);border-radius:6px}
+.source{margin-top:14px;font-size:15px;color:var(--soft)}
+.source a{color:var(--form);text-underline-offset:3px;overflow-wrap:anywhere}
 .under{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 .under .on{background:var(--form);color:var(--bg)}
 .foot{display:flex;gap:8px;justify-content:space-between;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--rule)}

@@ -12,12 +12,12 @@ const MATHS = new Set(['Dose and Drip Maths', 'Arithmetic', 'Reasoning', 'Pictur
 
 /* How many questions come from each group. The rest of the paper is nursing.
    `sections` are locked one after another, as in NORCET. */
-const GROUPS = { gk: ['General Knowledge'], maths: ['Arithmetic', 'Reasoning'], science: ['General Science'] };
+const GROUPS = { news: ['Current Affairs'], gk: ['General Knowledge'], maths: ['Arithmetic', 'Reasoning'], science: ['General Science'] };
 const EXAMS = {
-  norcet: { name: 'AIIMS NORCET, Stage 1', nursing: 80, gk: 8, maths: 8, science: 4, minutes: 90, plus: 1, minus: 1 / 3, sections: 5, text: '80 nursing and 20 general questions in 90 minutes. Five sections of 20 questions, 18 minutes each; a closed section cannot be opened again. A wrong answer loses 1/3 mark.' },
-  rrb: { name: 'RRB (Railway) staff nurse', nursing: 70, gk: 10, maths: 10, science: 10, minutes: 90, plus: 1, minus: 1 / 3, sections: 1, text: '70 nursing and 30 general questions in 90 minutes. A wrong answer loses 1/3 mark.' },
-  jipmer: { name: 'JIPMER nursing officer', nursing: 70, gk: 12, maths: 12, science: 6, minutes: 90, plus: 4, minus: 1, sections: 1, text: '70 nursing and 30 general questions in 90 minutes. A right answer gets 4 marks, a wrong answer loses 1.' },
-  hour: { name: 'One-hour test', nursing: 42, gk: 6, maths: 8, science: 4, minutes: 60, plus: 1, minus: 1 / 3, sections: 1, text: '42 nursing and 18 general questions in 60 minutes. A wrong answer loses 1/3 mark.' },
+  norcet: { name: 'AIIMS NORCET, Stage 1', nursing: 80, news: 4, gk: 4, maths: 8, science: 4, minutes: 90, plus: 1, minus: 1 / 3, sections: 5, text: '80 nursing and 20 general questions in 90 minutes. Five sections of 20 questions, 18 minutes each; a closed section cannot be opened again. A wrong answer loses 1/3 mark.' },
+  rrb: { name: 'RRB (Railway) staff nurse', nursing: 70, news: 5, gk: 5, maths: 10, science: 10, minutes: 90, plus: 1, minus: 1 / 3, sections: 1, text: '70 nursing and 30 general questions in 90 minutes. A wrong answer loses 1/3 mark.' },
+  jipmer: { name: 'JIPMER nursing officer', nursing: 70, news: 6, gk: 6, maths: 12, science: 6, minutes: 90, plus: 4, minus: 1, sections: 1, text: '70 nursing and 30 general questions in 90 minutes. A right answer gets 4 marks, a wrong answer loses 1.' },
+  hour: { name: 'One-hour test', nursing: 42, news: 3, gk: 3, maths: 8, science: 4, minutes: 60, plus: 1, minus: 1 / 3, sections: 1, text: '42 nursing and 18 general questions in 60 minutes. A wrong answer loses 1/3 mark.' },
 };
 
 let catalog, me, setId;
@@ -143,7 +143,7 @@ $('enter').onsubmit = async e => {
   const draw = (test, n) => shuffle(all.filter(test)).sort((a, b) => (used.get(a.uid) ?? 0) - (used.get(b.uid) ?? 0)).slice(0, n).map(r => r.uid);
   const parts = [draw(r => !r.is_general, x.nursing), ...Object.entries(GROUPS).map(([g, names]) => draw(r => names.includes(r.name), x[g]))], paper = [];
   for (let s = 0; s < x.sections; s++) {
-    const size = (x.nursing + x.gk + x.maths + x.science) / x.sections, general = parts.slice(1).flat(), g = general.length / x.sections;
+    const size = (x.nursing + x.news + x.gk + x.maths + x.science) / x.sections, general = parts.slice(1).flat(), g = general.length / x.sections;
     paper.push(...shuffle([...parts[0].slice(s * (size - g), (s + 1) * (size - g)), ...general.filter((_, i) => i % x.sections === s)]));
   }
   const now = Date.now();
@@ -285,6 +285,7 @@ function drawSlide(i) {
     if (P.mode === 'review' && !chosen) why.append(el('p', 'You gave no answer.'));
     why.append(el('h3', 'Why'), el('p', x.why));
     if (x.trick) { const t = el('div', null, 'trick'); t.append(el('h3', MATHS.has(x.topic) ? 'Easy way' : 'Easy way to remember'), el('p', x.trick)); why.append(t); }
+    if (x.source_url) { const p = el('p', 'Source: ', 'source'), a = el('a', x.source); a.href = x.source_url; a.target = '_blank'; a.rel = 'noopener'; p.append(a); why.append(p); }
     box.append(why);
   }
   if (under.firstChild) box.append(under);
