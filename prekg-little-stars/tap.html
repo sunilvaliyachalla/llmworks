@@ -33,6 +33,8 @@
   .tiles.days { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
   .tile { position: relative; border: 0; border-radius: 26px; min-height: 118px; padding: 4px; color: #fff; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 6px 0 rgba(0,0,0,.2), inset 0 3px 0 rgba(255,255,255,.35); transition: transform .12s; }
   .tile b { font-size: 3.7rem; line-height: 1.2; text-shadow: 0 2px 0 rgba(0,0,0,.22); }
+  .tile.ml b { font-size: 3rem; }
+  .tile.ml.wide b { font-size: 2.4rem; white-space: nowrap; }
   .tile .em { font-size: 2.6rem; line-height: 1.2; }
   .tile .wd { font-size: 1.45rem; line-height: 1.3; text-shadow: 0 1px 0 rgba(0,0,0,.25); }
   .tile.lit { background: #fff !important; color: #1f2d3d; outline: 6px solid #ffb703; transform: scale(1.06); z-index: 2; }
@@ -99,7 +101,7 @@
     box.innerHTML = '';
     items.forEach((it, i) => {
       const b = document.createElement('button');
-      b.className = 'tile' + (it.day === new Date().getDay() ? ' today' : '');
+      b.className = 'tile' + (it.day === new Date().getDay() ? ' today' : '') + (set === 'abc' && lang === 'ml' ? ' ml' + (it.face.length > 1 || it.face === 'ഐ' ? ' wide' : '') : '');
       b.style.background = HUES[i % HUES.length];
       b.setAttribute('aria-label', it.say);
       b.innerHTML = it.day === undefined ? '<b>' + it.face + '</b>' : '<span class="em">' + it.em + '</span><span class="wd">' + it.face + '</span>';
