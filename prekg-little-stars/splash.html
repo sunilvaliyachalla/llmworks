@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<link rel="icon" href="icon.svg">
+<title>Splash Blaster! — Pre-KG Color Paint-Gun Game</title>
+<style>
+  :root {
+    --ink: #1f2d3d;
+    --muted: #5c6b7e;
+    --wood-1: #d99b66;
+    --wood-2: #b56f38;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; min-height: 100%;
+    font-family: "Noto Sans Malayalam", "Inter", "Segoe UI", system-ui, sans-serif;
+    color: var(--ink);
+    background: linear-gradient(180deg, #c2e9fb 0%, #e9f7ff 55%, #e2f9e1 100%);
+    overflow-x: hidden;
+  }
+  .shell {
+    width: 100%;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 10px 10px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  .shell > * { min-width: 0; max-width: 100%; }
+  .top-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    background: rgba(255, 255, 255, 0.9);
+    border: 2px solid #fff; border-radius: 20px; padding: 8px 14px;
+    box-shadow: 0 8px 22px rgba(31, 61, 102, 0.12);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-icon {
+    width: 42px; height: 42px; border-radius: 14px;
+    background: linear-gradient(135deg, #ff5d8f, #ff9e00);
+    display: grid; place-items: center; font-size: 22px;
+    box-shadow: 0 4px 10px rgba(255, 93, 143, 0.35);
+  }
+  .title { font-weight: 800; font-size: 1.06rem; }
+  .sub { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+  .top-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: linear-gradient(135deg, #fff3bf, #ffe066);
+    border: 2px solid #fcc419; color: #7c4d00;
+    font-weight: 800; padding: 5px 12px; border-radius: 999px; font-size: 0.88rem;
+  }
+  .btn {
+    border: 2px solid #dce6f4; background: #fff; color: var(--ink);
+    border-radius: 13px; padding: 6px 11px; font-size: 0.82rem; font-weight: 800;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    box-shadow: 0 3px 0 #d5e1f0; transition: transform 0.12s ease;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #d5e1f0; }
+  .btn.active {
+    background: linear-gradient(135deg, #ffd43b, #fab005);
+    border-color: #f08c00; color: #5c3400; box-shadow: 0 3px 0 #d97706;
+  }
+  .btn.primary {
+    background: linear-gradient(135deg, #3a86ff, #4361ee);
+    border-color: #2f4fd4; color: #fff; box-shadow: 0 3px 0 #233da8;
+  }
+
+  /* Scene Picker Ribbon */
+  .scene-bar {
+    display: flex; align-items: center; gap: 7px; overflow-x: auto; padding: 4px 2px;
+  }
+  .scene-chip {
+    flex-shrink: 0;
+    border: 2px solid #dce6f4; background: rgba(255,255,255,0.92);
+    border-radius: 15px; padding: 7px 12px;
+    font-size: 0.84rem; font-weight: 800; color: var(--ink);
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    box-shadow: 0 3px 0 #d5e1f0; transition: all 0.14s ease;
+  }
+  .scene-chip.active {
+    background: linear-gradient(135deg, #9b5de5, #f15bb5);
+    border-color: #743ab8; color: #fff; box-shadow: 0 3px 0 #5f2ca0;
+  }
+
+  /* Stage Frame */
+  .stage-frame {
+    border-radius: 24px; padding: 10px;
+    background: linear-gradient(145deg, var(--wood-1), var(--wood-2));
+    box-shadow: inset 0 2px 4px rgba(255,240,215,0.5), 0 12px 26px rgba(85,50,18,0.22);
+    position: relative;
+  }
+  .stage-inner {
+    position: relative;
+    width: 100%;
+    height: 430px;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #fffdf8;
+    touch-action: none;
+    cursor: crosshair;
+  }
+  .layer-canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  }
+  #fxCanvas { pointer-events: none; z-index: 3; }
+  #paintCanvas { z-index: 2; }
+  #bgCanvas { z-index: 1; }
+
+  .banner-hint {
+    position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+    z-index: 5; background: rgba(31, 45, 61, 0.86); color: #fff;
+    padding: 6px 12px; border-radius: 16px; font-size: 0.8rem; font-weight: 800;
+    pointer-events: none; max-width: calc(100% - 16px); text-align: center;
+    white-space: normal; line-height: 1.25;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+  }
+
+  /* Color Ammo Dock (Load Colors into the Paint Gun!) */
+  .ammo-dock {
+    background: rgba(255, 255, 255, 0.92);
+    border: 2px solid #fff; border-radius: 20px; padding: 10px 12px;
+    box-shadow: 0 8px 22px rgba(31, 61, 102, 0.12);
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  .ammo-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    font-size: 0.82rem; font-weight: 800; color: #36506b;
+  }
+  .bottle-row {
+    display: flex; align-items: center; gap: 7px; flex-wrap: wrap; justify-content: center;
+  }
+  .bottle-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 2px solid rgba(0,0,0,0.1); background: #fff;
+    border-radius: 15px; padding: 6px 10px 6px 7px;
+    cursor: pointer; font-size: 0.78rem; font-weight: 800; color: var(--ink);
+    box-shadow: 0 3px 0 rgba(0,0,0,0.1);
+    transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.14s ease;
+  }
+  .bottle-btn:hover { transform: translateY(-2px); }
+  .bottle-btn.loaded {
+    border-color: #1f2d3d; background: #fff9db;
+    transform: translateY(-3px) scale(1.06);
+    box-shadow: 0 4px 0 #1f2d3d;
+  }
+  .bottle-drop {
+    width: 24px; height: 24px; border-radius: 50%;
+    border: 2.5px solid #fff;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.22), inset 0 -3px 5px rgba(0,0,0,0.2);
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 720px) {
+    .shell { padding: 8px 8px 14px; gap: 8px; }
+    .top-bar { padding: 8px 10px; }
+    .title { font-size: 0.95rem; }
+    .sub { font-size: 0.7rem; }
+    .btn { padding: 5px 8px; font-size: 0.74rem; }
+    .scene-bar { max-width: 100%; -webkit-overflow-scrolling: touch; }
+    .scene-chip { padding: 6px 10px; font-size: 0.76rem; }
+    .stage-frame { padding: 6px; }
+    .stage-inner { height: 320px; }
+    .banner-hint { font-size: 0.72rem; padding: 5px 9px; }
+    .ammo-dock { padding: 8px 9px; }
+    .bottle-btn { padding: 5px 8px 5px 5px; font-size: 0.72rem; }
+    .bottle-drop { width: 20px; height: 20px; }
+  }
+
+  /* ===== Pre-KG sizes: about 2 cm for whatever a child taps, small for the teacher's controls ===== */
+  .top-bar { padding: 6px 10px; flex-wrap: nowrap; }
+  .title, .sub, .brand-icon, .ammo-head { display: none; }
+  .home-btn { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; background: #eef6ff; border: 2px solid #d5e6fa; font-size: 1.9rem; text-decoration: none; }
+  .btn { width: 48px; height: 48px; padding: 0; justify-content: center; font-size: 1.5rem; }
+  .pill { position: absolute; left: 8px; top: 8px; z-index: 5; pointer-events: none; font-size: 1.2rem; padding: 3px 10px; }
+  .scene-bar { gap: 10px; padding: 5px 4px 8px; }
+  .scene-chip { width: 112px; height: 104px; padding: 0; justify-content: center; font-size: 3.7rem; line-height: 1; border-radius: 26px; }
+  .banner-hint { font-size: 2rem; padding: 2px 16px; border-radius: 999px; line-height: 1.4; }
+  .bottle-row { gap: 10px; }
+  .bottle-btn { flex-direction: column; justify-content: center; gap: 3px; width: 108px; height: 112px; padding: 4px; border-radius: 26px; font-size: 1.05rem; line-height: 1.2; flex-shrink: 0; }
+  .bottle-drop { width: 68px; height: 68px; border-width: 4px; }
+  .bottle-btn.loaded { transform: none; box-shadow: 0 0 0 5px #1f2d3d; }
+  @media (max-width: 720px) {
+    .top-right { flex-wrap: nowrap; gap: 5px; flex: 1; justify-content: flex-end; min-width: 0; }
+    .btn { width: 42px; flex: 0 1 42px; min-width: 34px; height: 46px; font-size: 1.35rem; padding: 0; }
+    .pill { font-size: 1rem; padding: 3px 8px; }
+    .scene-chip { width: 104px; height: 98px; font-size: 3.4rem; padding: 0; }
+    .banner-hint { font-size: 1.8rem; padding: 1px 14px; }
+    .stage-inner { height: 370px; }
+    .bottle-row { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding: 6px 6px 8px; -webkit-overflow-scrolling: touch; }
+    .bottle-btn { width: 104px; font-size: 1.05rem; padding: 4px; }
+    .bottle-drop { width: 66px; height: 66px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="top-bar">
+    <div class="brand">
+      <a class="home-btn" href="./" aria-label="Home">🏠</a>
+      <div class="brand-icon">🔫</div>
+      <div>
+        <div class="title">Splash Blaster! — Color Paint-Gun Game</div>
+        <div class="sub">Pick a color bottle to load your paint gun, then tap or drag to shoot &amp; paint!</div>
+      </div>
+    </div>
+    <div class="top-right">
+      <button class="btn active" id="rapidBtn" aria-label="Rapid spray" title="Rapid spray">⚡</button>
+      <button class="btn" id="sizeBtn" aria-label="Big splat" title="Big splat">💥</button>
+      <button class="btn" id="soundBtn" aria-label="Sound" title="Sound">🔊</button>
+      <button class="btn" id="clearBtn" aria-label="Clear" title="Clear">🗑️</button>
+      <button class="btn" id="undoBtn" aria-label="Bring the picture back" title="Bring the picture back" disabled style="opacity:.35">↩️</button>
+      <button class="btn primary" id="saveBtn" aria-label="Save" title="Save">💾</button>
+    </div>
+  </header>
+
+  <!-- Target Picture / Free Splash Mode Selector -->
+  <nav class="scene-bar" id="sceneBar">
+    <button class="scene-chip active" data-scene="banana" aria-label="banana">🍌</button>
+    <button class="scene-chip" data-scene="apple" aria-label="apple">🍎</button>
+    <button class="scene-chip" data-scene="butterfly" aria-label="butterfly">🦋</button>
+    <button class="scene-chip" data-scene="house" aria-label="house">🏡</button>
+    <button class="scene-chip" data-scene="rocket" aria-label="rocket">🚀</button>
+    <button class="scene-chip" data-scene="free" aria-label="free">🎨</button>
+  </nav>
+
+  <!-- Interactive Paint-Blaster Stage -->
+  <section class="stage-frame">
+    <div class="stage-inner" id="stageInner">
+      <div class="pill">⭐ <span id="starCount">0</span></div>
+      <div class="banner-hint" id="bannerHint">🍌 👈 🟡</div>
+      <canvas id="bgCanvas" class="layer-canvas"></canvas>
+      <canvas id="paintCanvas" class="layer-canvas"></canvas>
+      <canvas id="fxCanvas" class="layer-canvas"></canvas>
+    </div>
+  </section>
+
+  <!-- Color Paint Cartridges to Load into the Gun -->
+  <section class="ammo-dock">
+    <div class="ammo-head">
+      <span>🧪 Step 1: Choose a Color to Load into Your Paint Gun (നിറം തിരഞ്ഞെടുക്കൂ!)</span>
+      <span id="loadedLabel" style="color:#d97706;">Loaded: Yellow (മഞ്ഞ)</span>
+    </div>
+    <div class="bottle-row" id="bottleRow"></div>
+  </section>
+</div>
+
+<script src="ml/clips.js"></script>
+<script src="voice.js"></script>
+<script>
+(() => {
+  const AMMO_COLORS = [
+    { id: 'yellow',  en: 'Yellow',   ml: 'മഞ്ഞ',    hex: '#ffd000' },
+    { id: 'red',     en: 'Red',      ml: 'ചുവപ്പ്',   hex: '#ef4444' },
+    { id: 'green',   en: 'Green',    ml: 'പച്ച',    hex: '#22c55e' },
+    { id: 'blue',    en: 'Blue',     ml: 'നീല',    hex: '#3b82f6' },
+    { id: 'orange',  en: 'Orange',   ml: 'ഓറഞ്ച്',  hex: '#f97316' },
+    { id: 'purple',  en: 'Purple',   ml: 'പർപ്പിൾ',  hex: '#9333ea' },
+    { id: 'pink',    en: 'Pink',     ml: 'പിങ്ക്',    hex: '#ec4899' },
+    { id: 'skyblue', en: 'Sky Blue', ml: 'ആകാശനീല', hex: '#38bdf8' },
+    { id: 'brown',   en: 'Brown',    ml: 'ബ്രൗൺ',   hex: '#92400e' },
+    { id: 'rainbow', en: 'Rainbow',  ml: 'മഴവില്ല്', hex: 'rainbow' }
+  ];
+
+  const SCENES = {
+    banana:    { hint: '🍌 👈 🟡', clip: true },
+    apple:     { hint: '🍎 👈 🔴', clip: true },
+    butterfly: { hint: '🦋 🎨', clip: true },
+    house:     { hint: '🏡 🎨', clip: false },
+    rocket:    { hint: '🚀 🎨', clip: true },
+    free:      { hint: '🎈 💥', clip: false }
+  };
+
+  const state = {
+    scene: 'banana',
+    ammo: AMMO_COLORS[0],
+    rapid: true,
+    bigSplat: false,
+    soundOn: true,
+    stars: 0,
+    splatCount: 0
+  };
+
+  const el = {
+    starCount: document.getElementById('starCount'),
+    rapidBtn: document.getElementById('rapidBtn'),
+    sizeBtn: document.getElementById('sizeBtn'),
+    soundBtn: document.getElementById('soundBtn'),
+    clearBtn: document.getElementById('clearBtn'),
+    saveBtn: document.getElementById('saveBtn'),
+    sceneBar: document.getElementById('sceneBar'),
+    stageInner: document.getElementById('stageInner'),
+    bannerHint: document.getElementById('bannerHint'),
+    bgCanvas: document.getElementById('bgCanvas'),
+    paintCanvas: document.getElementById('paintCanvas'),
+    fxCanvas: document.getElementById('fxCanvas'),
+    bottleRow: document.getElementById('bottleRow'),
+    loadedLabel: document.getElementById('loadedLabel')
+  };
+
+  const bgCtx = el.bgCanvas.getContext('2d');
+  const paintCtx = el.paintCanvas.getContext('2d');
+  const fxCtx = el.fxCanvas.getContext('2d');
+
+  let W = 800, H = 430, dpr = 1;
+  let clipPath = null;
+
+  // Gun physics state
+  const gun = {
+    x: 400, y: 385,
+    angle: -Math.PI / 2,
+    targetAngle: -Math.PI / 2,
+    recoil: 0,
+    tankFill: 1,
+    loadingPulse: 0
+  };
+
+  const shots = [];       // Flying paint blobs
+  const particles = [];   // Splash droplets & sparkles
+  const balloons = [];    // Floating targets in Free mode
+
+  /* =========================================================
+     AUDIO ENGINE
+     ========================================================= */
+  let audioCtx = null;
+  function getAudio() {
+    if (!state.soundOn) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+  function playShootSound() {
+    const ctx = getAudio(); if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(190, now + 0.08);
+    g.gain.setValueAtTime(0.14, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(now); osc.stop(now + 0.1);
+  }
+  function playSplatSound() {
+    const ctx = getAudio(); if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(240 + Math.random() * 140, now);
+    osc.frequency.exponentialRampToValueAtTime(110, now + 0.07);
+    g.gain.setValueAtTime(0.12, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(now); osc.stop(now + 0.09);
+  }
+  function playLoadSound() {
+    const ctx = getAudio(); if (!ctx) return;
+    const now = ctx.currentTime;
+    [340, 480, 660].forEach((f, i) => {
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, now + i * 0.045);
+      g.gain.setValueAtTime(0.11, now + i * 0.045);
+      g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.09);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(now + i * 0.045); osc.stop(now + i * 0.045 + 0.1);
+    });
+  }
+  function speak(parts) {
+    if (state.soundOn) LSVoice.say(parts);
+  }
+
+  /* =========================================================
+     CANVAS SETUP & TARGET PICTURES
+     ========================================================= */
+  let sizeKey = '';
+  function copyOf(c) { const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; if (c.width && c.height) o.getContext('2d').drawImage(c, 0, 0); return o; }
+  function resize() {
+    const r = el.stageInner.getBoundingClientRect();
+    const key = Math.floor(r.width) + 'x' + Math.floor(r.height);
+    if (key === sizeKey) return;
+    const old = sizeKey ? { c: copyOf(el.paintCanvas), W, H, n: state.splatCount } : null;
+    sizeKey = key;
+    W = Math.max(300, Math.floor(r.width));
+    H = Math.max(280, Math.floor(r.height));
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    [el.bgCanvas, el.paintCanvas, el.fxCanvas].forEach(c => {
+      c.width = Math.floor(W * dpr);
+      c.height = Math.floor(H * dpr);
+      c.style.width = W + 'px';
+      c.style.height = H + 'px';
+    });
+    bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    paintCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    gun.x = W / 2;
+    gun.y = H - 34;
+    renderSceneBackground();
+    if (old && old.c.width) {
+      const k = Math.min(W, H) / Math.min(old.W, old.H);
+      paintCtx.drawImage(old.c, W / 2 - old.W / 2 * k, H * 0.44 - old.H * 0.44 * k, old.W * k, old.H * k);
+      state.splatCount = old.n;
+    }
+  }
+
+  function buildScenePath(scene) {
+    const cx = W / 2;
+    const cy = H * 0.44;
+    const s = Math.min(W, H) / 360;
+    const p = new Path2D();
+
+    if (scene === 'banana') {
+      p.moveTo(cx - 108 * s, cy + 40 * s);
+      p.bezierCurveTo(cx - 42 * s, cy + 122 * s, cx + 115 * s, cy + 88 * s, cx + 124 * s, cy - 68 * s);
+      p.bezierCurveTo(cx + 126 * s, cy - 96 * s, cx + 96 * s, cy - 110 * s, cx + 82 * s, cy - 82 * s);
+      p.bezierCurveTo(cx + 64 * s, cy + 18 * s, cx - 22 * s, cy + 48 * s, cx - 95 * s, cy + 12 * s);
+      p.bezierCurveTo(cx - 118 * s, cy + 2 * s, cx - 124 * s, cy + 24 * s, cx - 108 * s, cy + 40 * s);
+      p.closePath();
+      return p;
+    }
+    if (scene === 'apple') {
+      p.moveTo(cx, cy - 72 * s);
+      p.bezierCurveTo(cx - 94 * s, cy - 112 * s, cx - 134 * s, cy + 18 * s, cx - 54 * s, cy + 96 * s);
+      p.bezierCurveTo(cx - 20 * s, cy + 116 * s, cx - 5 * s, cy + 90 * s, cx, cy + 90 * s);
+      p.bezierCurveTo(cx + 5 * s, cy + 90 * s, cx + 20 * s, cy + 116 * s, cx + 54 * s, cy + 96 * s);
+      p.bezierCurveTo(cx + 134 * s, cy + 18 * s, cx + 94 * s, cy - 112 * s, cx, cy - 72 * s);
+      p.closePath();
+      return p;
+    }
+    if (scene === 'butterfly') {
+      p.moveTo(cx - 8 * s, cy - 10 * s);
+      p.bezierCurveTo(cx - 75 * s, cy - 112 * s, cx - 165 * s, cy - 98 * s, cx - 150 * s, cy - 12 * s);
+      p.bezierCurveTo(cx - 140 * s, cy + 26 * s, cx - 64 * s, cy + 22 * s, cx - 8 * s, cy + 8 * s);
+      p.bezierCurveTo(cx - 80 * s, cy + 22 * s, cx - 132 * s, cy + 72 * s, cx - 100 * s, cy + 108 * s);
+      p.bezierCurveTo(cx - 72 * s, cy + 134 * s, cx - 18 * s, cy + 92 * s, cx, cy + 38 * s);
+      p.bezierCurveTo(cx + 18 * s, cy + 92 * s, cx + 72 * s, cy + 134 * s, cx + 100 * s, cy + 108 * s);
+      p.bezierCurveTo(cx + 132 * s, cy + 72 * s, cx + 80 * s, cy + 22 * s, cx + 8 * s, cy + 8 * s);
+      p.bezierCurveTo(cx + 64 * s, cy + 22 * s, cx + 140 * s, cy + 26 * s, cx + 150 * s, cy - 12 * s);
+      p.bezierCurveTo(cx + 165 * s, cy - 98 * s, cx + 75 * s, cy - 112 * s, cx + 8 * s, cy - 10 * s);
+      p.closePath();
+      return p;
+    }
+    if (scene === 'rocket') {
+      p.moveTo(cx, cy - 118 * s);
+      p.quadraticCurveTo(cx + 58 * s, cy - 50 * s, cx + 46 * s, cy + 66 * s);
+      p.lineTo(cx + 88 * s, cy + 88 * s);
+      p.lineTo(cx + 42 * s, cy + 78 * s);
+      p.lineTo(cx - 42 * s, cy + 78 * s);
+      p.lineTo(cx - 88 * s, cy + 88 * s);
+      p.lineTo(cx - 46 * s, cy + 66 * s);
+      p.quadraticCurveTo(cx - 58 * s, cy - 50 * s, cx, cy - 118 * s);
+      p.closePath();
+      return p;
+    }
+    return null;
+  }
+
+  function renderSceneBackground() {
+    bgCtx.clearRect(0, 0, W, H);
+    paintCtx.clearRect(0, 0, W, H);
+    state.splatCount = 0;
+
+    // Soft bright paper backdrop
+    const grad = bgCtx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#f4fbff');
+    grad.addColorStop(0.84, '#fffdf7');
+    grad.addColorStop(1, '#e8f5e9');
+    bgCtx.fillStyle = grad;
+    bgCtx.fillRect(0, 0, W, H);
+
+    clipPath = buildScenePath(state.scene);
+    const cx = W / 2, cy = H * 0.44, s = Math.min(W, H) / 360;
+
+    if (clipPath) {
+      bgCtx.save();
+      bgCtx.fillStyle = '#ffffff';
+      bgCtx.fill(clipPath);
+      bgCtx.lineWidth = 6;
+      bgCtx.strokeStyle = '#2c3e50';
+      bgCtx.stroke(clipPath);
+
+      if (state.scene === 'banana') {
+        bgCtx.fillStyle = '#78350f';
+        bgCtx.beginPath();
+        bgCtx.roundRect(cx + 92 * s, cy - 118 * s, 18 * s, 26 * s, 6);
+        bgCtx.fill(); bgCtx.stroke();
+      } else if (state.scene === 'apple') {
+        bgCtx.beginPath();
+        bgCtx.moveTo(cx, cy - 72 * s);
+        bgCtx.quadraticCurveTo(cx + 8 * s, cy - 112 * s, cx + 22 * s, cy - 118 * s);
+        bgCtx.stroke();
+        bgCtx.fillStyle = '#22c55e';
+        bgCtx.beginPath();
+        bgCtx.ellipse(cx + 34 * s, cy - 94 * s, 24 * s, 12 * s, -0.4, 0, Math.PI * 2);
+        bgCtx.fill(); bgCtx.stroke();
+      }
+      bgCtx.restore();
+    } else if (state.scene === 'house') {
+      bgCtx.save();
+      bgCtx.lineWidth = 5;
+      bgCtx.strokeStyle = '#2c3e50';
+      bgCtx.fillStyle = '#ffffff';
+      bgCtx.fillRect(cx - 105 * s, cy - 10 * s, 210 * s, 120 * s);
+      bgCtx.strokeRect(cx - 105 * s, cy - 10 * s, 210 * s, 120 * s);
+      bgCtx.beginPath();
+      bgCtx.moveTo(cx - 125 * s, cy - 10 * s);
+      bgCtx.lineTo(cx, cy - 105 * s);
+      bgCtx.lineTo(cx + 125 * s, cy - 10 * s);
+      bgCtx.closePath();
+      bgCtx.fill(); bgCtx.stroke();
+      bgCtx.strokeRect(cx - 26 * s, cy + 36 * s, 52 * s, 74 * s);
+      bgCtx.strokeRect(cx - 82 * s, cy + 16 * s, 36 * s, 36 * s);
+      bgCtx.strokeRect(cx + 46 * s, cy + 16 * s, 36 * s, 36 * s);
+      bgCtx.beginPath(); bgCtx.arc(cx + 165 * s, cy - 88 * s, 32 * s, 0, Math.PI * 2); bgCtx.fill(); bgCtx.stroke();
+      bgCtx.restore();
+    }
+
+    el.bannerHint.textContent = SCENES[state.scene].hint;
+  }
+
+  /* =========================================================
+     REALISTIC PAINT SPLATTER RENDERER
+     ========================================================= */
+  function resolveAmmoHex() {
+    if (state.ammo.hex === 'rainbow') {
+      const hue = (performance.now() * 0.25 + Math.random() * 60) % 360;
+      return `hsl(${hue}, 95%, 56%)`;
+    }
+    return state.ammo.hex;
+  }
+
+  function stampPaintSplat(x, y, color) {
+    const baseR = state.bigSplat ? 30 : 19;
+    paintCtx.save();
+    if (SCENES[state.scene].clip && clipPath) {
+      paintCtx.clip(clipPath);
+    }
+
+    // Main organic paint blob
+    paintCtx.fillStyle = color;
+    paintCtx.beginPath();
+    const lobes = 10;
+    for (let i = 0; i <= lobes; i++) {
+      const ang = (Math.PI * 2 * i) / lobes;
+      const rad = baseR * (0.78 + Math.random() * 0.36);
+      const px = x + Math.cos(ang) * rad;
+      const py = y + Math.sin(ang) * rad;
+      if (i === 0) paintCtx.moveTo(px, py);
+      else paintCtx.lineTo(px, py);
+    }
+    paintCtx.closePath();
+    paintCtx.fill();
+
+    // Surrounding realistic paint splatter droplets
+    for (let i = 0; i < 11; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const dist = baseR * (0.85 + Math.random() * 0.95);
+      const dr = 2.5 + Math.random() * (state.bigSplat ? 6.5 : 4.5);
+      paintCtx.beginPath();
+      paintCtx.arc(x + Math.cos(ang) * dist, y + Math.sin(ang) * dist, dr, 0, Math.PI * 2);
+      paintCtx.fill();
+    }
+
+    // Glossy wet-paint specular highlight
+    paintCtx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+    paintCtx.beginPath();
+    paintCtx.ellipse(x - baseR * 0.25, y - baseR * 0.25, baseR * 0.28, baseR * 0.14, -0.5, 0, Math.PI * 2);
+    paintCtx.fill();
+    paintCtx.restore();
+
+    // Re-stroke outline crisply on top if clipped
+    if (SCENES[state.scene].clip && clipPath) {
+      paintCtx.save();
+      paintCtx.lineWidth = 6;
+      paintCtx.strokeStyle = '#2c3e50';
+      paintCtx.stroke(clipPath);
+      paintCtx.restore();
+    }
+
+    // Flying splash micro-particles on FX canvas
+    for (let i = 0; i < 10; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 2 + Math.random() * 4;
+      particles.push({
+        x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 1,
+        r: 2.5 + Math.random() * 3, life: 1, color
+      });
+    }
+
+    state.splatCount++;
+    if (state.splatCount % 12 === 0) {
+      state.stars++;
+      el.starCount.textContent = state.stars;
+    }
+    playSplatSound();
+  }
+
+  /* =========================================================
+     SHOOT PAINT FROM THE TOY GUN
+     ========================================================= */
+  function fireAt(tx, ty) {
+    const dx = tx - gun.x;
+    const dy = ty - gun.y;
+    gun.targetAngle = Math.atan2(dy, dx);
+    gun.angle = gun.targetAngle;
+    gun.recoil = 11;
+
+    const nozzleDist = 52;
+    const sx = gun.x + Math.cos(gun.angle) * nozzleDist;
+    const sy = gun.y + Math.sin(gun.angle) * nozzleDist;
+    const dist = Math.max(20, Math.hypot(tx - sx, ty - sy));
+    const speed = 22;
+    const steps = Math.max(2, dist / speed);
+
+    shots.push({
+      x: sx, y: sy,
+      vx: (tx - sx) / steps,
+      vy: (ty - sy) / steps,
+      tx, ty,
+      life: steps,
+      color: resolveAmmoHex(),
+      r: state.bigSplat ? 11 : 8
+    });
+    playShootSound();
+  }
+
+  /* =========================================================
+     DRAW CUTE REALISTIC TOY PAINT-GUN
+     ========================================================= */
+  function drawToyPaintGun(ctx) {
+    const tankColor = state.ammo.hex === 'rainbow'
+      ? `hsl(${(performance.now() * 0.15) % 360}, 95%, 58%)`
+      : state.ammo.hex;
+
+    ctx.save();
+    ctx.translate(gun.x, gun.y);
+
+    // Base stand
+    ctx.fillStyle = '#334155';
+    ctx.beginPath();
+    ctx.arc(0, 12, 26, Math.PI, 0);
+    ctx.fill();
+
+    // Rotate barrel towards aim target
+    ctx.rotate(gun.angle);
+    const rec = -gun.recoil;
+
+    // Shadow
+    ctx.fillStyle = 'rgba(20, 35, 60, 0.18)';
+    ctx.beginPath();
+    ctx.roundRect(rec - 14, -12, 68, 28, 12);
+    ctx.fill();
+
+    // Main chunky toy blaster body
+    const bodyGrad = ctx.createLinearGradient(0, -18, 0, 18);
+    bodyGrad.addColorStop(0, '#ffffff');
+    bodyGrad.addColorStop(0.55, '#e2e8f0');
+    bodyGrad.addColorStop(1, '#cbd5e1');
+    ctx.fillStyle = bodyGrad;
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(rec - 16, -15, 62, 30, 13);
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing Color Paint Tank on top of the gun!
+    const pulse = 1 + Math.sin(gun.loadingPulse) * 0.14;
+    ctx.save();
+    ctx.translate(rec + 8, -16);
+    ctx.scale(pulse, pulse);
+    ctx.fillStyle = tankColor;
+    ctx.beginPath();
+    ctx.roundRect(-14, -14, 28, 18, 9);
+    ctx.fill();
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+    // Glass shine on tank
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.beginPath();
+    ctx.roundRect(-9, -11, 14, 5, 3);
+    ctx.fill();
+    ctx.restore();
+
+    // Nozzle tip in loaded color
+    ctx.fillStyle = tankColor;
+    ctx.beginPath();
+    ctx.roundRect(rec + 44, -10, 16, 20, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    // Accent stripe
+    ctx.fillStyle = tankColor;
+    ctx.beginPath();
+    ctx.roundRect(rec - 6, -4, 34, 8, 4);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  /* =========================================================
+     ANIMATION LOOP (60FPS)
+     ========================================================= */
+  function loop() {
+    fxCtx.clearRect(0, 0, W, H);
+
+    // Smooth recoil recovery
+    gun.recoil *= 0.78;
+    if (gun.loadingPulse > 0) gun.loadingPulse = Math.max(0, gun.loadingPulse - 0.18);
+
+    // Spawn floating balloons in Free mode
+    if (state.scene === 'free' && balloons.length < 5 && Math.random() < 0.025) {
+      balloons.push({
+        x: 50 + Math.random() * (W - 100),
+        y: H - 60,
+        r: 22 + Math.random() * 10,
+        vy: -0.9 - Math.random() * 0.8,
+        wobble: Math.random() * 6,
+        color: AMMO_COLORS[Math.floor(Math.random() * 8)].hex
+      });
+    }
+
+    // Update & draw balloons
+    for (let i = balloons.length - 1; i >= 0; i--) {
+      const b = balloons[i];
+      b.y += b.vy; b.wobble += 0.04; b.x += Math.sin(b.wobble) * 0.8;
+      if (b.y < -40) { balloons.splice(i, 1); continue; }
+      fxCtx.save();
+      fxCtx.fillStyle = b.color;
+      fxCtx.beginPath(); fxCtx.ellipse(b.x, b.y, b.r * 0.88, b.r, 0, 0, Math.PI * 2); fxCtx.fill();
+      fxCtx.strokeStyle = 'rgba(255,255,255,0.6)'; fxCtx.lineWidth = 2; fxCtx.stroke();
+      fxCtx.fillStyle = 'rgba(255,255,255,0.45)';
+      fxCtx.beginPath(); fxCtx.ellipse(b.x - b.r * 0.28, b.y - b.r * 0.3, b.r * 0.22, b.r * 0.34, -0.4, 0, Math.PI * 2); fxCtx.fill();
+      fxCtx.restore();
+    }
+
+    // Update & draw flying paint blobs
+    for (let i = shots.length - 1; i >= 0; i--) {
+      const s = shots[i];
+      s.x += s.vx; s.y += s.vy; s.life -= 1;
+
+      // Check balloon hit in Free mode
+      if (state.scene === 'free') {
+        for (let j = balloons.length - 1; j >= 0; j--) {
+          const b = balloons[j];
+          if (Math.hypot(s.x - b.x, s.y - b.y) <= b.r + s.r) {
+            balloons.splice(j, 1);
+            state.stars++; el.starCount.textContent = state.stars;
+            stampPaintSplat(b.x, b.y, s.color);
+            s.life = 0;
+            break;
+          }
+        }
+      }
+
+      if (s.life <= 0) {
+        stampPaintSplat(s.tx, s.ty, s.color);
+        shots.splice(i, 1);
+        continue;
+      }
+
+      fxCtx.save();
+      fxCtx.fillStyle = s.color;
+      fxCtx.shadowColor = s.color;
+      fxCtx.shadowBlur = 10;
+      fxCtx.beginPath();
+      fxCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      fxCtx.fill();
+      fxCtx.fillStyle = 'rgba(255,255,255,0.65)';
+      fxCtx.beginPath();
+      fxCtx.arc(s.x - s.r * 0.3, s.y - s.r * 0.3, s.r * 0.32, 0, Math.PI * 2);
+      fxCtx.fill();
+      fxCtx.restore();
+    }
+
+    // Splash particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx; p.y += p.vy; p.vy += 0.14; p.life -= 0.035;
+      if (p.life <= 0) { particles.splice(i, 1); continue; }
+      fxCtx.save();
+      fxCtx.globalAlpha = p.life;
+      fxCtx.fillStyle = p.color;
+      fxCtx.beginPath(); fxCtx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2); fxCtx.fill();
+      fxCtx.restore();
+    }
+
+    drawToyPaintGun(fxCtx);
+    requestAnimationFrame(loop);
+  }
+
+  /* =========================================================
+     CONTROLS & POINTER INPUT
+     ========================================================= */
+  function renderBottles() {
+    const keep = el.bottleRow.scrollLeft;
+    el.bottleRow.innerHTML = '';
+    AMMO_COLORS.forEach(c => {
+      const btn = document.createElement('button');
+      btn.className = 'bottle-btn' + (state.ammo.id === c.id ? ' loaded' : '');
+      const bg = c.hex === 'rainbow'
+        ? 'conic-gradient(#ef4444,#f59e0b,#ffd000,#22c55e,#3b82f6,#9333ea,#ef4444)'
+        : c.hex;
+      btn.innerHTML = `<span class="bottle-drop" style="background:${bg};"></span><span>${c.ml}</span>`;
+      btn.addEventListener('click', () => {
+        state.ammo = c;
+        gun.loadingPulse = Math.PI * 2;
+        el.loadedLabel.textContent = `Loaded: ${c.en} (${c.ml})`;
+        playLoadSound();
+        speak([{ t: c.en, l: 'en' }, { t: c.ml, l: 'ml' }]);
+        renderBottles();
+      });
+      el.bottleRow.appendChild(btn);
+    });
+    el.bottleRow.scrollLeft = keep;
+  }
+
+  let pointerDown = false;
+  let lastFireAt = 0;
+  function getPos(e) {
+    const r = el.paintCanvas.getBoundingClientRect();
+    const t = e.changedTouches ? e.changedTouches[0] : e;
+    const cx = t.clientX, cy = t.clientY;
+    return { x: cx - r.left, y: cy - r.top };
+  }
+
+  function handlePointerDown(e) {
+    if (e.cancelable) e.preventDefault();
+    pointerDown = true;
+    const r = el.paintCanvas.getBoundingClientRect();
+    (e.changedTouches ? [...e.changedTouches] : [e]).forEach(t => fireAt(t.clientX - r.left, t.clientY - r.top));
+    lastFireAt = performance.now();
+  }
+  function handlePointerMove(e) {
+    const p = getPos(e);
+    gun.angle = Math.atan2(p.y - gun.y, p.x - gun.x);
+    if (!pointerDown || !state.rapid) return;
+    if (e.cancelable) e.preventDefault();
+    const now = performance.now();
+    if (now - lastFireAt > 75) {
+      fireAt(p.x, p.y);
+      lastFireAt = now;
+    }
+  }
+  function handlePointerUp() { pointerDown = false; }
+
+  el.paintCanvas.addEventListener('mousedown', handlePointerDown);
+  el.paintCanvas.addEventListener('mousemove', handlePointerMove);
+  window.addEventListener('mouseup', handlePointerUp);
+  el.paintCanvas.addEventListener('touchstart', handlePointerDown, { passive: false });
+  el.paintCanvas.addEventListener('touchmove', handlePointerMove, { passive: false });
+  window.addEventListener('touchend', handlePointerUp);
+
+  el.sceneBar.querySelectorAll('.scene-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.scene = btn.dataset.scene;
+      el.sceneBar.querySelectorAll('.scene-chip').forEach(b => b.classList.toggle('active', b === btn));
+      balloons.length = 0; shots.length = 0; setCleared(null);
+      renderSceneBackground();
+      playLoadSound();
+    });
+  });
+
+  el.rapidBtn.addEventListener('click', () => {
+    state.rapid = !state.rapid;
+    el.rapidBtn.classList.toggle('active', state.rapid);
+    el.rapidBtn.textContent = state.rapid ? '⚡' : '🎯';
+  });
+  el.sizeBtn.addEventListener('click', () => {
+    state.bigSplat = !state.bigSplat;
+    el.sizeBtn.classList.toggle('active', state.bigSplat);
+  });
+  el.soundBtn.addEventListener('click', () => {
+    state.soundOn = !state.soundOn;
+    el.soundBtn.textContent = state.soundOn ? '🔊' : '🔇';
+    if (!state.soundOn) LSVoice.stop();
+  });
+  const undoBtn = document.getElementById('undoBtn');
+  let cleared = null;
+  function setCleared(c) { cleared = c; undoBtn.disabled = !c; undoBtn.style.opacity = c ? 1 : 0.35; }
+  undoBtn.addEventListener('click', () => {
+    if (!cleared) return;
+    paintCtx.drawImage(cleared.c, 0, 0, W, H);
+    setCleared(null);
+  });
+  el.clearBtn.addEventListener('click', () => {
+    if (state.splatCount) setCleared({ c: copyOf(el.paintCanvas) });
+    paintCtx.clearRect(0, 0, W, H);
+    state.splatCount = 0;
+  });
+  el.saveBtn.addEventListener('click', () => {
+    const out = document.createElement('canvas');
+    out.width = el.bgCanvas.width; out.height = el.bgCanvas.height;
+    const octx = out.getContext('2d');
+    octx.drawImage(el.bgCanvas, 0, 0);
+    octx.drawImage(el.paintCanvas, 0, 0);
+    const a = document.createElement('a');
+    a.download = 'splash-blaster-art.png';
+    a.href = out.toDataURL('image/png');
+    a.click();
+  });
+
+  window.addEventListener('resize', resize);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => resize()).observe(el.stageInner);
+  }
+
+  renderBottles();
+  resize();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

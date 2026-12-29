@@ -1,0 +1,2780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<link rel="icon" href="icon.svg">
+<title>Little Stars Pre-KG Studio — Swaraksharam, ABCD, 123, Color Challenge, Animal Coloring & Drawing Board</title>
+<style>
+  :root {
+    --sky-top: #cbeeff;
+    --sky-bot: #eef9ff;
+    --wood-1: #d99b66;
+    --wood-2: #b9753f;
+    --paper: #fffdf7;
+    --ink: #2b3445;
+    --muted: #5f6c80;
+    --shadow: 0 10px 28px rgba(32, 54, 86, 0.14);
+    --radius: 22px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    font-family: "Noto Sans Malayalam", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: var(--ink);
+    background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bot) 52%, #dff6e4 100%);
+    overflow-x: hidden;
+  }
+
+  /* Animated Ambient Sky Background */
+  .sky-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .sun {
+    position: absolute;
+    top: -26px;
+    right: 28px;
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 38%, #fff7b2 0%, #ffd447 52%, #ffae00 100%);
+    box-shadow: 0 0 42px rgba(255, 200, 50, 0.72), 0 0 84px rgba(255, 190, 40, 0.35);
+    animation: sunPulse 5s ease-in-out infinite;
+  }
+  @keyframes sunPulse {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    50% { transform: scale(1.06) rotate(10deg); }
+  }
+  .cloud {
+    position: absolute;
+    background: rgba(255, 255, 255, 0.88);
+    border-radius: 999px;
+    filter: drop-shadow(0 6px 12px rgba(104, 154, 196, 0.14));
+  }
+  .cloud::before, .cloud::after {
+    content: "";
+    position: absolute;
+    background: inherit;
+    border-radius: 50%;
+  }
+  .cloud.c1 {
+    width: 120px; height: 38px; top: 24px; left: -140px;
+    animation: drift 42s linear infinite;
+  }
+  .cloud.c1::before { width: 52px; height: 52px; top: -22px; left: 18px; }
+  .cloud.c1::after { width: 40px; height: 40px; top: -14px; right: 18px; }
+  .cloud.c2 {
+    width: 96px; height: 30px; top: 82px; left: -120px; opacity: 0.75;
+    animation: drift 58s linear infinite 14s;
+  }
+  .cloud.c2::before { width: 42px; height: 42px; top: -18px; left: 14px; }
+  .cloud.c2::after { width: 32px; height: 32px; top: -12px; right: 14px; }
+  @keyframes drift {
+    from { transform: translateX(0); }
+    to { transform: translateX(calc(100vw + 220px)); }
+  }
+
+  /* App Shell */
+  .app-shell {
+    position: relative;
+    z-index: 1;
+    max-width: 1240px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 8px 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 100vh;
+  }
+
+  /* Header */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(10px);
+    border: 2px solid rgba(255, 255, 255, 0.96);
+    border-radius: 20px;
+    padding: 8px 14px;
+    box-shadow: 0 8px 22px rgba(34, 71, 114, 0.1);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-badge {
+    width: 42px; height: 42px; border-radius: 14px;
+    background: linear-gradient(135deg, #ff7b54, #ffb26b);
+    display: grid; place-items: center; font-size: 22px;
+    box-shadow: 0 4px 10px rgba(255, 123, 84, 0.35);
+    animation: gentleBob 3.2s ease-in-out infinite;
+  }
+  @keyframes gentleBob {
+    0%, 100% { transform: translateY(0) rotate(-3deg); }
+    50% { transform: translateY(-3px) rotate(3deg); }
+  }
+  .brand-title { font-weight: 800; font-size: 1.04rem; line-height: 1.15; color: #1f2d3d; }
+  .brand-sub { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+  .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .star-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: linear-gradient(135deg, #fff3bf, #ffe066);
+    border: 2px solid #fcc419; color: #7c4d00;
+    font-weight: 800; padding: 6px 12px; border-radius: 999px; font-size: 0.9rem;
+    box-shadow: 0 3px 8px rgba(252, 196, 25, 0.3);
+  }
+  .icon-btn {
+    border: 2px solid #e2eaf4; background: #ffffff; color: var(--ink);
+    border-radius: 14px; padding: 6px 11px; font-size: 0.84rem; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+    box-shadow: 0 3px 0 #d5e0ee;
+  }
+  .icon-btn:hover { transform: translateY(-1px); background: #f8fbff; }
+  .icon-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #d5e0ee; }
+
+  /* 6 Mode Tabs */
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .mode-tab {
+    border: 2px solid transparent;
+    border-radius: 15px;
+    padding: 8px 6px;
+    cursor: pointer;
+    background: rgba(255, 255, 255, 0.86);
+    color: var(--ink);
+    font-weight: 800;
+    font-size: 0.82rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    box-shadow: 0 4px 0 rgba(36, 62, 99, 0.12);
+    transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .mode-tab .tab-icon { font-size: 1.12rem; line-height: 1; }
+  .mode-tab:hover { transform: translateY(-2px); }
+  .mode-tab.active[data-mode="swaraksharam"] {
+    background: linear-gradient(135deg, #ff6b6b, #ff8e53); color: #fff;
+    box-shadow: 0 4px 0 #d64545, 0 8px 18px rgba(255, 107, 107, 0.32);
+  }
+  .mode-tab.active[data-mode="abcd"] {
+    background: linear-gradient(135deg, #3a86ff, #4cc9f0); color: #fff;
+    box-shadow: 0 4px 0 #2463c9, 0 8px 18px rgba(58, 134, 255, 0.32);
+  }
+  .mode-tab.active[data-mode="numbers"] {
+    background: linear-gradient(135deg, #2ec4b6, #38b000); color: #fff;
+    box-shadow: 0 4px 0 #1f8a7f, 0 8px 18px rgba(46, 196, 182, 0.32);
+  }
+  .mode-tab.active[data-mode="colorquiz"] {
+    background: linear-gradient(135deg, #f59f00, #ffd43b); color: #4a2c00;
+    box-shadow: 0 4px 0 #c97a00, 0 8px 18px rgba(245, 159, 0, 0.35);
+  }
+  .mode-tab.active[data-mode="animals"] {
+    background: linear-gradient(135deg, #9b5de5, #f15bb5); color: #fff;
+    box-shadow: 0 4px 0 #743ab8, 0 8px 18px rgba(155, 93, 229, 0.32);
+  }
+  .mode-tab.active[data-mode="freeboard"] {
+    background: linear-gradient(135deg, #f97316, #ef4444); color: #fff;
+    box-shadow: 0 4px 0 #c2410c, 0 8px 18px rgba(249, 115, 22, 0.32);
+  }
+
+  /* Main Studio Layout */
+  .studio-grid {
+    display: grid;
+    grid-template-columns: 252px minmax(0, 1fr);
+    gap: 12px;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    max-width: 100%;
+  }
+  .studio-grid > *, .left-column > *, .desk-panel > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* Left Column: Selector + Small Practice Board */
+  .left-column { display: flex; flex-direction: column; gap: 10px; min-width: 0; max-width: 100%; }
+
+  .selector-panel {
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(8px);
+    border: 2px solid rgba(255, 255, 255, 0.96);
+    border-radius: var(--radius);
+    padding: 10px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 360px;
+  }
+  .selector-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 2px 4px; font-size: 0.76rem; font-weight: 800;
+    color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .char-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 6px; overflow-y: auto; padding-right: 3px;
+  }
+  .char-grid.animals-list { grid-template-columns: repeat(2, 1fr); }
+  .char-btn {
+    position: relative; border: 2px solid #e6edf7; background: #ffffff;
+    border-radius: 14px; padding: 7px 4px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    box-shadow: 0 3px 0 #dfe8f3;
+  }
+  .char-btn:hover { transform: translateY(-2px); border-color: #9ec5fe; }
+  .char-btn.active {
+    background: linear-gradient(180deg, #fff9db, #ffec99);
+    border-color: #fab005; box-shadow: 0 3px 0 #e67700; transform: translateY(-1px);
+  }
+  .char-btn .glyph { font-size: 1.4rem; font-weight: 800; line-height: 1.12; color: #1f2d3d; }
+  .char-btn .sub { font-size: 0.69rem; color: var(--muted); font-weight: 700; text-align: center; }
+  .char-btn .done-star { position: absolute; top: 3px; right: 4px; font-size: 0.68rem; }
+
+  /* Small Practice Board (Mini Board with Color Pencil) */
+  .mini-board-card {
+    background: rgba(255, 255, 255, 0.92);
+    border: 2px solid #fff;
+    border-radius: 20px;
+    padding: 9px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .mini-board-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 0.79rem; font-weight: 800; color: #2b3f57;
+  }
+  .mini-frame {
+    border-radius: 14px; padding: 6px;
+    background: linear-gradient(145deg, #d99b66, #a8642f);
+    box-shadow: inset 0 1px 3px rgba(255, 240, 215, 0.5), 0 4px 10px rgba(85, 50, 18, 0.18);
+  }
+  .mini-canvas-wrap {
+    position: relative; width: 100%; height: 146px;
+    border-radius: 10px; overflow: hidden; background: #fffdf7; touch-action: none;
+  }
+  .mini-canvas-wrap.mini-slate { background: #1f2f29; }
+  #miniCanvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+  .mini-controls { display: flex; align-items: center; justify-content: space-between; gap: 5px; flex-wrap: wrap; }
+  .mini-swatches { display: flex; align-items: center; gap: 5px; }
+  .mini-swatch {
+    width: 21px; height: 21px; border-radius: 50%; border: 2px solid #fff;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2); cursor: pointer; transition: transform 0.12s ease;
+  }
+  .mini-swatch.active { transform: scale(1.22); box-shadow: 0 0 0 2px #1f2d3d; }
+  .mini-btn {
+    border: 1.5px solid #dce6f4; background: #fff; border-radius: 9px;
+    padding: 4px 7px; font-size: 0.72rem; font-weight: 800; cursor: pointer; color: var(--ink);
+  }
+  .mini-btn.active { background: #ffe066; border-color: #f08c00; }
+
+  /* Right Interactive Desk */
+  .desk-panel {
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(8px);
+    border: 2px solid rgba(255, 255, 255, 0.98);
+    border-radius: var(--radius);
+    padding: 12px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  /* Companion Info Strip */
+  .info-strip {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap;
+    background: linear-gradient(135deg, #f8fbff, #eef6ff);
+    border: 2px solid #dcebfa; border-radius: 16px; padding: 8px 12px;
+  }
+  .info-left { display: flex; align-items: center; gap: 10px; }
+  .mascot-bubble {
+    width: 46px; height: 46px; border-radius: 15px; background: #ffffff;
+    border: 2px solid #d5e6fa; display: grid; place-items: center; font-size: 1.75rem;
+    box-shadow: 0 4px 10px rgba(45, 95, 155, 0.1);
+    animation: mascotFloat 2.8s ease-in-out infinite; cursor: pointer;
+  }
+  @keyframes mascotFloat {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-4px) scale(1.05); }
+  }
+  .info-title { font-size: 1.08rem; font-weight: 800; color: #1c2c40; }
+  .info-desc { font-size: 0.79rem; color: var(--muted); font-weight: 600; }
+  .info-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .progress-wrap {
+    display: flex; align-items: center; gap: 7px; background: #fff;
+    padding: 5px 10px; border-radius: 999px; border: 2px solid #e1ebf7;
+    font-size: 0.76rem; font-weight: 800; color: #36506b;
+  }
+  .progress-track { width: 80px; height: 10px; background: #e9f0f8; border-radius: 999px; overflow: hidden; }
+  .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #ffb703, #2ec4b6); border-radius: 999px; transition: width 0.25s ease; }
+
+  /* Countable Objects Bar (Numbers Mode) */
+  .count-bar {
+    display: none; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
+    background: linear-gradient(135deg, #f3fff8, #e6fcf5);
+    border: 2px dashed #63e6be; border-radius: 14px; padding: 6px 10px; min-height: 46px;
+  }
+  .count-bar.visible { display: flex; }
+  .count-item {
+    font-size: 1.6rem; cursor: pointer;
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+    padding: 2px 4px; border-radius: 10px; position: relative;
+  }
+  .count-item:hover { transform: scale(1.18); }
+  .count-item.counted { transform: scale(1.22) translateY(-3px); background: rgba(255, 230, 102, 0.45); }
+  .count-badge {
+    position: absolute; top: -6px; right: -4px; background: #2ec4b6; color: #fff;
+    font-size: 0.64rem; font-weight: 800; width: 16px; height: 16px;
+    border-radius: 50%; display: grid; place-items: center;
+  }
+
+  /* Guided Color Challenge Picker Bar (12 Labeled Colors in EN + ML) */
+  .color-quiz-bar {
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    background: linear-gradient(135deg, #fffbeb, #fff3bf);
+    border: 2px solid #fcc419;
+    border-radius: 16px;
+    padding: 8px 10px;
+  }
+  .color-quiz-bar.visible { display: flex; }
+  .color-quiz-prompt {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: #5c3400;
+  }
+  .color-pill-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .named-color-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 2px solid rgba(0, 0, 0, 0.12);
+    background: #fff;
+    border-radius: 999px;
+    padding: 4px 10px 4px 5px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: #1f2d3d;
+    cursor: pointer;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.1);
+    transition: transform 0.14s ease, border-color 0.14s ease;
+  }
+  .named-color-btn:hover { transform: translateY(-1px); }
+  .named-color-btn.selected {
+    border-color: #1f2d3d;
+    background: #fef9c3;
+    transform: scale(1.05);
+  }
+  .named-color-btn.correct-picked {
+    border-color: #16a34a;
+    background: #dcfce7;
+    box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.25);
+  }
+  .named-color-dot {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.9);
+    box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.2);
+    flex-shrink: 0;
+  }
+
+  /* Stamp Picker Strip (Free Board Mode) */
+  .stamp-bar {
+    display: none; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;
+    background: linear-gradient(135deg, #fff9f0, #fff0f6);
+    border: 2px dashed #f783ac; border-radius: 14px; padding: 6px 10px;
+  }
+  .stamp-bar.visible { display: flex; }
+  .stamp-chip {
+    border: 2px solid #f3d9fa; background: #fff; border-radius: 12px;
+    padding: 4px 9px; font-size: 1.22rem; cursor: pointer;
+    transition: transform 0.14s ease, border-color 0.14s ease;
+  }
+  .stamp-chip:hover { transform: scale(1.14); }
+  .stamp-chip.active { border-color: #f06595; background: #fff0f6; transform: scale(1.12); }
+
+  /* Wooden Board Stage */
+  .board-frame {
+    position: relative;
+    border-radius: 22px;
+    padding: 10px;
+    background: linear-gradient(145deg, var(--wood-1), var(--wood-2));
+    box-shadow:
+      inset 0 2px 4px rgba(255, 240, 215, 0.55),
+      inset 0 -4px 8px rgba(90, 44, 12, 0.45),
+      0 10px 24px rgba(85, 50, 18, 0.22);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .board-inner {
+    position: relative;
+    width: 100%;
+    height: 365px;
+    border-radius: 15px;
+    overflow: hidden;
+    background: var(--paper);
+    box-shadow: inset 0 2px 10px rgba(45, 32, 16, 0.14);
+    touch-action: none;
+  }
+  .board-inner.slate-mode {
+    background: radial-gradient(circle at 50% 45%, #2b3d37 0%, #1d2b27 100%);
+  }
+
+  .stage-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #fxCanvas { pointer-events: none; z-index: 4; }
+  #drawCanvas { z-index: 3; cursor: crosshair; }
+  #paperCanvas { z-index: 1; }
+
+  /* Animal Coloring SVG Stage */
+  .animal-stage-wrap {
+    position: absolute; inset: 0; z-index: 2;
+    display: none; align-items: center; justify-content: center; padding: 10px;
+  }
+  .animal-stage-wrap.visible { display: flex; }
+  .animal-svg {
+    width: 100%; height: 100%; max-width: 520px; max-height: 345px;
+    overflow: visible; filter: drop-shadow(0 8px 14px rgba(34, 52, 74, 0.12));
+  }
+  .paintable { cursor: pointer; transition: fill 0.32s ease, filter 0.2s ease; }
+  .paintable:hover { filter: brightness(0.96); }
+
+  /* Living Animal Animations */
+  .alive .anim-body { animation: breathe 2.4s ease-in-out infinite; transform-origin: center; }
+  .alive .anim-ear-l { animation: earFlapL 2.2s ease-in-out infinite; transform-origin: 35% 42%; }
+  .alive .anim-ear-r { animation: earFlapR 2.2s ease-in-out infinite; transform-origin: 65% 42%; }
+  .alive .anim-trunk { animation: trunkWave 2.1s ease-in-out infinite; transform-origin: 26% 52%; }
+  .alive .anim-tail { animation: tailWag 1.3s ease-in-out infinite; transform-origin: 78% 58%; }
+  .alive .anim-wing-l { animation: wingFlapL 0.9s ease-in-out infinite; transform-origin: 50% 50%; }
+  .alive .anim-wing-r { animation: wingFlapR 0.9s ease-in-out infinite; transform-origin: 50% 50%; }
+  .alive .anim-neck { animation: neckNod 2.6s ease-in-out infinite; transform-origin: 48% 72%; }
+  .alive .anim-fish { animation: swimGlide 2.2s ease-in-out infinite; transform-origin: center; }
+  .alive .anim-fin { animation: tailWag 0.75s ease-in-out infinite; transform-origin: 76% 50%; }
+  .alive .anim-duck { animation: duckBob 2.0s ease-in-out infinite; transform-origin: center; }
+  .alive .anim-eye { animation: blinkEye 3.4s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+  .alive .anim-mane { animation: maneSway 2.4s ease-in-out infinite; transform-origin: 44% 44%; }
+
+  @keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.025, 0.985); } }
+  @keyframes earFlapL { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-9deg); } }
+  @keyframes earFlapR { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(9deg); } }
+  @keyframes trunkWave { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(12deg); } }
+  @keyframes tailWag { 0%,100% { transform: rotate(-8deg); } 50% { transform: rotate(12deg); } }
+  @keyframes wingFlapL { 0%,100% { transform: scaleX(1) rotate(0deg); } 50% { transform: scaleX(0.68) rotate(-6deg); } }
+  @keyframes wingFlapR { 0%,100% { transform: scaleX(1) rotate(0deg); } 50% { transform: scaleX(0.68) rotate(6deg); } }
+  @keyframes neckNod { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(5deg); } }
+  @keyframes swimGlide { 0%,100% { transform: translateY(0px) rotate(-2deg); } 50% { transform: translateY(-9px) rotate(2deg); } }
+  @keyframes duckBob { 0%,100% { transform: translateY(0px) rotate(-3deg); } 50% { transform: translateY(-7px) rotate(3deg); } }
+  @keyframes blinkEye { 0%,90%,100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+  @keyframes maneSway { 0%,100% { transform: rotate(-2deg) scale(1); } 50% { transform: rotate(2deg) scale(1.03); } }
+
+  /* Floating Toast inside Board */
+  .board-toast {
+    position: absolute; top: 12px; left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    background: rgba(31, 45, 61, 0.9); color: #fff;
+    padding: 7px 16px; border-radius: 999px;
+    font-size: 0.82rem; font-weight: 800; z-index: 6;
+    opacity: 0; pointer-events: none;
+    max-width: calc(100% - 20px); text-align: center; white-space: normal; line-height: 1.25;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .board-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Bottom Toolbars */
+  .toolbar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; flex-wrap: wrap;
+    background: #f8fbff; border: 2px solid #e1ebf7; border-radius: 16px; padding: 8px 10px;
+  }
+  .tool-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .tool-btn {
+    border: 2px solid #dce6f4; background: #fff; color: var(--ink);
+    border-radius: 12px; padding: 6px 10px; font-size: 0.79rem; font-weight: 800;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+    box-shadow: 0 3px 0 #d5e1f0; transition: all 0.14s ease;
+  }
+  .tool-btn:hover { transform: translateY(-1px); }
+  .tool-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #d5e1f0; }
+  .tool-btn.active {
+    background: linear-gradient(135deg, #ffd43b, #fab005);
+    border-color: #f08c00; color: #5c3400; box-shadow: 0 3px 0 #d97706;
+  }
+  .tool-btn.primary {
+    background: linear-gradient(135deg, #3a86ff, #4361ee);
+    border-color: #2f4fd4; color: #fff; box-shadow: 0 3px 0 #233da8;
+  }
+  .tool-btn.alive-btn {
+    background: linear-gradient(135deg, #ff5d8f, #ff87ab);
+    border-color: #e03e73; color: #fff; box-shadow: 0 3px 0 #b82958;
+  }
+  .tool-btn.alive-btn.active {
+    background: linear-gradient(135deg, #2ec4b6, #20c997);
+    border-color: #129c8e; color: #fff; box-shadow: 0 3px 0 #0d7a6f;
+  }
+
+  .swatch-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .swatch {
+    width: 28px; height: 28px; border-radius: 50%; border: 3px solid #fff;
+    box-shadow: 0 3px 7px rgba(0, 0, 0, 0.2), inset 0 -3px 5px rgba(0, 0, 0, 0.2);
+    cursor: pointer; transition: transform 0.14s ease, box-shadow 0.14s ease;
+  }
+  .swatch:hover { transform: scale(1.14); }
+  .swatch.active { transform: scale(1.22); box-shadow: 0 0 0 3px #1f2d3d, 0 4px 10px rgba(0, 0, 0, 0.25); }
+
+  .size-btn {
+    width: 28px; height: 28px; border-radius: 50%; border: 2px solid #d0deef;
+    background: #fff; display: grid; place-items: center; cursor: pointer;
+  }
+  .size-btn.active { border-color: #3a86ff; background: #e7f1ff; }
+  .size-dot { border-radius: 50%; background: #2b3445; }
+
+  @media (max-width: 920px) {
+    .app-shell { padding: 8px 8px 16px; gap: 8px; width: 100%; max-width: 100vw; overflow-x: hidden; }
+    .top-bar { padding: 8px 10px; gap: 8px; }
+    .brand-title { font-size: 0.96rem; }
+    .brand-sub { font-size: 0.68rem; }
+    .mode-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .mode-tab { padding: 7px 4px; font-size: 0.72rem; flex-direction: column; gap: 2px; text-align: center; line-height: 1.15; min-width: 0; }
+    .mode-tab .tab-icon { font-size: 1.05rem; }
+    .studio-grid { display: flex; flex-direction: column; gap: 8px; }
+    .left-column { display: contents; }
+    .selector-panel { order: 1; max-height: none; padding: 8px; width: 100%; }
+    .desk-panel { order: 2; padding: 9px; width: 100%; }
+    .mini-board-card { order: 3; width: 100%; }
+    .char-grid, .char-grid.animals-list {
+      display: flex; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+      -webkit-overflow-scrolling: touch; padding-bottom: 4px; max-width: 100%;
+    }
+    .char-btn { min-width: 64px; flex-shrink: 0; }
+    .info-strip { padding: 7px 9px; gap: 6px; }
+    .info-title { font-size: 0.96rem; }
+    .info-desc { font-size: 0.74rem; }
+    .board-frame { padding: 6px; }
+    .board-inner { height: 280px; }
+    .toolbar { padding: 7px 8px; gap: 6px; justify-content: flex-start; }
+    .tool-btn { padding: 5px 8px; font-size: 0.74rem; }
+    .swatch { width: 25px; height: 25px; }
+    .named-color-btn { font-size: 0.72rem; padding: 4px 8px 4px 4px; }
+  }
+  @media (max-width: 420px) {
+    .mode-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .board-inner { height: 255px; }
+  }
+
+  /* ===== Pre-KG sizes: about 2 cm for whatever a child taps, small for the teacher's controls ===== */
+  .top-bar { flex-wrap: nowrap; padding: 6px 10px; }
+  .brand-sub, .info-desc, .selector-header, .mini-board-head > span { display: none; }
+  .home-btn { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; background: #eef6ff; border: 2px solid #d5e6fa; font-size: 1.9rem; text-decoration: none; }
+  .icon-btn { min-width: 48px; min-height: 48px; justify-content: center; font-size: 1.4rem; padding: 4px 8px; }
+  .star-pill { font-size: 1.2rem; }
+  .mode-tab { flex-direction: column; min-height: 104px; border-radius: 24px; font-size: 1rem; gap: 2px; padding: 4px; }
+  .mode-tab .tab-icon { font-size: 2.9rem; line-height: 1.15; }
+  .studio-grid { grid-template-columns: 372px minmax(0, 1fr); }
+  .selector-panel { max-height: 500px; }
+  .char-grid, .char-grid.animals-list { grid-template-columns: repeat(3, 1fr); gap: 9px; }
+  .char-btn { min-height: 108px; border-radius: 22px; }
+  .char-btn .glyph { font-size: 2.9rem; line-height: 1.2; white-space: nowrap; }
+  .char-btn .sub { font-size: 1.05rem; line-height: 1.15; }
+  .char-btn .done-star { font-size: 1.1rem; }
+  .info-title { font-size: 1.3rem; }
+  .mascot-bubble { width: 84px; height: 84px; border-radius: 24px; font-size: 3.2rem; padding: 0; flex-shrink: 0; }
+  #speakBtn { width: 84px; height: 84px; border-radius: 24px; font-size: 2.8rem; }
+  .progress-wrap { font-size: 1rem; }
+  .progress-track { height: 16px; }
+  .count-bar { gap: 10px; }
+  .count-item { font-size: 3.4rem; line-height: 1.2; }
+  .count-badge { font-size: 1.1rem; width: 28px; height: 28px; }
+  .color-quiz-prompt { font-size: 1.15rem; }
+  #colorQuizStatus { display: none; }
+  .color-pill-list { gap: 9px; }
+  .named-color-btn { flex-direction: column; justify-content: center; gap: 4px; width: 104px; min-height: 108px; border-radius: 24px; padding: 4px; font-size: .95rem; line-height: 1.2; }
+  .named-color-dot { width: 60px; height: 60px; }
+  .stamp-bar > span { display: none; }
+  .stamp-chip { font-size: 3.2rem; width: 104px; height: 100px; line-height: 1; border-radius: 22px; padding: 0; }
+  .toolbar { gap: 10px; }
+  .tool-group, .swatch-row { gap: 9px; }
+  .tool-btn { flex-direction: column; justify-content: center; width: 104px; min-height: 104px; border-radius: 24px; gap: 2px; font-size: .95rem; line-height: 1.15; padding: 4px; }
+  .tool-btn .ic { font-size: 3rem; line-height: 1.15; }
+  .tool-btn.small { width: 56px; min-height: 56px; border-radius: 16px; }
+  .tool-btn.small .ic { font-size: 1.6rem; }
+  .tool-btn.small .tx { display: none; }
+  .swatch { width: 84px; height: 84px; border-width: 5px; flex-shrink: 0; }
+  .swatch.active, .named-color-btn.selected { transform: none; box-shadow: 0 0 0 5px #1f2d3d; }
+  .size-btn { width: 84px; height: 84px; }
+  .size-dot { transform: scale(2.4); }
+  .mini-swatches { gap: 8px; flex-wrap: wrap; }
+  .mini-swatch { width: 52px; height: 52px; }
+  .mini-swatch.active { transform: none; box-shadow: 0 0 0 4px #1f2d3d; }
+  .mini-btn { width: 60px; height: 60px; font-size: 1.8rem; padding: 0; border-radius: 16px; }
+  .mini-canvas-wrap { height: 230px; }
+  .board-toast { font-size: 1.1rem; }
+  @media (max-width: 920px) {
+    .brand-title { display: none; }
+    .brand-badge { display: none; }
+    .mode-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .mode-tab { font-size: .95rem; }
+    .mode-tab .tab-icon { font-size: 2.7rem; }
+    .char-btn { min-width: 108px; min-height: 104px; }
+    .char-grid, .char-grid.animals-list { padding: 3px 3px 6px; }
+    .info-strip { flex-wrap: nowrap; }
+    .info-title { font-size: 1.1rem; }
+    .mascot-bubble, #speakBtn { width: 72px; height: 72px; font-size: 2.6rem; }
+    .progress-wrap { flex-direction: column; border-radius: 16px; gap: 2px; font-size: .9rem; padding: 4px 8px; }
+    .progress-track { width: 56px; }
+    #progressLabel { display: none; }
+    #speakBtn { display: none; }
+    .mascot-bubble { position: relative; }
+    .mascot-bubble::after { content: '🔊'; position: absolute; right: -8px; bottom: -8px; font-size: 1.4rem; background: #fff; border-radius: 50%; width: 32px; height: 32px; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+    .count-item { font-size: 2.8rem; }
+    .toolbar { flex-wrap: wrap; }
+    /* one row each, slides sideways: the board stays in view while the child picks */
+    .tool-group.kid, .swatch-row, .color-pill-list, .stamp-bar.visible { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; width: 100%; padding: 6px 6px 8px; -webkit-overflow-scrolling: touch; }
+    .tool-group.kid > *, .color-pill-list > *, .stamp-bar > * { flex-shrink: 0; }
+    .tool-btn { font-size: .95rem; padding: 4px; }
+    .tool-btn:not(.small) { width: 98px; min-height: 98px; }
+    .swatch { width: 84px; height: 84px; }
+    .named-color-btn { width: 98px; min-height: 104px; font-size: .95rem; padding: 4px; }
+    .mini-swatch { width: 48px; height: 48px; }
+    .board-inner { height: 300px; }
+  }
+  @media (max-width: 420px) { .mode-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } .board-inner { height: 290px; } }
+</style>
+</head>
+<body>
+<div class="sky-layer" aria-hidden="true">
+  <div class="sun"></div>
+  <div class="cloud c1"></div>
+  <div class="cloud c2"></div>
+</div>
+
+<div class="app-shell">
+  <!-- Header -->
+  <header class="top-bar">
+    <div class="brand">
+      <a class="home-btn" href="./" aria-label="Home">🏠</a>
+      <div class="brand-badge">🌟</div>
+      <div>
+        <div class="brand-title">Little Stars Pre-KG Studio</div>
+        <div class="brand-sub">സ്വരാക്ഷരം • ABCD • 123 • Color Challenge • Animal Coloring • Drawing &amp; Small Board</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <div class="star-pill" title="Stars Earned">⭐ <span id="starCount">0</span></div>
+      <button class="icon-btn" id="boardThemeBtn" title="Switch Paper or Slate">📄</button>
+      <button class="icon-btn" id="soundToggleBtn" title="Toggle Sound">🔊</button>
+    </div>
+  </header>
+
+  <!-- 6 Mode Tabs -->
+  <nav class="mode-tabs" role="tablist" aria-label="Learning Modes">
+    <button class="mode-tab active" data-mode="swaraksharam" role="tab" aria-selected="true">
+      <span class="tab-icon">അ</span><span>അക്ഷരം</span>
+    </button>
+    <button class="mode-tab" data-mode="abcd" role="tab" aria-selected="false">
+      <span class="tab-icon">A</span><span>ABC</span>
+    </button>
+    <button class="mode-tab" data-mode="numbers" role="tab" aria-selected="false">
+      <span class="tab-icon">1</span><span>1 2 3</span>
+    </button>
+    <button class="mode-tab" data-mode="colorquiz" role="tab" aria-selected="false">
+      <span class="tab-icon">🍌</span><span>നിറം</span>
+    </button>
+    <button class="mode-tab" data-mode="animals" role="tab" aria-selected="false">
+      <span class="tab-icon">🐘</span><span>മൃഗങ്ങൾ</span>
+    </button>
+    <button class="mode-tab" data-mode="freeboard" role="tab" aria-selected="false">
+      <span class="tab-icon">🎨</span><span>വരയ്ക്കാം</span>
+    </button>
+  </nav>
+
+  <!-- Studio Grid -->
+  <main class="studio-grid">
+    <!-- Left Column: Selector + Small Practice Board -->
+    <div class="left-column">
+      <aside class="selector-panel" id="selectorPanel">
+        <div class="selector-header">
+          <span id="selectorTitle">Malayalam Swaraksharam</span>
+          <span id="selectorProgress">0/15</span>
+        </div>
+        <div class="char-grid" id="charGrid"></div>
+      </aside>
+
+      <!-- Always-Ready Small Practice Board with Color Pencil -->
+      <section class="mini-board-card" aria-label="Small Practice Board with Color Pencil">
+        <div class="mini-board-head">
+          <span>✏️ Small Board (Color Pencil)</span>
+          <button class="mini-btn" id="miniSlateBtn" title="Toggle Slate/Paper">⬛</button>
+        </div>
+        <div class="mini-frame">
+          <div class="mini-canvas-wrap" id="miniCanvasWrap">
+            <canvas id="miniCanvas"></canvas>
+          </div>
+        </div>
+        <div class="mini-controls">
+          <div class="mini-swatches" id="miniSwatches"></div>
+          <div style="display:flex;gap:4px;">
+            <button class="mini-btn active" id="miniPencilBtn" title="Color Pencil">✏️</button>
+            <button class="mini-btn" id="miniEraserBtn" title="Eraser">🧽</button>
+            <button class="mini-btn" id="miniClearBtn" title="Clear Small Board">🗑️</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Main Interactive Desk -->
+    <section class="desk-panel">
+      <!-- Info & Mascot Strip -->
+      <div class="info-strip">
+        <div class="info-left">
+          <div class="mascot-bubble" id="mascotBtn" title="Tap to hear!">🐿️</div>
+          <div>
+            <div class="info-title" id="itemTitle">അ — അണ്ണാൻ (Squirrel)</div>
+            <div class="info-desc" id="itemDesc">Watch the wooden pencil demo, then trace inside the letter!</div>
+          </div>
+        </div>
+        <div class="info-right">
+          <button class="icon-btn" id="speakBtn" aria-label="Say it">🔊</button>
+          <div class="progress-wrap" id="traceProgressWrap">
+            <span id="progressLabel">Trace</span>
+            <div class="progress-track"><div class="progress-fill" id="traceProgressFill"></div></div>
+            <span id="tracePct">0%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Count Bar (Numbers Mode Only) -->
+      <div class="count-bar" id="countBar"></div>
+
+      <!-- Guided Color Challenge Bar (Pick from 12 Named EN+ML Colors, then Drag-Color!) -->
+      <div class="color-quiz-bar" id="colorQuizBar">
+        <div class="color-quiz-prompt">
+          <span id="colorQuizInstruction">🍌 Color the Banana with YELLOW! (വാഴപ്പഴത്തിന് മഞ്ഞ നിറം നൽകൂ!)</span>
+          <span id="colorQuizStatus" style="font-size:0.78rem;background:#fff;padding:3px 9px;border-radius:999px;border:1.5px solid #f08c00;">Step 1: Choose Yellow (മഞ്ഞ)</span>
+        </div>
+        <div class="color-pill-list" id="colorQuizPalette"></div>
+      </div>
+
+      <!-- Fun Stamp Bar (Free Drawing Board Only) -->
+      <div class="stamp-bar" id="stampBar">
+        <span style="font-size:0.78rem;font-weight:800;color:#9c36b5;">Stamps:</span>
+        <button class="stamp-chip active" data-stamp="⭐">⭐</button>
+        <button class="stamp-chip" data-stamp="❤️">❤️</button>
+        <button class="stamp-chip" data-stamp="🌸">🌸</button>
+        <button class="stamp-chip" data-stamp="🦋">🦋</button>
+        <button class="stamp-chip" data-stamp="☀️">☀️</button>
+        <button class="stamp-chip" data-stamp="🌈">🌈</button>
+        <button class="stamp-chip" data-stamp="🚗">🚗</button>
+        <button class="stamp-chip" data-stamp="🎈">🎈</button>
+        <button class="stamp-chip" data-stamp="🐘">🐘</button>
+      </div>
+
+      <!-- Wooden Framed Interactive Main Board -->
+      <div class="board-frame">
+        <div class="board-inner" id="boardInner">
+          <div class="board-toast" id="boardToast">✨ Great Job!</div>
+          <canvas id="paperCanvas" class="stage-canvas"></canvas>
+          <div id="animalStageWrap" class="animal-stage-wrap"></div>
+          <canvas id="drawCanvas" class="stage-canvas"></canvas>
+          <canvas id="fxCanvas" class="stage-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Writing Toolbar (Swaraksharam / ABCD / Numbers) -->
+      <div class="toolbar" id="writingToolbar">
+        <div class="tool-group kid">
+          <button class="tool-btn active" data-tool="pencil" aria-label="Color Pencil"><span class="ic">✏️</span><span class="tx">Pencil</span></button>
+          <button class="tool-btn" data-tool="crayon" aria-label="Crayon"><span class="ic">🖍️</span><span class="tx">Crayon</span></button>
+          <button class="tool-btn" data-tool="paint" aria-label="Paint"><span class="ic">🖌️</span><span class="tx">Paint</span></button>
+          <button class="tool-btn" data-tool="glitter" aria-label="Glitter"><span class="ic">✨</span><span class="tx">Glitter</span></button>
+          <button class="tool-btn" data-tool="eraser" aria-label="Eraser"><span class="ic">🧽</span><span class="tx">Eraser</span></button>
+        </div>
+        <div class="swatch-row" id="writingSwatches"></div>
+        <div class="tool-group kid">
+          <button class="tool-btn primary" id="demoBtn" aria-label="Watch Pencil"><span class="ic">✏️</span><span class="tx">Watch</span></button>
+          <button class="tool-btn small" id="clearBtn" aria-label="Clear"><span class="ic">🗑️</span><span class="tx">Clear</span></button>
+          <button class="tool-btn" id="nextBtn" aria-label="Next"><span class="ic">➡️</span><span class="tx">Next</span></button>
+        </div>
+      </div>
+
+      <!-- Color Challenge Toolbar -->
+      <div class="toolbar" id="colorQuizToolbar" style="display:none;">
+        <div class="tool-group kid">
+          <button class="tool-btn active" data-qtool="crayon" aria-label="Drag Crayon"><span class="ic">🖍️</span><span class="tx">Crayon</span></button>
+          <button class="tool-btn" data-qtool="pencil" aria-label="Color Pencil"><span class="ic">✏️</span><span class="tx">Pencil</span></button>
+          <button class="tool-btn" data-qtool="paint" aria-label="Paint Brush"><span class="ic">🖌️</span><span class="tx">Paint</span></button>
+          <button class="tool-btn" data-qtool="eraser" aria-label="Eraser"><span class="ic">🧽</span><span class="tx">Eraser</span></button>
+        </div>
+        <div class="tool-group">
+          <button class="tool-btn small" id="quizClearBtn" aria-label="Clear"><span class="ic">🗑️</span><span class="tx">Clear</span></button>
+          <button class="tool-btn primary" id="quizNextBtn" aria-label="Next Picture"><span class="ic">➡️</span><span class="tx">Next</span></button>
+        </div>
+      </div>
+
+      <!-- Animal Coloring Toolbar -->
+      <div class="toolbar" id="animalToolbar" style="display:none;">
+        <div class="tool-group kid">
+          <button class="tool-btn active" data-atool="fill" aria-label="Magic Fill"><span class="ic">🪣</span><span class="tx">Fill</span></button>
+          <button class="tool-btn" data-atool="pencil" aria-label="Color Pencil"><span class="ic">✏️</span><span class="tx">Pencil</span></button>
+          <button class="tool-btn" data-atool="crayon" aria-label="Crayon"><span class="ic">🖍️</span><span class="tx">Crayon</span></button>
+          <button class="tool-btn" data-atool="glitter" aria-label="Glitter"><span class="ic">✨</span><span class="tx">Glitter</span></button>
+          <button class="tool-btn" data-atool="eraser" aria-label="Eraser"><span class="ic">🧽</span><span class="tx">Eraser</span></button>
+        </div>
+        <div class="swatch-row" id="animalSwatches"></div>
+        <div class="tool-group kid">
+          <button class="tool-btn alive-btn" id="aliveBtn" aria-label="Bring Alive!"><span class="ic">✨</span><span class="tx">Alive</span></button>
+          <button class="tool-btn" id="autoColorBtn" aria-label="Magic Color"><span class="ic">🌈</span><span class="tx">Magic</span></button>
+          <button class="tool-btn small" id="animalClearBtn" aria-label="Reset"><span class="ic">🗑️</span><span class="tx">Reset</span></button>
+        </div>
+      </div>
+
+      <!-- Free Drawing & Coloring Board Toolbar -->
+      <div class="toolbar" id="freeToolbar" style="display:none;">
+        <div class="tool-group kid">
+          <button class="tool-btn active" data-ftool="pencil" aria-label="Color Pencil"><span class="ic">✏️</span><span class="tx">Pencil</span></button>
+          <button class="tool-btn" data-ftool="crayon" aria-label="Crayon"><span class="ic">🖍️</span><span class="tx">Crayon</span></button>
+          <button class="tool-btn" data-ftool="paint" aria-label="Paint"><span class="ic">🖌️</span><span class="tx">Paint</span></button>
+          <button class="tool-btn" data-ftool="glitter" aria-label="Glitter"><span class="ic">✨</span><span class="tx">Glitter</span></button>
+          <button class="tool-btn" data-ftool="bucket" aria-label="Fill"><span class="ic">🪣</span><span class="tx">Fill</span></button>
+          <button class="tool-btn" data-ftool="stamp" aria-label="Stamp"><span class="ic">⭐</span><span class="tx">Stamp</span></button>
+          <button class="tool-btn" data-ftool="eraser" aria-label="Eraser"><span class="ic">🧽</span><span class="tx">Eraser</span></button>
+        </div>
+        <div class="tool-group">
+          <button class="size-btn" data-size="0.65" title="Small tip"><span class="size-dot" style="width:6px;height:6px;"></span></button>
+          <button class="size-btn active" data-size="1" title="Medium tip"><span class="size-dot" style="width:11px;height:11px;"></span></button>
+          <button class="size-btn" data-size="1.6" title="Big tip"><span class="size-dot" style="width:16px;height:16px;"></span></button>
+        </div>
+        <div class="swatch-row" id="freeSwatches"></div>
+        <div class="tool-group">
+          <button class="tool-btn small" id="freeUndoBtn" aria-label="Undo"><span class="ic">↩️</span><span class="tx">Undo</span></button>
+          <button class="tool-btn small" id="freeClearBtn" aria-label="Clear"><span class="ic">🗑️</span><span class="tx">Clear</span></button>
+          <button class="tool-btn primary small" id="freeSaveBtn" aria-label="Save Art"><span class="ic">💾</span><span class="tx">Save</span></button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="ml/clips.js"></script>
+<script src="voice.js"></script>
+<script>
+(() => {
+  /* =========================================================
+     1. CURRICULUM, COLOR CHALLENGE & BOARD TEMPLATES DATA
+     ========================================================= */
+  const SWARAKSHARAM = [
+    { id: 'sw_a',  glyph: 'അ', label: 'അ — അണ്ണാൻ (Squirrel)', sub: 'a', emoji: '🐿️', speakMl: 'അ, അണ്ണാൻ', speakEn: 'A as in Annan, Squirrel' },
+    { id: 'sw_aa', glyph: 'ആ', label: 'ആ — ആന (Elephant)', sub: 'aa', emoji: '🐘', speakMl: 'ആ, ആന', speakEn: 'Aa as in Aana, Elephant' },
+    { id: 'sw_i',  glyph: 'ഇ', label: 'ഇ — ഇല (Leaf)', sub: 'i', emoji: '🍃', speakMl: 'ഇ, ഇല', speakEn: 'I as in Ila, Leaf' },
+    { id: 'sw_ii', glyph: 'ഈ', label: 'ഈ — ഈച്ച (Bee/Fly)', sub: 'ee', emoji: '🐝', speakMl: 'ഈ, ഈച്ച', speakEn: 'Ee as in Eecha' },
+    { id: 'sw_u',  glyph: 'ഉ', label: 'ഉ — ഉറുമ്പ് (Ant)', sub: 'u', emoji: '🐜', speakMl: 'ഉ, ഉറുമ്പ്', speakEn: 'U as in Urumbu, Ant' },
+    { id: 'sw_uu', glyph: 'ഊ', label: 'ഊ — ഊഞ്ഞാൽ (Swing)', sub: 'oo', emoji: '🎠', speakMl: 'ഊ, ഊഞ്ഞാൽ', speakEn: 'Oo as in Oonjal, Swing' },
+    { id: 'sw_ru', glyph: 'ഋ', label: 'ഋ — ഋഷി (Sage)', sub: 'ru', emoji: '🧘', speakMl: 'ഋ, ഋഷി', speakEn: 'Ru as in Rishi' },
+    { id: 'sw_e',  glyph: 'എ', label: 'എ — എലി (Mouse)', sub: 'e', emoji: '🐭', speakMl: 'എ, എലി', speakEn: 'E as in Eli, Mouse' },
+    { id: 'sw_ee', glyph: 'ഏ', label: 'ഏ — ഏണി (Ladder)', sub: 'ae', emoji: '🪜', speakMl: 'ഏ, ഏണി', speakEn: 'Ae as in Aeni, Ladder' },
+    { id: 'sw_ai', glyph: 'ഐ', label: 'ഐ — ഐസ്ക്രീം (Ice Cream)', sub: 'ai', emoji: '🍦', speakMl: 'ഐ, ഐസ്ക്രീം', speakEn: 'Ai as in Ice Cream' },
+    { id: 'sw_o',  glyph: 'ഒ', label: 'ഒ — ഒട്ടകം (Camel)', sub: 'o', emoji: '🐪', speakMl: 'ഒ, ഒട്ടകം', speakEn: 'O as in Ottakam, Camel' },
+    { id: 'sw_oo', glyph: 'ഓ', label: 'ഓ — ഓടം (Boat)', sub: 'oa', emoji: '⛵', speakMl: 'ഓ, ഓടം', speakEn: 'Oa as in Odam, Boat' },
+    { id: 'sw_au', glyph: 'ഔ', label: 'ഔ — ഔഷധം (Medicine)', sub: 'au', emoji: '🌿', speakMl: 'ഔ, ഔഷധം', speakEn: 'Au as in Aushadham' },
+    { id: 'sw_am', glyph: 'അം', label: 'അം — അമ്പലം (Temple)', sub: 'am', emoji: '🛕', speakMl: 'അം, അമ്പലം', speakEn: 'Am as in Ambalam' },
+    { id: 'sw_ah', glyph: 'അഃ', label: 'അഃ — വിസർഗ്ഗം (Aha)', sub: 'ah', emoji: '✨', speakMl: 'അഃ', speakEn: 'Aha' }
+  ];
+
+  const ABCD = [
+    ['A','Apple','🍎'], ['B','Ball','⚽'], ['C','Cat','🐱'], ['D','Dog','🐶'],
+    ['E','Elephant','🐘'], ['F','Fish','🐠'], ['G','Grapes','🍇'], ['H','House','🏠'],
+    ['I','Ice Cream','🍦'], ['J','Juice','🧃'], ['K','Kite','🪁'], ['L','Lion','🦁'],
+    ['M','Mango','🥭'], ['N','Nest','🪺'], ['O','Orange','🍊'], ['P','Parrot','🦜'],
+    ['Q','Queen','👑'], ['R','Rabbit','🐰'], ['S','Sun','☀️'], ['T','Tiger','🐯'],
+    ['U','Umbrella','☂️'], ['V','Van','🚐'], ['W','Whale','🐳'], ['X','Xylophone','🎵'],
+    ['Y','Yak','🦬'], ['Z','Zebra','🦓']
+  ].map(([ch, word, emoji]) => ({
+    id: 'ab_' + ch,
+    glyph: ch + ' ' + ch.toLowerCase(),
+    traceGlyph: ch,
+    label: `${ch} — ${word}`,
+    sub: ch.toLowerCase(),
+    emoji,
+    speakEn: `${ch} for ${word}`
+  }));
+
+  const NUMBERS = [
+    { n: 0, word: 'Zero', ml: 'പൂജ്യം', emoji: '🫧' },
+    { n: 1, word: 'One', ml: 'ഒന്ന്', emoji: '🍎' },
+    { n: 2, word: 'Two', ml: 'രണ്ട്', emoji: '🦋' },
+    { n: 3, word: 'Three', ml: 'മൂന്ന്', emoji: '🍓' },
+    { n: 4, word: 'Four', ml: 'നാല്', emoji: '🐥' },
+    { n: 5, word: 'Five', ml: 'അഞ്ച്', emoji: '⭐' },
+    { n: 6, word: 'Six', ml: 'ആറ്', emoji: '🎈' },
+    { n: 7, word: 'Seven', ml: 'ഏഴ്', emoji: '🐠' },
+    { n: 8, word: 'Eight', ml: 'എട്ട്', emoji: '🌸' },
+    { n: 9, word: 'Nine', ml: 'ഒമ്പത്', emoji: '🍩' },
+    { n: 10, word: 'Ten', ml: 'പത്ത്', emoji: '🚀' }
+  ].map(item => ({
+    id: 'num_' + item.n,
+    glyph: String(item.n),
+    count: item.n,
+    label: `${item.n} — ${item.word} (${item.ml})`,
+    sub: item.word,
+    emoji: item.emoji,
+    speakEn: item.word, speakMl: item.ml
+  }));
+
+  const NAMED_COLORS = [
+    { id: 'yellow', en: 'Yellow', ml: 'മഞ്ഞ', hex: '#ffd000' },
+    { id: 'red',    en: 'Red',    ml: 'ചുവപ്പ്', hex: '#ef4444' },
+    { id: 'green',  en: 'Green',  ml: 'പച്ച', hex: '#22c55e' },
+    { id: 'blue',   en: 'Blue',   ml: 'നീല', hex: '#3b82f6' },
+    { id: 'orange', en: 'Orange', ml: 'ഓറഞ്ച്', hex: '#f97316' },
+    { id: 'purple', en: 'Purple', ml: 'പർപ്പിൾ', hex: '#9333ea' },
+    { id: 'pink',   en: 'Pink',   ml: 'പിങ്ക്', hex: '#ec4899' },
+    { id: 'brown',  en: 'Brown',  ml: 'ബ്രൗൺ', hex: '#92400e' },
+    { id: 'skyblue',en: 'Sky Blue', ml: 'ആകാശനീല', hex: '#38bdf8' },
+    { id: 'black',  en: 'Black',  ml: 'കറുപ്പ്', hex: '#1e293b' }
+  ];
+
+  const COLOR_CHALLENGES = [
+    {
+      id: 'cq_banana', name: 'Banana', ml: 'വാഴപ്പഴം', emoji: '🍌', targetColorId: 'yellow',
+      promptEn: 'Color the Banana with YELLOW!',
+      promptMl: 'വാഴപ്പഴത്തിന് മഞ്ഞ നിറം തിരഞ്ഞെടുത്ത് കളർ ചെയ്യൂ!',
+      speakEn: 'Choose Yellow color and drag to color the Banana!'
+    },
+    {
+      id: 'cq_apple', name: 'Apple', ml: 'ആപ്പിൾ', emoji: '🍎', targetColorId: 'red',
+      promptEn: 'Color the Apple with RED!',
+      promptMl: 'ആപ്പിളിന് ചുവപ്പ് നിറം തിരഞ്ഞെടുത്ത് കളർ ചെയ്യൂ!',
+      speakEn: 'Choose Red color and drag to color the Apple!'
+    },
+    {
+      id: 'cq_leaf', name: 'Leaf', ml: 'ഇല', emoji: '🍃', targetColorId: 'green',
+      promptEn: 'Color the Leaf with GREEN!',
+      promptMl: 'ഇലയ്ക്ക് പച്ച നിറം തിരഞ്ഞെടുത്ത് കളർ ചെയ്യൂ!',
+      speakEn: 'Choose Green color and drag to color the Leaf!'
+    },
+    {
+      id: 'cq_orange', name: 'Orange', ml: 'ഓറഞ്ച്', emoji: '🍊', targetColorId: 'orange',
+      promptEn: 'Color the Orange with ORANGE!',
+      promptMl: 'ഓറഞ്ചിന് ഓറഞ്ച് നിറം തിരഞ്ഞെടുത്ത് കളർ ചെയ്യൂ!',
+      speakEn: 'Choose Orange color and drag to color the Orange!'
+    },
+    {
+      id: 'cq_whale', name: 'Blue Whale', ml: 'തിമിംഗലം', emoji: '🐋', targetColorId: 'blue',
+      promptEn: 'Color the Whale with BLUE!',
+      promptMl: 'തിമിംഗലത്തിന് നീല നിറം തിരഞ്ഞെടുത്ത് കളർ ചെയ്യൂ!',
+      speakEn: 'Choose Blue color and drag to color the Whale!'
+    },
+    {
+      id: 'cq_grapes', name: 'Grapes', ml: 'മുന്തിരി', emoji: '🍇', targetColorId: 'purple',
+      promptEn: 'Color the Grapes with PURPLE!',
+      promptMl: 'മുന്തിരിക്ക് പർപ്പിൾ നിറം തിരഞ്ഞെടുത്ത് കളർ ചെയ്യൂ!',
+      speakEn: 'Choose Purple color and drag to color the Grapes!'
+    },
+    {
+      id: 'cq_sun', name: 'Smiling Sun', ml: 'സൂര്യൻ', emoji: '☀️', targetColorId: 'yellow',
+      promptEn: 'Color the Sun with YELLOW!',
+      promptMl: 'സൂര്യന് മഞ്ഞ നിറം തിരഞ്ഞെടുത്ത് കളർ ചെയ്യൂ!',
+      speakEn: 'Choose Yellow color and drag to color the Sun!'
+    },
+    {
+      id: 'cq_lotus', name: 'Pink Flower', ml: 'പൂവ്', emoji: '🌸', targetColorId: 'pink',
+      promptEn: 'Color the Flower with PINK!',
+      promptMl: 'പൂവിന് പിങ്ക് നിറം തിരഞ്ഞെടുത്ത് കളർ ചെയ്യൂ!',
+      speakEn: 'Choose Pink color and drag to color the Flower!'
+    }
+  ];
+
+  const ANIMALS = [
+    {
+      id: 'ani_elephant', name: 'Elephant', ml: 'ആന', emoji: '🐘',
+      desc: 'Tap parts with Magic Fill or draw with Color Pencil, then press Bring Alive!',
+      palette: { earL:'#a5b4fc', earR:'#a5b4fc', body:'#94a3b8', head:'#cbd5e1', trunk:'#94a3b8', belly:'#e2e8f0', leg1:'#64748b', leg2:'#64748b', tusk:'#fef3c7', tail:'#64748b' }
+    },
+    {
+      id: 'ani_lion', name: 'Lion', ml: 'സിംഹം', emoji: '🦁',
+      desc: 'Paint the fluffy mane bright orange or gold, then bring the lion alive!',
+      palette: { mane:'#f97316', body:'#fbbf24', head:'#fcd34d', earL:'#f59e0b', earR:'#f59e0b', belly:'#fef3c7', snout:'#fde68a', tail:'#f59e0b', tuft:'#ea580c' }
+    },
+    {
+      id: 'ani_butterfly', name: 'Butterfly', ml: 'ചിത്രശലഭം', emoji: '🦋',
+      desc: 'Make colorful wings and watch your butterfly flutter with sparkles!',
+      palette: { wingUL:'#ff5d8f', wingUR:'#ff5d8f', wingLL:'#4cc9f0', wingLR:'#4cc9f0', spot1:'#ffd166', spot2:'#ffd166', spot3:'#a78bfa', spot4:'#a78bfa', body:'#4a3b5c', head:'#6d597a' }
+    },
+    {
+      id: 'ani_giraffe', name: 'Giraffe', ml: 'ജിറാഫ്', emoji: '🦒',
+      desc: 'Color the tall giraffe and its spots, then watch it nod happily!',
+      palette: { body:'#fcd34d', neck:'#fde047', head:'#fde047', spot1:'#b45309', spot2:'#b45309', spot3:'#b45309', spot4:'#b45309', earL:'#f59e0b', earR:'#f59e0b', belly:'#fef9c3', leg1:'#fbbf24', leg2:'#fbbf24' }
+    },
+    {
+      id: 'ani_fish', name: 'Happy Fish', ml: 'മീൻ', emoji: '🐠',
+      desc: 'Paint the rainbow fish and watch it swim with rising bubbles!',
+      palette: { body:'#38bdf8', stripe1:'#fb923c', stripe2:'#facc15', tail:'#f472b6', topFin:'#fb7185', sideFin:'#a78bfa' }
+    },
+    {
+      id: 'ani_duck', name: 'Little Duck', ml: 'താറാവ്', emoji: '🦆',
+      desc: 'Color the cute duckling and watch it bob on rippling water!',
+      palette: { body:'#fde047', head:'#fef08a', wing:'#facc15', beak:'#fb923c', water:'#60a5fa' }
+    }
+  ];
+
+  const FREE_BOARDS = [
+    { id: 'fb_blank', name: 'Blank Paper', sub: 'Free Draw', emoji: '📄', desc: 'Draw, color, stamp, and write anything freely with Color Pencil, Crayon & Paint!' },
+    { id: 'fb_ruled', name: 'Ruled Lines', sub: 'Writing Pad', emoji: '📝', desc: 'Practice writing Malayalam Swaraksharam, ABCD, words, or numbers on ruled lines!' },
+    { id: 'fb_grid',  name: 'Math Grid', sub: 'Squares', emoji: '🟦', desc: 'Draw houses, patterns, shapes, or neat numbers inside the grid boxes!' },
+    { id: 'fb_house', name: 'House Scene', sub: 'Color Page', emoji: '🏡', desc: 'Color the sunny house outline using Magic Fill, Color Pencil, or Crayon!' },
+    { id: 'fb_flower',name: 'Garden Scene', sub: 'Color Page', emoji: '🌸', desc: 'Paint the big smiling flower, clouds, and sunshine however you like!' },
+    { id: 'fb_rocket',name: 'Space Rocket', sub: 'Color Page', emoji: '🚀', desc: 'Color the rocket ship, planets, and stars — then add glitter and stamps!' }
+  ];
+
+  const COLORS = [
+    '#ff4d6d', '#ff8c00', '#ffd000', '#2ec4b6',
+    '#3a86ff', '#8338ec', '#ff70a6', '#8d5524',
+    '#52b788', '#334155'
+  ];
+  const MINI_COLORS = ['#ff4d6d', '#3a86ff', '#2ec4b6', '#ff8c00', '#8338ec', '#1e293b'];
+
+  /* =========================================================
+     2. STATE
+     ========================================================= */
+  const state = {
+    mode: 'swaraksharam',
+    index: { swaraksharam: 0, abcd: 0, numbers: 0, colorquiz: 0, animals: 0, freeboard: 0 },
+    tool: 'pencil',
+    quizTool: 'crayon',
+    quizPickedColorId: null,
+    animalTool: 'fill',
+    freeTool: 'pencil',
+    brushScale: 1,
+    activeStamp: '⭐',
+    color: COLORS[0],
+    slateMode: false,
+    soundOn: true,
+    stars: 0,
+    completed: {},
+    animalColors: {},
+    animalAlive: false,
+    tracePct: 0,
+    celebratedCurrent: false,
+    spokeOnWriteStart: false,
+    audioUnlocked: false,
+    countedSet: new Set(),
+    miniColor: MINI_COLORS[0],
+    miniTool: 'pencil',
+    miniSlate: false
+  };
+
+  try {
+    const saved = JSON.parse(localStorage.getItem('prekg_studio_v1') || 'null');
+    if (saved) {
+      state.stars = Number(saved.stars) || 0;
+      state.completed = saved.completed || {};
+    }
+  } catch (_) {}
+
+  function saveState() {
+    try {
+      localStorage.setItem('prekg_studio_v1', JSON.stringify({
+        stars: state.stars,
+        completed: state.completed
+      }));
+    } catch (_) {}
+  }
+
+  /* =========================================================
+     3. WEB AUDIO SYNTHESIZER & SPEECH ENGINE
+     ========================================================= */
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!state.soundOn) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playTone(freq, duration = 0.14, type = 'sine', gainVal = 0.14, delay = 0) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  function playClick() { playTone(580, 0.07, 'triangle', 0.1); }
+  function playWrongHint() {
+    playTone(280, 0.12, 'sine', 0.1, 0);
+    playTone(230, 0.14, 'sine', 0.1, 0.1);
+  }
+  function playSplash() {
+    playTone(340, 0.08, 'sine', 0.12, 0);
+    playTone(520, 0.12, 'sine', 0.11, 0.04);
+  }
+  function playPop() {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(320, now);
+    osc.frequency.exponentialRampToValueAtTime(920, now + 0.065);
+    g.gain.setValueAtTime(0.14, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.08);
+  }
+  function playFanfare() {
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((n, i) => playTone(n, 0.22, 'triangle', 0.14, i * 0.09));
+  }
+
+  let lastScratchAt = 0;
+  function playPencilScratch() {
+    const nowMs = performance.now();
+    if (nowMs - lastScratchAt < 80) return;
+    lastScratchAt = nowMs;
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const bufferSize = Math.floor(ctx.sampleRate * 0.032);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * 0.35;
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 1900 + Math.random() * 600;
+    const g = ctx.createGain();
+    g.gain.value = 0.032;
+    src.connect(filter);
+    filter.connect(g);
+    g.connect(ctx.destination);
+    src.start();
+  }
+
+  let cachedEnglishVoice = null;
+  function pickEnglishVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    if (!voices.length) return null;
+    return (
+      voices.find(v => v.lang === 'en-US' && /google|samantha|natural|zira|aria/i.test(v.name)) ||
+      voices.find(v => v.lang && v.lang.toLowerCase().startsWith('en-us')) ||
+      voices.find(v => v.lang && v.lang.toLowerCase().startsWith('en')) ||
+      voices[0]
+    );
+  }
+  if ('speechSynthesis' in window && window.speechSynthesis.onvoiceschanged !== undefined) {
+    window.speechSynthesis.onvoiceschanged = () => { cachedEnglishVoice = pickEnglishVoice(); };
+  }
+
+  function unlockAudioOnce() {
+    if (state.audioUnlocked) return;
+    state.audioUnlocked = true;
+    ensureAudio();
+    cachedEnglishVoice = pickEnglishVoice();
+  }
+  window.addEventListener('pointerdown', unlockAudioOnce, { once: true, passive: true });
+  window.addEventListener('touchstart', unlockAudioOnce, { once: true, passive: true });
+
+  function speakText(text) {
+    if (!state.soundOn) return;
+    ensureAudio();
+    LSVoice.say({ t: text, l: 'en' });
+  }
+  function speakParts(parts) {
+    if (!state.soundOn) return;
+    ensureAudio();
+    LSVoice.say(parts).then(ok => { if (ok === false) showToast('🔇 ശബ്ദം കിട്ടിയില്ല'); });
+  }
+
+  function speakWritingLetterSound() {
+    const item = getCurrentItem();
+    if (!item) return;
+    playTone(587.33, 0.11, 'triangle', 0.12);
+    if (state.mode === 'swaraksharam') {
+      speakParts({ t: item.speakMl, l: 'ml' });
+    } else if (state.mode === 'abcd') {
+      speakText(`${item.traceGlyph}. ${item.speakEn}`);
+    } else if (state.mode === 'numbers') {
+      speakParts([{ t: item.speakEn, l: 'en' }, { t: item.speakMl, l: 'ml' }]);
+    } else if (state.mode === 'colorquiz') {
+      speakText(item.speakEn);
+    } else if (state.mode === 'animals' || state.mode === 'freeboard') {
+      speakText(item.name);
+    }
+  }
+
+  function speakCurrentItem() {
+    speakWritingLetterSound();
+  }
+
+  /* =========================================================
+     4. DOM REFERENCES & CANVAS SETUP
+     ========================================================= */
+  const el = {
+    starCount: document.getElementById('starCount'),
+    boardThemeBtn: document.getElementById('boardThemeBtn'),
+    soundToggleBtn: document.getElementById('soundToggleBtn'),
+    modeTabs: document.querySelectorAll('.mode-tab'),
+    selectorTitle: document.getElementById('selectorTitle'),
+    selectorProgress: document.getElementById('selectorProgress'),
+    charGrid: document.getElementById('charGrid'),
+    mascotBtn: document.getElementById('mascotBtn'),
+    itemTitle: document.getElementById('itemTitle'),
+    itemDesc: document.getElementById('itemDesc'),
+    speakBtn: document.getElementById('speakBtn'),
+    traceProgressWrap: document.getElementById('traceProgressWrap'),
+    progressLabel: document.getElementById('progressLabel'),
+    traceProgressFill: document.getElementById('traceProgressFill'),
+    tracePct: document.getElementById('tracePct'),
+    countBar: document.getElementById('countBar'),
+    colorQuizBar: document.getElementById('colorQuizBar'),
+    colorQuizInstruction: document.getElementById('colorQuizInstruction'),
+    colorQuizStatus: document.getElementById('colorQuizStatus'),
+    colorQuizPalette: document.getElementById('colorQuizPalette'),
+    stampBar: document.getElementById('stampBar'),
+    boardInner: document.getElementById('boardInner'),
+    boardToast: document.getElementById('boardToast'),
+    paperCanvas: document.getElementById('paperCanvas'),
+    drawCanvas: document.getElementById('drawCanvas'),
+    fxCanvas: document.getElementById('fxCanvas'),
+    animalStageWrap: document.getElementById('animalStageWrap'),
+    writingToolbar: document.getElementById('writingToolbar'),
+    colorQuizToolbar: document.getElementById('colorQuizToolbar'),
+    animalToolbar: document.getElementById('animalToolbar'),
+    freeToolbar: document.getElementById('freeToolbar'),
+    writingSwatches: document.getElementById('writingSwatches'),
+    animalSwatches: document.getElementById('animalSwatches'),
+    freeSwatches: document.getElementById('freeSwatches'),
+    demoBtn: document.getElementById('demoBtn'),
+    clearBtn: document.getElementById('clearBtn'),
+    nextBtn: document.getElementById('nextBtn'),
+    quizClearBtn: document.getElementById('quizClearBtn'),
+    quizNextBtn: document.getElementById('quizNextBtn'),
+    aliveBtn: document.getElementById('aliveBtn'),
+    autoColorBtn: document.getElementById('autoColorBtn'),
+    animalClearBtn: document.getElementById('animalClearBtn'),
+    freeUndoBtn: document.getElementById('freeUndoBtn'),
+    freeClearBtn: document.getElementById('freeClearBtn'),
+    freeSaveBtn: document.getElementById('freeSaveBtn'),
+    miniCanvasWrap: document.getElementById('miniCanvasWrap'),
+    miniCanvas: document.getElementById('miniCanvas'),
+    miniSwatches: document.getElementById('miniSwatches'),
+    miniPencilBtn: document.getElementById('miniPencilBtn'),
+    miniEraserBtn: document.getElementById('miniEraserBtn'),
+    miniClearBtn: document.getElementById('miniClearBtn'),
+    miniSlateBtn: document.getElementById('miniSlateBtn')
+  };
+
+  const paperCtx = el.paperCanvas.getContext('2d');
+  const drawCtx = el.drawCanvas.getContext('2d', { willReadFrequently: true });
+  const fxCtx = el.fxCanvas.getContext('2d');
+  const miniCtx = el.miniCanvas.getContext('2d');
+
+  let boardW = 600, boardH = 365, dpr = 1;
+  let stencilMask = null;
+  let stencilTotal = 0;
+  let coveredMask = null;
+  let coveredCount = 0;
+  let demoPath = [];
+  let freeUndoStack = [];
+  let activePointer = null;
+  let quizClipPath = null; // Path2D for keeping drag-coloring neatly inside Banana/Apple/Leaf etc.
+
+  function getList(mode = state.mode) {
+    if (mode === 'swaraksharam') return SWARAKSHARAM;
+    if (mode === 'abcd') return ABCD;
+    if (mode === 'numbers') return NUMBERS;
+    if (mode === 'colorquiz') return COLOR_CHALLENGES;
+    if (mode === 'animals') return ANIMALS;
+    return FREE_BOARDS;
+  }
+
+  function getCurrentItem() {
+    const list = getList();
+    return list[state.index[state.mode]] || list[0];
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    el.boardToast.textContent = msg;
+    el.boardToast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.boardToast.classList.remove('show'), 2200);
+  }
+
+  /* =========================================================
+     5. CANVAS SIZING, PAPER, STENCIL & SAMPLE COLORING IMAGES
+     ========================================================= */
+  let boardKey = '', miniKey = '';
+  function resizeCanvases() {
+    const rect = el.boardInner.getBoundingClientRect();
+    const key = Math.floor(rect.width) + 'x' + Math.floor(rect.height);
+    if (key === boardKey) { resizeMiniCanvas(); return; }
+    let old = null; const oW = boardW, oH = boardH;
+    if (boardKey) { old = document.createElement('canvas'); old.width = el.drawCanvas.width; old.height = el.drawCanvas.height; if (old.width && old.height) old.getContext('2d').drawImage(el.drawCanvas, 0, 0); else old = null; }
+    boardKey = key;
+    boardW = Math.max(280, Math.floor(rect.width));
+    boardH = Math.max(240, Math.floor(rect.height));
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    [el.paperCanvas, el.drawCanvas, el.fxCanvas].forEach(c => {
+      c.width = Math.floor(boardW * dpr);
+      c.height = Math.floor(boardH * dpr);
+      c.style.width = boardW + 'px';
+      c.style.height = boardH + 'px';
+    });
+
+    paperCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    renderPaperAndStencil();
+    if (old) {
+      const k = Math.min(boardW / oW, boardH / oH);
+      drawCtx.drawImage(old, boardW / 2 - oW * k / 2, boardH / 2 - oH * k / 2, oW * k, oH * k);
+      if (state.mode === 'freeboard') pushFreeUndo();
+    }
+    resizeMiniCanvas();
+  }
+
+  function resizeMiniCanvas() {
+    const r = el.miniCanvasWrap.getBoundingClientRect();
+    const key = Math.floor(r.width) + 'x' + Math.floor(r.height);
+    if (key === miniKey) return;
+    miniKey = key;
+    const mw = Math.max(180, Math.floor(r.width));
+    const mh = Math.max(120, Math.floor(r.height));
+    el.miniCanvas.width = Math.floor(mw * dpr);
+    el.miniCanvas.height = Math.floor(mh * dpr);
+    miniCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawMiniBackground();
+  }
+
+  function drawMiniBackground() {
+    const r = el.miniCanvasWrap.getBoundingClientRect();
+    const mw = Math.max(180, Math.floor(r.width));
+    const mh = Math.max(120, Math.floor(r.height));
+    miniCtx.clearRect(0, 0, mw, mh);
+    miniCtx.fillStyle = state.miniSlate ? '#1f2f29' : '#fffdf7';
+    miniCtx.fillRect(0, 0, mw, mh);
+    miniCtx.strokeStyle = state.miniSlate ? 'rgba(255,255,255,0.14)' : 'rgba(100,160,230,0.25)';
+    miniCtx.lineWidth = 1.2;
+    [mh * 0.28, mh * 0.56, mh * 0.82].forEach(y => {
+      miniCtx.beginPath(); miniCtx.moveTo(10, y); miniCtx.lineTo(mw - 10, y); miniCtx.stroke();
+    });
+  }
+
+  function drawPaperTexture(ctx) {
+    ctx.clearRect(0, 0, boardW, boardH);
+    if (state.slateMode) {
+      const grad = ctx.createRadialGradient(boardW * 0.5, boardH * 0.45, 20, boardW * 0.5, boardH * 0.5, boardW * 0.75);
+      grad.addColorStop(0, '#2e443d');
+      grad.addColorStop(1, '#1a2924');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, boardW, boardH);
+      ctx.fillStyle = 'rgba(255,255,255,0.035)';
+      for (let i = 0; i < 240; i++) ctx.fillRect((i * 73.1) % boardW, (i * 41.7) % boardH, 2, 2);
+    } else {
+      ctx.fillStyle = '#fffdf7';
+      ctx.fillRect(0, 0, boardW, boardH);
+      ctx.fillStyle = 'rgba(180, 156, 120, 0.055)';
+      for (let i = 0; i < 320; i++) ctx.fillRect((i * 97.3) % boardW, (i * 53.9) % boardH, (i % 3) + 1, 1);
+    }
+  }
+
+  /* Build crisp Path2D sample shapes for Guided Color Challenge (Banana, Apple, Leaf, etc.) */
+  function buildColorQuizShape(id) {
+    const cx = boardW / 2;
+    const cy = boardH / 2 + 8;
+    const s = Math.min(boardW, boardH) / 340;
+    const p = new Path2D();
+
+    if (id === 'cq_banana') {
+      // Big curved friendly Banana
+      p.moveTo(cx - 105 * s, cy + 45 * s);
+      p.bezierCurveTo(cx - 45 * s, cy + 125 * s, cx + 115 * s, cy + 95 * s, cx + 125 * s, cy - 65 * s);
+      p.bezierCurveTo(cx + 128 * s, cy - 95 * s, cx + 98 * s, cy - 110 * s, cx + 84 * s, cy - 82 * s);
+      p.bezierCurveTo(cx + 66 * s, cy + 20 * s, cx - 22 * s, cy + 52 * s, cx - 94 * s, cy + 16 * s);
+      p.bezierCurveTo(cx - 116 * s, cy + 6 * s, cx - 122 * s, cy + 28 * s, cx - 105 * s, cy + 45 * s);
+      p.closePath();
+    } else if (id === 'cq_apple') {
+      p.moveTo(cx, cy - 75 * s);
+      p.bezierCurveTo(cx - 95 * s, cy - 115 * s, cx - 135 * s, cy + 20 * s, cx - 55 * s, cy + 100 * s);
+      p.bezierCurveTo(cx - 20 * s, cy + 122 * s, cx - 5 * s, cy + 95 * s, cx, cy + 95 * s);
+      p.bezierCurveTo(cx + 5 * s, cy + 95 * s, cx + 20 * s, cy + 122 * s, cx + 55 * s, cy + 100 * s);
+      p.bezierCurveTo(cx + 135 * s, cy + 20 * s, cx + 95 * s, cy - 115 * s, cx, cy - 75 * s);
+      p.closePath();
+    } else if (id === 'cq_leaf') {
+      p.moveTo(cx - 120 * s, cy + 65 * s);
+      p.bezierCurveTo(cx - 110 * s, cy - 95 * s, cx + 40 * s, cy - 115 * s, cx + 130 * s, cy - 60 * s);
+      p.bezierCurveTo(cx + 105 * s, cy + 85 * s, cx - 25 * s, cy + 115 * s, cx - 120 * s, cy + 65 * s);
+      p.closePath();
+    } else if (id === 'cq_orange') {
+      p.arc(cx, cy + 8 * s, 98 * s, 0, Math.PI * 2);
+    } else if (id === 'cq_whale') {
+      p.moveTo(cx - 120 * s, cy + 35 * s);
+      p.bezierCurveTo(cx - 125 * s, cy - 85 * s, cx + 35 * s, cy - 95 * s, cx + 75 * s, cy + 10 * s);
+      p.quadraticCurveTo(cx + 105 * s, cy + 15 * s, cx + 135 * s, cy - 35 * s);
+      p.quadraticCurveTo(cx + 145 * s, cy + 15 * s, cx + 110 * s, cy + 45 * s);
+      p.quadraticCurveTo(cx + 145 * s, cy + 65 * s, cx + 120 * s, cy + 88 * s);
+      p.quadraticCurveTo(cx + 80 * s, cy + 75 * s, cx + 65 * s, cy + 55 * s);
+      p.bezierCurveTo(cx + 10 * s, cy + 95 * s, cx - 115 * s, cy + 95 * s, cx - 120 * s, cy + 35 * s);
+      p.closePath();
+    } else if (id === 'cq_grapes') {
+      const pts = [
+        [-44,-48], [0,-48], [44,-48],
+        [-64,-8], [-22,-8], [22,-8], [64,-8],
+        [-42,32], [0,32], [42,32],
+        [-22,72], [22,72], [0,104]
+      ];
+      pts.forEach(([dx, dy]) => {
+        p.moveTo(cx + dx * s + 26 * s, cy + dy * s);
+        p.arc(cx + dx * s, cy + dy * s, 26 * s, 0, Math.PI * 2);
+      });
+    } else if (id === 'cq_sun') {
+      p.arc(cx, cy, 82 * s, 0, Math.PI * 2);
+    } else {
+      // Pink flower petals
+      for (let i = 0; i < 6; i++) {
+        const ang = (Math.PI * 2 * i) / 6;
+        const px = cx + Math.cos(ang) * 62 * s;
+        const py = cy + Math.sin(ang) * 62 * s;
+        p.moveTo(px + 42 * s, py);
+        p.arc(px, py, 42 * s, 0, Math.PI * 2);
+      }
+      p.moveTo(cx + 42 * s, cy);
+      p.arc(cx, cy, 42 * s, 0, Math.PI * 2);
+    }
+    return p;
+  }
+
+  function renderColorQuizBase() {
+    const item = getCurrentItem();
+    const cx = boardW / 2;
+    const cy = boardH / 2 + 8;
+    const s = Math.min(boardW, boardH) / 340;
+    quizClipPath = buildColorQuizShape(item.id);
+
+    // Draw clean white fill + bold friendly outline on paperCanvas
+    paperCtx.save();
+    paperCtx.fillStyle = '#ffffff';
+    paperCtx.fill(quizClipPath);
+    paperCtx.lineWidth = 6;
+    paperCtx.strokeStyle = state.slateMode ? '#f1f5f9' : '#2b3445';
+    paperCtx.stroke(quizClipPath);
+
+    // Add cute extra details (stem, sun rays, cute eyes)
+    paperCtx.lineWidth = 5;
+    paperCtx.lineCap = 'round';
+    if (item.id === 'cq_banana') {
+      // Brown stem tip
+      paperCtx.fillStyle = '#78350f';
+      paperCtx.beginPath();
+      paperCtx.roundRect(cx + 92 * s, cy - 118 * s, 18 * s, 26 * s, 6);
+      paperCtx.fill();
+      paperCtx.stroke();
+    } else if (item.id === 'cq_apple' || item.id === 'cq_orange') {
+      paperCtx.beginPath();
+      paperCtx.moveTo(cx, cy - 75 * s);
+      paperCtx.quadraticCurveTo(cx + 8 * s, cy - 115 * s, cx + 22 * s, cy - 122 * s);
+      paperCtx.stroke();
+      paperCtx.fillStyle = '#22c55e';
+      paperCtx.beginPath();
+      paperCtx.ellipse(cx + 34 * s, cy - 98 * s, 24 * s, 12 * s, -0.4, 0, Math.PI * 2);
+      paperCtx.fill(); paperCtx.stroke();
+    } else if (item.id === 'cq_sun') {
+      for (let i = 0; i < 12; i++) {
+        const ang = (Math.PI * 2 * i) / 12;
+        paperCtx.beginPath();
+        paperCtx.moveTo(cx + Math.cos(ang) * 94 * s, cy + Math.sin(ang) * 94 * s);
+        paperCtx.lineTo(cx + Math.cos(ang) * 124 * s, cy + Math.sin(ang) * 124 * s);
+        paperCtx.strokeStyle = '#f59e0b';
+        paperCtx.stroke();
+      }
+    } else if (item.id === 'cq_leaf') {
+      paperCtx.beginPath();
+      paperCtx.moveTo(cx - 120 * s, cy + 65 * s);
+      paperCtx.quadraticCurveTo(cx, cy + 12 * s, cx + 115 * s, cy - 52 * s);
+      paperCtx.strokeStyle = 'rgba(43,52,69,0.4)';
+      paperCtx.stroke();
+    }
+    paperCtx.restore();
+
+    // Build coverage mask for drag-to-color progress!
+    const off = document.createElement('canvas');
+    off.width = boardW;
+    off.height = boardH;
+    const octx = off.getContext('2d');
+    octx.fillStyle = '#000';
+    octx.fill(quizClipPath);
+    const img = octx.getImageData(0, 0, boardW, boardH).data;
+    const step = 10;
+    const gw = Math.ceil(boardW / step);
+    const gh = Math.ceil(boardH / step);
+    stencilMask = new Uint8Array(gw * gh);
+    coveredMask = new Uint8Array(gw * gh);
+    stencilTotal = 0;
+    coveredCount = 0;
+    for (let gy = 0; gy < gh; gy++) {
+      for (let gx = 0; gx < gw; gx++) {
+        const px = Math.min(boardW - 1, gx * step + 5);
+        const py = Math.min(boardH - 1, gy * step + 5);
+        if (img[(py * boardW + px) * 4 + 3] > 80) {
+          stencilMask[gy * gw + gx] = 1;
+          stencilTotal++;
+        }
+      }
+    }
+  }
+
+  function drawFreeBoardTemplate(templateId) {
+    const lineCol = state.slateMode ? 'rgba(255,255,255,0.22)' : 'rgba(90, 155, 230, 0.28)';
+    const outlineCol = state.slateMode ? '#f1f5f9' : '#2b3445';
+
+    if (templateId === 'fb_ruled') {
+      paperCtx.save();
+      paperCtx.strokeStyle = lineCol;
+      paperCtx.lineWidth = 1.6;
+      for (let y = 44; y < boardH - 20; y += 36) {
+        paperCtx.beginPath(); paperCtx.moveTo(24, y); paperCtx.lineTo(boardW - 24, y); paperCtx.stroke();
+      }
+      paperCtx.strokeStyle = 'rgba(255, 100, 100, 0.35)';
+      paperCtx.beginPath(); paperCtx.moveTo(56, 16); paperCtx.lineTo(56, boardH - 16); paperCtx.stroke();
+      paperCtx.restore();
+      return;
+    }
+    if (templateId === 'fb_grid') {
+      paperCtx.save();
+      paperCtx.strokeStyle = lineCol;
+      paperCtx.lineWidth = 1.2;
+      for (let x = 32; x < boardW; x += 32) { paperCtx.beginPath(); paperCtx.moveTo(x, 0); paperCtx.lineTo(x, boardH); paperCtx.stroke(); }
+      for (let y = 32; y < boardH; y += 32) { paperCtx.beginPath(); paperCtx.moveTo(0, y); paperCtx.lineTo(boardW, y); paperCtx.stroke(); }
+      paperCtx.restore();
+      return;
+    }
+    if (templateId === 'fb_house' || templateId === 'fb_flower' || templateId === 'fb_rocket') {
+      drawCtx.save();
+      drawCtx.strokeStyle = outlineCol;
+      drawCtx.lineWidth = 5;
+      drawCtx.lineCap = 'round';
+      drawCtx.lineJoin = 'round';
+      const cx = boardW / 2, cy = boardH / 2;
+
+      if (templateId === 'fb_house') {
+        drawCtx.beginPath(); drawCtx.moveTo(20, cy + 115); drawCtx.lineTo(boardW - 20, cy + 115); drawCtx.stroke();
+        drawCtx.strokeRect(cx - 105, cy - 15, 210, 130);
+        drawCtx.beginPath(); drawCtx.moveTo(cx - 125, cy - 15); drawCtx.lineTo(cx, cy - 115); drawCtx.lineTo(cx + 125, cy - 15); drawCtx.closePath(); drawCtx.stroke();
+        drawCtx.strokeRect(cx - 28, cy + 35, 56, 80);
+        drawCtx.strokeRect(cx - 84, cy + 12, 38, 38);
+        drawCtx.strokeRect(cx + 46, cy + 12, 38, 38);
+        drawCtx.beginPath(); drawCtx.arc(cx + 170, cy - 105, 34, 0, Math.PI * 2); drawCtx.stroke();
+        drawCtx.strokeRect(cx - 195, cy + 45, 24, 70);
+        drawCtx.beginPath(); drawCtx.arc(cx - 183, cy + 15, 42, 0, Math.PI * 2); drawCtx.stroke();
+      } else if (templateId === 'fb_flower') {
+        drawCtx.beginPath(); drawCtx.moveTo(cx, cy + 25); drawCtx.lineTo(cx, cy + 145); drawCtx.stroke();
+        drawCtx.beginPath(); drawCtx.ellipse(cx - 42, cy + 90, 34, 18, -0.4, 0, Math.PI * 2); drawCtx.stroke();
+        drawCtx.beginPath(); drawCtx.ellipse(cx + 42, cy + 90, 34, 18, 0.4, 0, Math.PI * 2); drawCtx.stroke();
+        for (let i = 0; i < 6; i++) {
+          const ang = (Math.PI * 2 * i) / 6;
+          drawCtx.beginPath(); drawCtx.arc(cx + Math.cos(ang) * 58, cy - 35 + Math.sin(ang) * 58, 36, 0, Math.PI * 2); drawCtx.stroke();
+        }
+        drawCtx.fillStyle = state.slateMode ? '#2b3d37' : '#fffdf7';
+        drawCtx.beginPath(); drawCtx.arc(cx, cy - 35, 38, 0, Math.PI * 2); drawCtx.fill(); drawCtx.stroke();
+      } else if (templateId === 'fb_rocket') {
+        drawCtx.beginPath();
+        drawCtx.moveTo(cx, cy - 130);
+        drawCtx.quadraticCurveTo(cx + 58, cy - 60, cx + 48, cy + 65);
+        drawCtx.lineTo(cx - 48, cy + 65);
+        drawCtx.quadraticCurveTo(cx - 58, cy - 60, cx, cy - 130);
+        drawCtx.closePath(); drawCtx.stroke();
+        drawCtx.beginPath(); drawCtx.arc(cx, cy - 32, 24, 0, Math.PI * 2); drawCtx.stroke();
+        drawCtx.beginPath(); drawCtx.moveTo(cx - 48, cy + 12); drawCtx.lineTo(cx - 92, cy + 75); drawCtx.lineTo(cx - 48, cy + 65); drawCtx.closePath(); drawCtx.stroke();
+        drawCtx.beginPath(); drawCtx.moveTo(cx + 48, cy + 12); drawCtx.lineTo(cx + 92, cy + 75); drawCtx.lineTo(cx + 48, cy + 65); drawCtx.closePath(); drawCtx.stroke();
+        drawCtx.beginPath(); drawCtx.moveTo(cx - 24, cy + 65); drawCtx.lineTo(cx, cy + 128); drawCtx.lineTo(cx + 24, cy + 65); drawCtx.closePath(); drawCtx.stroke();
+        drawCtx.beginPath(); drawCtx.arc(cx + 165, cy - 75, 34, 0, Math.PI * 2); drawCtx.stroke();
+        drawCtx.beginPath(); drawCtx.ellipse(cx + 165, cy - 75, 58, 14, -0.3, 0, Math.PI * 2); drawCtx.stroke();
+      }
+      drawCtx.restore();
+    }
+  }
+
+  function getGlyphFontSpec(item) {
+    const text = item.traceGlyph || item.glyph;
+    const baseSize = Math.min(boardW * 0.52, boardH * 0.66);
+    const fontSize = text.length > 1 ? Math.floor(baseSize * 0.78) : Math.floor(baseSize);
+    const fontFamily = state.mode === 'swaraksharam'
+      ? '"Noto Sans Malayalam", "Kartika", "Nirmala UI", sans-serif'
+      : '"Nunito", "Comic Sans MS", "Inter", system-ui, sans-serif';
+    return { text, fontSize, fontFamily };
+  }
+
+  function renderPaperAndStencil() {
+    drawPaperTexture(paperCtx);
+    drawCtx.clearRect(0, 0, boardW, boardH);
+    state.tracePct = 0;
+    state.celebratedCurrent = false;
+    state.spokeOnWriteStart = false;
+    updateTraceProgressUI(0);
+    freeUndoStack = [];
+    quizClipPath = null;
+
+    if (state.mode === 'animals') {
+      if (!state.slateMode) {
+        const sky = paperCtx.createLinearGradient(0, 0, 0, boardH);
+        sky.addColorStop(0, '#eef9ff'); sky.addColorStop(0.72, '#f9fdff');
+        sky.addColorStop(0.73, '#e4f9dc'); sky.addColorStop(1, '#cef2c2');
+        paperCtx.fillStyle = sky; paperCtx.fillRect(0, 0, boardW, boardH);
+      }
+      stencilMask = null; demoPath = [];
+      return;
+    }
+
+    if (state.mode === 'colorquiz') {
+      demoPath = [];
+      renderColorQuizBase();
+      return;
+    }
+
+    if (state.mode === 'freeboard') {
+      stencilMask = null; demoPath = [];
+      drawFreeBoardTemplate(getCurrentItem().id);
+      pushFreeUndo();
+      return;
+    }
+
+    // Notebook / Slate Guidelines
+    const lineColor = state.slateMode ? 'rgba(255,255,255,0.14)' : 'rgba(100, 160, 230, 0.25)';
+    const midLineColor = state.slateMode ? 'rgba(255,215,120,0.22)' : 'rgba(255, 110, 110, 0.25)';
+    const topY = boardH * 0.2, midY = boardH * 0.5, botY = boardH * 0.8;
+
+    paperCtx.save();
+    paperCtx.lineWidth = 2; paperCtx.strokeStyle = lineColor;
+    [topY, botY].forEach(y => { paperCtx.beginPath(); paperCtx.moveTo(22, y); paperCtx.lineTo(boardW - 22, y); paperCtx.stroke(); });
+    paperCtx.strokeStyle = midLineColor; paperCtx.setLineDash([8, 8]);
+    paperCtx.beginPath(); paperCtx.moveTo(22, midY); paperCtx.lineTo(boardW - 22, midY); paperCtx.stroke();
+    paperCtx.restore();
+
+    const item = getCurrentItem();
+    const { text, fontSize, fontFamily } = getGlyphFontSpec(item);
+
+    paperCtx.save();
+    paperCtx.font = `800 ${fontSize}px ${fontFamily}`;
+    paperCtx.textAlign = 'center'; paperCtx.textBaseline = 'middle';
+    paperCtx.fillStyle = state.slateMode ? 'rgba(255, 255, 255, 0.10)' : 'rgba(58, 134, 255, 0.09)';
+    paperCtx.fillText(text, boardW / 2, boardH / 2 + 6);
+    paperCtx.lineWidth = 3; paperCtx.setLineDash([7, 6]);
+    paperCtx.strokeStyle = state.slateMode ? 'rgba(255, 255, 255, 0.42)' : 'rgba(58, 134, 255, 0.42)';
+    paperCtx.strokeText(text, boardW / 2, boardH / 2 + 6);
+    paperCtx.restore();
+
+    buildStencilAndDemoPath(text, fontSize, fontFamily);
+  }
+
+  function buildStencilAndDemoPath(text, fontSize, fontFamily) {
+    const off = document.createElement('canvas');
+    off.width = boardW; off.height = boardH;
+    const octx = off.getContext('2d');
+    octx.font = `800 ${fontSize}px ${fontFamily}`;
+    octx.textAlign = 'center'; octx.textBaseline = 'middle'; octx.fillStyle = '#000';
+    octx.fillText(text, boardW / 2, boardH / 2 + 6);
+
+    const img = octx.getImageData(0, 0, boardW, boardH).data;
+    const step = 8;
+    const gw = Math.ceil(boardW / step), gh = Math.ceil(boardH / step);
+    stencilMask = new Uint8Array(gw * gh);
+    coveredMask = new Uint8Array(gw * gh);
+    stencilTotal = 0; coveredCount = 0;
+
+    const pts = [];
+    for (let gy = 0; gy < gh; gy++) {
+      for (let gx = 0; gx < gw; gx++) {
+        const px = Math.min(boardW - 1, gx * step + 4);
+        const py = Math.min(boardH - 1, gy * step + 4);
+        if (img[(py * boardW + px) * 4 + 3] > 80) {
+          stencilMask[gy * gw + gx] = 1; stencilTotal++;
+          if (gx % 2 === 0 && gy % 2 === 0) pts.push({ x: px, y: py, used: false });
+        }
+      }
+    }
+
+    demoPath = [];
+    if (pts.length > 0) {
+      pts.sort((a, b) => (a.x * 0.7 + a.y) - (b.x * 0.7 + b.y));
+      let remaining = pts.length;
+      while (remaining > 0) {
+        const startIdx = pts.findIndex(p => !p.used);
+        if (startIdx === -1) break;
+        const stroke = [];
+        let curr = pts[startIdx]; curr.used = true; remaining--;
+        stroke.push({ x: curr.x, y: curr.y });
+        while (true) {
+          let bestIdx = -1, bestDist = 36;
+          for (let i = 0; i < pts.length; i++) {
+            if (pts[i].used) continue;
+            const d = Math.hypot(pts[i].x - curr.x, pts[i].y - curr.y);
+            if (d < bestDist) { bestDist = d; bestIdx = i; }
+          }
+          if (bestIdx === -1) break;
+          curr = pts[bestIdx]; curr.used = true; remaining--;
+          stroke.push({ x: curr.x, y: curr.y });
+        }
+        if (stroke.length >= 2) {
+          const smooth = stroke.map((p, idx) => {
+            const prev = stroke[Math.max(0, idx - 1)];
+            const next = stroke[Math.min(stroke.length - 1, idx + 1)];
+            return { x: (prev.x + p.x * 2 + next.x) / 4, y: (prev.y + p.y * 2 + next.y) / 4 };
+          });
+          demoPath.push(smooth);
+        }
+      }
+    }
+  }
+
+  /* =========================================================
+     6. REALISTIC DRAWING ENGINE
+     ========================================================= */
+  let isDrawing = false;
+  let lastPt = null;
+  const particles = [], bubbles = [], confetti = [], splashes = [];
+
+  function getCanvasPos(evt, targetCanvas = el.drawCanvas) {
+    const rect = targetCanvas.getBoundingClientRect();
+    const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+    const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+    return { x: clientX - rect.left, y: clientY - rect.top };
+  }
+
+  function hexToRgb(hex) {
+    const clean = hex.replace('#', '');
+    const num = parseInt(clean, 16);
+    return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+  }
+
+  function activeDrawTool() {
+    if (state.mode === 'animals') return state.animalTool;
+    if (state.mode === 'freeboard') return state.freeTool;
+    if (state.mode === 'colorquiz') return state.quizTool;
+    return state.tool;
+  }
+
+  function pushFreeUndo() {
+    if (state.mode !== 'freeboard') return;
+    try {
+      const snap = drawCtx.getImageData(0, 0, el.drawCanvas.width, el.drawCanvas.height);
+      freeUndoStack.push(snap);
+      if (freeUndoStack.length > 15) freeUndoStack.shift();
+    } catch (_) {}
+  }
+
+  function floodFillAt(x, y, fillHex) {
+    const w = el.drawCanvas.width, h = el.drawCanvas.height;
+    const sx = Math.floor(x * dpr), sy = Math.floor(y * dpr);
+    if (sx < 0 || sy < 0 || sx >= w || sy >= h) return;
+
+    const imgData = drawCtx.getImageData(0, 0, w, h);
+    const data = imgData.data;
+    const startIdx = (sy * w + sx) * 4;
+    const tr = data[startIdx], tg = data[startIdx + 1], tb = data[startIdx + 2], ta = data[startIdx + 3];
+    const fillRgb = hexToRgb(fillHex);
+
+    if (ta > 230 && Math.abs(tr - fillRgb.r) < 12 && Math.abs(tg - fillRgb.g) < 12 && Math.abs(tb - fillRgb.b) < 12) return;
+
+    const tol = 42;
+    const match = (idx) =>
+      Math.abs(data[idx] - tr) <= tol && Math.abs(data[idx + 1] - tg) <= tol &&
+      Math.abs(data[idx + 2] - tb) <= tol && Math.abs(data[idx + 3] - ta) <= tol;
+
+    const visited = new Uint8Array(w * h);
+    const stack = [sx, sy];
+    visited[sy * w + sx] = 1;
+
+    while (stack.length > 0) {
+      const cy = stack.pop(), cx = stack.pop();
+      const idx = (cy * w + cx) * 4;
+      data[idx] = fillRgb.r; data[idx + 1] = fillRgb.g; data[idx + 2] = fillRgb.b; data[idx + 3] = 255;
+
+      const neighbors = [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]];
+      for (const [nx, ny] of neighbors) {
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const pIdx = ny * w + nx;
+        if (visited[pIdx]) continue;
+        if (match(pIdx * 4)) { visited[pIdx] = 1; stack.push(nx, ny); }
+      }
+    }
+    drawCtx.putImageData(imgData, 0, 0);
+    playSplash();
+    spawnPaintSplash(x, y, fillHex);
+    pushFreeUndo();
+  }
+
+  function drawColorPencilSegment(ctx, p1, p2, colorHex, scale = 1) {
+    const rgb = hexToRgb(colorHex);
+    const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+    const steps = Math.max(1, Math.ceil(dist / 1.8));
+    const coreW = 3.4 * scale;
+    const spread = 4.8 * scale;
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineWidth = coreW;
+    ctx.strokeStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},0.76)`;
+    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+    ctx.restore();
+
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const cx = p1.x + (p2.x - p1.x) * t;
+      const cy = p1.y + (p2.y - p1.y) * t;
+      for (let g = 0; g < 6; g++) {
+        const ang = Math.random() * Math.PI * 2;
+        const r = Math.random() * spread;
+        ctx.fillStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${0.22 + Math.random() * 0.45})`;
+        ctx.fillRect(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r, 1.5, 1.5);
+      }
+    }
+  }
+
+  function drawRealisticSegment(p1, p2) {
+    const tool = activeDrawTool();
+    const scale = state.mode === 'freeboard' ? state.brushScale : (state.mode === 'colorquiz' ? 1.45 : 1);
+    const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+    const steps = Math.max(1, Math.ceil(dist / 3));
+
+    drawCtx.save();
+    // In Color Challenge mode, clip neatly inside the Banana / Apple / Leaf shape so Pre-KG kids stay inside the lines!
+    if (state.mode === 'colorquiz' && quizClipPath) {
+      drawCtx.clip(quizClipPath);
+    }
+
+    if (tool === 'eraser') {
+      drawCtx.globalCompositeOperation = 'destination-out';
+      drawCtx.lineCap = 'round';
+      drawCtx.lineWidth = 28 * scale;
+      drawCtx.beginPath(); drawCtx.moveTo(p1.x, p1.y); drawCtx.lineTo(p2.x, p2.y); drawCtx.stroke();
+      drawCtx.restore();
+      return;
+    }
+
+    const rgb = hexToRgb(state.color);
+
+    if (tool === 'pencil') {
+      drawColorPencilSegment(drawCtx, p1, p2, state.color, scale * 1.25);
+      playPencilScratch();
+    } else if (tool === 'crayon') {
+      const radius = 11.5 * scale;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const cx = p1.x + (p2.x - p1.x) * t;
+        const cy = p1.y + (p2.y - p1.y) * t;
+        for (let g = 0; g < 18; g++) {
+          const ang = Math.random() * Math.PI * 2;
+          const r = Math.sqrt(Math.random()) * radius;
+          drawCtx.fillStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${0.28 + Math.random() * 0.48})`;
+          drawCtx.fillRect(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r, 2.4 + Math.random() * 1.8, 2.4 + Math.random() * 1.8);
+        }
+      }
+      playPencilScratch();
+    } else if (tool === 'paint') {
+      drawCtx.lineCap = 'round'; drawCtx.lineJoin = 'round';
+      drawCtx.strokeStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},0.32)`; drawCtx.lineWidth = 26 * scale;
+      drawCtx.beginPath(); drawCtx.moveTo(p1.x, p1.y); drawCtx.lineTo(p2.x, p2.y); drawCtx.stroke();
+      drawCtx.strokeStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},0.55)`; drawCtx.lineWidth = 15 * scale;
+      drawCtx.beginPath(); drawCtx.moveTo(p1.x, p1.y); drawCtx.lineTo(p2.x, p2.y); drawCtx.stroke();
+    } else if (tool === 'glitter') {
+      const hue = (performance.now() * 0.12) % 360;
+      drawCtx.lineCap = 'round'; drawCtx.lineWidth = 15 * scale;
+      drawCtx.strokeStyle = `hsla(${hue}, 95%, 60%, 0.72)`;
+      drawCtx.shadowColor = `hsla(${hue}, 100%, 65%, 0.8)`; drawCtx.shadowBlur = 10;
+      drawCtx.beginPath(); drawCtx.moveTo(p1.x, p1.y); drawCtx.lineTo(p2.x, p2.y); drawCtx.stroke();
+      for (let k = 0; k < 2; k++) {
+        particles.push({
+          x: p2.x + (Math.random() - 0.5) * 18, y: p2.y + (Math.random() - 0.5) * 18,
+          vx: (Math.random() - 0.5) * 1.4, vy: -0.6 - Math.random() * 1.2,
+          size: 3 + Math.random() * 4, life: 1, color: `hsl(${(hue + Math.random() * 60) % 360}, 100%, 68%)`
+        });
+      }
+      playPencilScratch();
+    }
+    drawCtx.restore();
+
+    if (stencilMask && stencilTotal > 0) {
+      if (state.mode === 'colorquiz') {
+        const item = getCurrentItem();
+        if (state.quizPickedColorId === item.targetColorId) {
+          markStencilCoverage(p2.x, p2.y, 10, 3, 0.65);
+        }
+      } else if (state.mode !== 'animals' && state.mode !== 'freeboard') {
+        markStencilCoverage(p2.x, p2.y, 8, 2, 0.72);
+      }
+    }
+  }
+
+  function markStencilCoverage(x, y, step = 8, rad = 2, targetRatio = 0.72) {
+    const gw = Math.ceil(boardW / step);
+    const gh = Math.ceil(boardH / step);
+    const cgx = Math.floor(x / step);
+    const cgy = Math.floor(y / step);
+
+    for (let dy = -rad; dy <= rad; dy++) {
+      for (let dx = -rad; dx <= rad; dx++) {
+        const gx = cgx + dx, gy = cgy + dy;
+        if (gx < 0 || gy < 0 || gx >= gw || gy >= gh) continue;
+        const idx = gy * gw + gx;
+        if (stencilMask[idx] && !coveredMask[idx]) {
+          coveredMask[idx] = 1;
+          coveredCount++;
+        }
+      }
+    }
+
+    const pct = Math.min(100, Math.round((coveredCount / (stencilTotal * targetRatio)) * 100));
+    if (pct !== state.tracePct) {
+      state.tracePct = pct;
+      updateTraceProgressUI(pct);
+      if (pct >= 88 && !state.celebratedCurrent) {
+        state.celebratedCurrent = true;
+        onItemCompleted();
+      }
+    }
+  }
+
+  function updateTraceProgressUI(pct) {
+    el.traceProgressFill.style.width = pct + '%';
+    el.tracePct.textContent = pct + '%';
+  }
+
+  function onItemCompleted() {
+    const item = getCurrentItem();
+    if (!state.completed[item.id]) {
+      state.completed[item.id] = true;
+      state.stars += 1;
+      saveState();
+      el.starCount.textContent = state.stars;
+      renderSelectorGrid();
+    }
+    playFanfare();
+    spawnCelebration();
+    if (state.mode === 'colorquiz') {
+      const col = NAMED_COLORS.find(c => c.id === item.targetColorId);
+      showToast(`⭐ Super! You colored the ${item.name} ${col.en} (${col.ml})!`);
+      speakText(`Awesome! You colored the ${item.name} ${col.en}!`, 'en-US');
+    } else {
+      showToast(`⭐ Awesome! You wrote ${item.glyph}!`);
+      if (state.mode === 'swaraksharam') speakParts([{ t: 'Great job!', l: 'en' }, { t: item.speakMl, l: 'ml' }]);
+      else speakText(`Great job! You wrote ${item.traceGlyph || item.glyph}!`);
+    }
+  }
+
+  /* =========================================================
+     7. REALISTIC 3D WOODEN COLOR PENCIL RENDERER & DEMO
+     ========================================================= */
+  const pencilDemo = { active: false, strokeIdx: 0, ptIdx: 0, progress: 0, x: 0, y: 0, angle: -0.55, lifted: false, trail: [] };
+
+  function startPencilDemo() {
+    if (state.mode === 'animals' || state.mode === 'freeboard' || state.mode === 'colorquiz' || demoPath.length === 0) return;
+    playClick();
+    pencilDemo.active = true; pencilDemo.strokeIdx = 0; pencilDemo.ptIdx = 0;
+    pencilDemo.progress = 0; pencilDemo.trail = []; pencilDemo.lifted = false;
+    pencilDemo.x = demoPath[0][0].x; pencilDemo.y = demoPath[0][0].y;
+    showToast('✏️ Watch the magic pencil!');
+  }
+  function stopPencilDemo() { pencilDemo.active = false; pencilDemo.trail = []; }
+
+  function drawRealisticWoodenPencil(ctx, x, y, tiltAngle, lifted, barrelColor = '#fab005', tipColor = '#2d3748') {
+    ctx.save();
+    const liftOffset = lifted ? 14 : 0;
+
+    ctx.save();
+    ctx.translate(x + 10 + liftOffset * 0.7, y + 10 + liftOffset * 0.7);
+    ctx.rotate(tiltAngle + 0.12);
+    ctx.fillStyle = lifted ? 'rgba(30, 40, 60, 0.14)' : 'rgba(30, 40, 60, 0.24)';
+    ctx.beginPath(); ctx.roundRect(0, -5, 114, 12, 6); ctx.fill();
+    ctx.restore();
+
+    ctx.translate(x, y - liftOffset);
+    ctx.rotate(tiltAngle);
+
+    ctx.fillStyle = tipColor;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(10, -3.5); ctx.lineTo(10, 3.5); ctx.closePath(); ctx.fill();
+
+    const coneGrad = ctx.createLinearGradient(10, -8, 10, 8);
+    coneGrad.addColorStop(0, '#f3d1a0'); coneGrad.addColorStop(0.5, '#e3b378'); coneGrad.addColorStop(1, '#c68b4d');
+    ctx.fillStyle = coneGrad;
+    ctx.beginPath(); ctx.moveTo(9, -3.5); ctx.lineTo(26, -8.5); ctx.lineTo(26, 8.5); ctx.lineTo(9, 3.5); ctx.closePath(); ctx.fill();
+
+    ctx.fillStyle = barrelColor; ctx.fillRect(26, -8.5, 76, 17);
+    ctx.fillStyle = 'rgba(255,255,255,0.28)'; ctx.fillRect(26, -8.5, 76, 5.2);
+    ctx.fillStyle = 'rgba(0,0,0,0.20)'; ctx.fillRect(26, 3.2, 76, 5.3);
+
+    const metalGrad = ctx.createLinearGradient(102, -8.5, 102, 8.5);
+    metalGrad.addColorStop(0, '#f1f5f9'); metalGrad.addColorStop(0.45, '#cbd5e1');
+    metalGrad.addColorStop(0.75, '#94a3b8'); metalGrad.addColorStop(1, '#e2e8f0');
+    ctx.fillStyle = metalGrad; ctx.fillRect(102, -8.5, 12, 17);
+
+    const eraserGrad = ctx.createLinearGradient(114, -8, 114, 8);
+    eraserGrad.addColorStop(0, '#ffacc5'); eraserGrad.addColorStop(0.5, '#ff85a1'); eraserGrad.addColorStop(1, '#e05780');
+    ctx.fillStyle = eraserGrad;
+    ctx.beginPath(); ctx.roundRect(114, -8.2, 14, 16.4, [0, 6, 6, 0]); ctx.fill();
+    ctx.restore();
+  }
+
+  /* =========================================================
+     8. CELEBRATION PHYSICS & 60FPS FX LOOP
+     ========================================================= */
+  function spawnCelebration() {
+    for (let i = 0; i < 46; i++) {
+      confetti.push({
+        x: boardW * (0.2 + Math.random() * 0.6), y: boardH * 0.35,
+        vx: (Math.random() - 0.5) * 9, vy: -4 - Math.random() * 7,
+        size: 6 + Math.random() * 6, rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.25, color: COLORS[i % COLORS.length], life: 1
+      });
+    }
+    for (let i = 0; i < 10; i++) {
+      bubbles.push({
+        x: 40 + Math.random() * (boardW - 80), y: boardH + 20 + Math.random() * 60,
+        r: 14 + Math.random() * 14, vy: -1.1 - Math.random() * 1.1,
+        wobble: Math.random() * Math.PI * 2, hue: Math.random() * 360
+      });
+    }
+  }
+
+  function spawnPaintSplash(x, y, color) {
+    splashes.push({ x, y, r: 6, maxR: 64, alpha: 0.75, color });
+    for (let i = 0; i < 12; i++) {
+      const ang = (Math.PI * 2 * i) / 12 + Math.random() * 0.3;
+      const spd = 2 + Math.random() * 3.5;
+      particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, size: 3 + Math.random() * 3.5, life: 1, color });
+    }
+  }
+
+  function tryPopBubble(x, y) {
+    for (let i = bubbles.length - 1; i >= 0; i--) {
+      const b = bubbles[i];
+      if (Math.hypot(x - b.x, y - b.y) <= b.r + 12) {
+        playPop(); spawnPaintSplash(b.x, b.y, `hsl(${b.hue}, 90%, 70%)`);
+        bubbles.splice(i, 1); return true;
+      }
+    }
+    return false;
+  }
+
+  let lastFrame = performance.now();
+  function fxLoop(now) {
+    const dt = Math.min(0.05, (now - lastFrame) / 1000);
+    lastFrame = now;
+    fxCtx.clearRect(0, 0, boardW, boardH);
+
+    if (state.mode !== 'animals' && state.mode !== 'freeboard' && state.mode !== 'colorquiz' && demoPath.length > 0 && !pencilDemo.active && state.tracePct < 15) {
+      const startPt = demoPath[0][0];
+      const pulse = 1 + Math.sin(now * 0.006) * 0.25;
+      fxCtx.save();
+      fxCtx.beginPath(); fxCtx.arc(startPt.x, startPt.y, 11 * pulse, 0, Math.PI * 2);
+      fxCtx.fillStyle = 'rgba(46, 196, 182, 0.28)'; fxCtx.fill();
+      fxCtx.beginPath(); fxCtx.arc(startPt.x, startPt.y, 6, 0, Math.PI * 2);
+      fxCtx.fillStyle = '#2ec4b6'; fxCtx.fill();
+      fxCtx.restore();
+    }
+
+    if (pencilDemo.active && demoPath.length > 0) {
+      const stroke = demoPath[pencilDemo.strokeIdx];
+      if (stroke && pencilDemo.ptIdx < stroke.length - 1) {
+        pencilDemo.progress += dt * 11;
+        if (pencilDemo.progress >= 1) {
+          pencilDemo.progress = 0; pencilDemo.ptIdx++;
+          const pt = stroke[Math.min(pencilDemo.ptIdx, stroke.length - 1)];
+          pencilDemo.trail.push({ x: pt.x, y: pt.y, break: false });
+        }
+        const curA = stroke[Math.min(pencilDemo.ptIdx, stroke.length - 1)];
+        const curB = stroke[Math.min(pencilDemo.ptIdx + 1, stroke.length - 1)];
+        pencilDemo.x = curA.x + (curB.x - curA.x) * pencilDemo.progress;
+        pencilDemo.y = curA.y + (curB.y - curA.y) * pencilDemo.progress;
+        pencilDemo.lifted = false;
+        pencilDemo.angle = -0.62 + Math.sin(now * 0.008) * 0.05;
+        if (Math.random() < 0.45) {
+          particles.push({ x: pencilDemo.x, y: pencilDemo.y, vx: (Math.random() - 0.5) * 1.1, vy: -0.5 - Math.random() * 0.9, size: 2.8 + Math.random() * 2.5, life: 0.9, color: '#ffb703' });
+        }
+      } else {
+        pencilDemo.strokeIdx++; pencilDemo.ptIdx = 0; pencilDemo.progress = 0;
+        pencilDemo.lifted = true; pencilDemo.trail.push({ break: true });
+        if (pencilDemo.strokeIdx >= demoPath.length) {
+          pencilDemo.active = false; showToast('✏️ Now your turn! Trace it!');
+        }
+      }
+
+      if (pencilDemo.trail.length > 1) {
+        fxCtx.save();
+        fxCtx.lineCap = 'round'; fxCtx.lineJoin = 'round'; fxCtx.lineWidth = 10;
+        fxCtx.strokeStyle = 'rgba(255, 183, 3, 0.72)'; fxCtx.shadowColor = 'rgba(255, 183, 3, 0.7)'; fxCtx.shadowBlur = 10;
+        fxCtx.beginPath();
+        let started = false;
+        for (const pt of pencilDemo.trail) {
+          if (pt.break) { started = false; continue; }
+          if (!started) { fxCtx.moveTo(pt.x, pt.y); started = true; }
+          else fxCtx.lineTo(pt.x, pt.y);
+        }
+        fxCtx.stroke(); fxCtx.restore();
+      }
+      if (pencilDemo.active) drawRealisticWoodenPencil(fxCtx, pencilDemo.x, pencilDemo.y, pencilDemo.angle, pencilDemo.lifted, '#fab005', '#2d3748');
+    }
+
+    if (isDrawing && activePointer && activeDrawTool() === 'pencil') {
+      drawRealisticWoodenPencil(fxCtx, activePointer.x, activePointer.y, -0.68, false, state.color, state.color);
+    }
+
+    if (state.mode === 'animals' && state.animalAlive && Math.random() < 0.14) {
+      const ani = getCurrentItem();
+      if (ani.id === 'ani_elephant') {
+        particles.push({ x: boardW * 0.34, y: boardH * 0.42, vx: -1.8 - Math.random() * 1.5, vy: -2.2 - Math.random() * 1.8, size: 3.5 + Math.random() * 3, life: 1, color: '#38bdf8' });
+      } else if (ani.id === 'ani_fish' || ani.id === 'ani_duck') {
+        bubbles.push({ x: boardW * (0.3 + Math.random() * 0.4), y: boardH * 0.78, r: 5 + Math.random() * 7, vy: -1.0 - Math.random() * 0.9, wobble: Math.random() * 6, hue: 195 + Math.random() * 30 });
+      } else {
+        particles.push({ x: boardW * (0.25 + Math.random() * 0.5), y: boardH * (0.25 + Math.random() * 0.45), vx: (Math.random() - 0.5) * 1.2, vy: -0.8 - Math.random() * 0.9, size: 3 + Math.random() * 3, life: 1, color: '#ffd166' });
+      }
+    }
+
+    for (let i = splashes.length - 1; i >= 0; i--) {
+      const s = splashes[i]; s.r += 3.2; s.alpha -= 0.032;
+      if (s.alpha <= 0) { splashes.splice(i, 1); continue; }
+      fxCtx.save(); fxCtx.strokeStyle = s.color; fxCtx.globalAlpha = s.alpha; fxCtx.lineWidth = 4;
+      fxCtx.beginPath(); fxCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2); fxCtx.stroke(); fxCtx.restore();
+    }
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i]; p.x += p.vx; p.y += p.vy; p.life -= 0.025;
+      if (p.life <= 0) { particles.splice(i, 1); continue; }
+      fxCtx.save(); fxCtx.globalAlpha = p.life; fxCtx.fillStyle = p.color;
+      fxCtx.beginPath(); fxCtx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2); fxCtx.fill(); fxCtx.restore();
+    }
+    for (let i = confetti.length - 1; i >= 0; i--) {
+      const c = confetti[i]; c.x += c.vx; c.y += c.vy; c.vy += 0.22; c.rot += c.vrot; c.life -= 0.011;
+      if (c.life <= 0 || c.y > boardH + 20) { confetti.splice(i, 1); continue; }
+      fxCtx.save(); fxCtx.globalAlpha = Math.min(1, c.life * 1.4); fxCtx.translate(c.x, c.y); fxCtx.rotate(c.rot);
+      fxCtx.fillStyle = c.color; fxCtx.fillRect(-c.size / 2, -c.size / 3, c.size, c.size * 0.66); fxCtx.restore();
+    }
+    for (let i = bubbles.length - 1; i >= 0; i--) {
+      const b = bubbles[i]; b.y += b.vy; b.wobble += 0.04; b.x += Math.sin(b.wobble) * 0.7;
+      if (b.y < -40) { bubbles.splice(i, 1); continue; }
+      fxCtx.save();
+      const grad = fxCtx.createRadialGradient(b.x - b.r * 0.3, b.y - b.r * 0.3, b.r * 0.1, b.x, b.y, b.r);
+      grad.addColorStop(0, 'rgba(255,255,255,0.85)');
+      grad.addColorStop(0.55, `hsla(${b.hue}, 90%, 75%, 0.22)`);
+      grad.addColorStop(1, `hsla(${(b.hue + 60) % 360}, 95%, 65%, 0.52)`);
+      fxCtx.fillStyle = grad; fxCtx.beginPath(); fxCtx.arc(b.x, b.y, b.r, 0, Math.PI * 2); fxCtx.fill();
+      fxCtx.strokeStyle = 'rgba(255,255,255,0.75)'; fxCtx.lineWidth = 1.4; fxCtx.stroke();
+      fxCtx.fillStyle = 'rgba(255,255,255,0.9)';
+      fxCtx.beginPath(); fxCtx.ellipse(b.x - b.r * 0.34, b.y - b.r * 0.34, b.r * 0.22, b.r * 0.12, -0.6, 0, Math.PI * 2); fxCtx.fill();
+      fxCtx.restore();
+    }
+
+    requestAnimationFrame(fxLoop);
+  }
+
+  /* =========================================================
+     9. GUIDED COLOR CHALLENGE PALETTE (10 NAMED EN + ML COLORS)
+     ========================================================= */
+  function renderColorQuizBar() {
+    const item = getCurrentItem();
+    const target = NAMED_COLORS.find(c => c.id === item.targetColorId);
+    el.colorQuizInstruction.textContent = `${item.emoji} 👉 ${target.ml}`;
+
+    const isMatched = state.quizPickedColorId === item.targetColorId;
+    el.colorQuizStatus.textContent = isMatched
+      ? `✅ ${target.en} (${target.ml}) selected! Now drag to color!`
+      : `Step 1: Pick ${target.en} (${target.ml}) below`;
+
+    const keep = el.colorQuizPalette.scrollLeft;
+    el.colorQuizPalette.innerHTML = '';
+    NAMED_COLORS.forEach(c => {
+      const btn = document.createElement('button');
+      const isSel = state.quizPickedColorId === c.id;
+      btn.className = 'named-color-btn' + (isSel ? (c.id === item.targetColorId ? ' correct-picked' : ' selected') : '');
+      btn.innerHTML = `<span class="named-color-dot" style="background:${c.hex};"></span><span>${c.ml}</span>`;
+      btn.addEventListener('click', () => {
+        state.quizPickedColorId = c.id;
+        state.color = c.hex;
+        renderAllSwatches();
+        renderColorQuizBar();
+        if (c.id === item.targetColorId) {
+          playFanfare();
+          showToast(`✅ ശരിയാണ്! ${c.en} (${c.ml})! Now drag to color the ${item.name}!`);
+          speakParts([{ t: `Yes! ${c.en}!`, l: 'en' }, { t: c.ml, l: 'ml' }]);
+        } else {
+          playWrongHint();
+          showToast(`That's ${c.en} (${c.ml}) — try ${target.en} (${target.ml})!`);
+          speakParts([{ t: c.en, l: 'en' }, { t: c.ml, l: 'ml' }]);
+        }
+      });
+      el.colorQuizPalette.appendChild(btn);
+    });
+    el.colorQuizPalette.scrollLeft = keep;
+  }
+
+  /* =========================================================
+     10. ANIMAL COLORING SVG GENERATOR
+     ========================================================= */
+  function buildAnimalSVG(ani) {
+    const saved = state.animalColors[ani.id] || {};
+    const fillOf = (part) => saved[part] || '#ffffff';
+    const stroke = '#2c3e50';
+
+    if (ani.id === 'ani_elephant') {
+      return `<svg class="animal-svg ${state.animalAlive ? 'alive' : ''}" viewBox="0 0 420 290"><g class="anim-body">
+        <path data-part="tail" class="paintable anim-tail" d="M325,165 Q360,165 368,200 Q358,205 352,196 Q346,178 323,178 Z" fill="${fillOf('tail')}" stroke="${stroke}" stroke-width="5" stroke-linejoin="round"/>
+        <ellipse data-part="earR" class="paintable anim-ear-r" cx="222" cy="118" rx="46" ry="56" fill="${fillOf('earR')}" stroke="${stroke}" stroke-width="5"/>
+        <rect data-part="leg2" class="paintable" x="262" y="196" width="38" height="68" rx="16" fill="${fillOf('leg2')}" stroke="${stroke}" stroke-width="5"/>
+        <rect data-part="leg1" class="paintable" x="164" y="196" width="38" height="68" rx="16" fill="${fillOf('leg1')}" stroke="${stroke}" stroke-width="5"/>
+        <ellipse data-part="body" class="paintable" cx="242" cy="168" rx="92" ry="66" fill="${fillOf('body')}" stroke="${stroke}" stroke-width="5"/>
+        <ellipse data-part="belly" class="paintable" cx="238" cy="186" rx="54" ry="34" fill="${fillOf('belly')}" stroke="${stroke}" stroke-width="4"/>
+        <ellipse data-part="earL" class="paintable anim-ear-l" cx="116" cy="118" rx="50" ry="60" fill="${fillOf('earL')}" stroke="${stroke}" stroke-width="5"/>
+        <circle data-part="head" class="paintable" cx="164" cy="116" r="56" fill="${fillOf('head')}" stroke="${stroke}" stroke-width="5"/>
+        <path data-part="trunk" class="paintable anim-trunk" d="M126,132 Q74,145 72,192 Q72,216 96,214 Q112,212 108,196 Q104,186 94,190 Q94,162 136,154 Z" fill="${fillOf('trunk')}" stroke="${stroke}" stroke-width="5" stroke-linejoin="round"/>
+        <path data-part="tusk" class="paintable" d="M136,150 Q114,164 118,176 Q134,174 146,158 Z" fill="${fillOf('tusk')}" stroke="${stroke}" stroke-width="4"/>
+        <circle class="anim-eye" cx="148" cy="108" r="7.5" fill="#1e293b"/><circle cx="145.5" cy="105.5" r="2.5" fill="#fff"/>
+        <path d="M148,136 Q158,144 170,136" fill="none" stroke="${stroke}" stroke-width="4" stroke-linecap="round"/>
+      </g></svg>`;
+    }
+    if (ani.id === 'ani_lion') {
+      return `<svg class="animal-svg ${state.animalAlive ? 'alive' : ''}" viewBox="0 0 420 290"><g class="anim-body">
+        <path data-part="tail" class="paintable anim-tail" d="M312,182 Q364,168 370,126 Q358,124 352,136 Q348,164 306,170 Z" fill="${fillOf('tail')}" stroke="${stroke}" stroke-width="5"/>
+        <circle data-part="tuft" class="paintable anim-tail" cx="366" cy="122" r="14" fill="${fillOf('tuft')}" stroke="${stroke}" stroke-width="5"/>
+        <ellipse data-part="body" class="paintable" cx="250" cy="190" rx="82" ry="56" fill="${fillOf('body')}" stroke="${stroke}" stroke-width="5"/>
+        <ellipse data-part="belly" class="paintable" cx="250" cy="206" rx="48" ry="28" fill="${fillOf('belly')}" stroke="${stroke}" stroke-width="4"/>
+        <path data-part="mane" class="paintable anim-mane" d="M168,46 C188,36 206,52 218,64 C236,64 246,84 240,104 C254,118 250,142 234,154 C238,174 220,192 200,188 C186,204 160,204 146,188 C126,192 108,174 112,154 C96,142 92,118 106,104 C100,84 110,64 128,64 C140,52 152,36 168,46 Z" fill="${fillOf('mane')}" stroke="${stroke}" stroke-width="5" stroke-linejoin="round"/>
+        <circle data-part="earL" class="paintable" cx="128" cy="82" r="16" fill="${fillOf('earL')}" stroke="${stroke}" stroke-width="5"/>
+        <circle data-part="earR" class="paintable" cx="216" cy="82" r="16" fill="${fillOf('earR')}" stroke="${stroke}" stroke-width="5"/>
+        <circle data-part="head" class="paintable" cx="172" cy="122" r="50" fill="${fillOf('head')}" stroke="${stroke}" stroke-width="5"/>
+        <ellipse data-part="snout" class="paintable" cx="172" cy="138" rx="22" ry="15" fill="${fillOf('snout')}" stroke="${stroke}" stroke-width="4"/>
+        <polygon points="164,130 180,130 172,140" fill="#2c3e50"/>
+        <circle class="anim-eye" cx="152" cy="112" r="7" fill="#1e293b"/><circle class="anim-eye" cx="192" cy="112" r="7" fill="#1e293b"/>
+        <circle cx="150" cy="110" r="2.2" fill="#fff"/><circle cx="190" cy="110" r="2.2" fill="#fff"/>
+        <path d="M162,145 Q172,154 182,145" fill="none" stroke="${stroke}" stroke-width="3.5" stroke-linecap="round"/>
+      </g></svg>`;
+    }
+    if (ani.id === 'ani_butterfly') {
+      return `<svg class="animal-svg ${state.animalAlive ? 'alive' : ''}" viewBox="0 0 420 290"><g class="anim-body">
+        <g class="anim-wing-l">
+          <path data-part="wingUL" class="paintable" d="M202,132 C142,40 48,46 58,128 C64,174 146,166 202,148 Z" fill="${fillOf('wingUL')}" stroke="${stroke}" stroke-width="5"/>
+          <path data-part="wingLL" class="paintable" d="M202,154 C132,162 76,204 102,246 C128,274 188,232 204,172 Z" fill="${fillOf('wingLL')}" stroke="${stroke}" stroke-width="5"/>
+          <circle data-part="spot1" class="paintable" cx="114" cy="112" r="22" fill="${fillOf('spot1')}" stroke="${stroke}" stroke-width="4"/>
+          <circle data-part="spot3" class="paintable" cx="136" cy="212" r="15" fill="${fillOf('spot3')}" stroke="${stroke}" stroke-width="4"/>
+        </g>
+        <g class="anim-wing-r">
+          <path data-part="wingUR" class="paintable" d="M218,132 C278,40 372,46 362,128 C356,174 274,166 218,148 Z" fill="${fillOf('wingUR')}" stroke="${stroke}" stroke-width="5"/>
+          <path data-part="wingLR" class="paintable" d="M218,154 C288,162 344,204 318,246 C292,274 232,232 216,172 Z" fill="${fillOf('wingLR')}" stroke="${stroke}" stroke-width="5"/>
+          <circle data-part="spot2" class="paintable" cx="306" cy="112" r="22" fill="${fillOf('spot2')}" stroke="${stroke}" stroke-width="4"/>
+          <circle data-part="spot4" class="paintable" cx="284" cy="212" r="15" fill="${fillOf('spot4')}" stroke="${stroke}" stroke-width="4"/>
+        </g>
+        <path d="M202,88 Q186,52 168,54" fill="none" stroke="${stroke}" stroke-width="4.5" stroke-linecap="round"/>
+        <path d="M218,88 Q234,52 252,54" fill="none" stroke="${stroke}" stroke-width="4.5" stroke-linecap="round"/>
+        <circle cx="166" cy="54" r="6" fill="${stroke}"/><circle cx="254" cy="54" r="6" fill="${stroke}"/>
+        <ellipse data-part="body" class="paintable" cx="210" cy="164" rx="16" ry="62" fill="${fillOf('body')}" stroke="${stroke}" stroke-width="5"/>
+        <circle data-part="head" class="paintable" cx="210" cy="96" r="20" fill="${fillOf('head')}" stroke="${stroke}" stroke-width="5"/>
+        <circle class="anim-eye" cx="203" cy="93" r="3.5" fill="#fff"/><circle class="anim-eye" cx="217" cy="93" r="3.5" fill="#fff"/>
+        <path d="M203,103 Q210,110 217,103" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+      </g></svg>`;
+    }
+    if (ani.id === 'ani_giraffe') {
+      return `<svg class="animal-svg ${state.animalAlive ? 'alive' : ''}" viewBox="0 0 420 290"><g class="anim-body">
+        <rect data-part="leg1" class="paintable" x="184" y="206" width="24" height="68" rx="10" fill="${fillOf('leg1')}" stroke="${stroke}" stroke-width="5"/>
+        <rect data-part="leg2" class="paintable" x="276" y="206" width="24" height="68" rx="10" fill="${fillOf('leg2')}" stroke="${stroke}" stroke-width="5"/>
+        <ellipse data-part="body" class="paintable" cx="242" cy="184" rx="76" ry="44" fill="${fillOf('body')}" stroke="${stroke}" stroke-width="5"/>
+        <ellipse data-part="belly" class="paintable" cx="242" cy="198" rx="44" ry="20" fill="${fillOf('belly')}" stroke="${stroke}" stroke-width="4"/>
+        <circle data-part="spot3" class="paintable" cx="268" cy="168" r="14" fill="${fillOf('spot3')}" stroke="${stroke}" stroke-width="4"/>
+        <circle data-part="spot4" class="paintable" cx="222" cy="166" r="11" fill="${fillOf('spot4')}" stroke="${stroke}" stroke-width="4"/>
+        <g class="anim-neck">
+          <path data-part="neck" class="paintable" d="M178,166 L154,66 L192,66 L212,166 Z" fill="${fillOf('neck')}" stroke="${stroke}" stroke-width="5" stroke-linejoin="round"/>
+          <circle data-part="spot1" class="paintable" cx="176" cy="108" r="10" fill="${fillOf('spot1')}" stroke="${stroke}" stroke-width="3.5"/>
+          <circle data-part="spot2" class="paintable" cx="188" cy="140" r="11" fill="${fillOf('spot2')}" stroke="${stroke}" stroke-width="3.5"/>
+          <line x1="162" y1="42" x2="156" y2="24" stroke="${stroke}" stroke-width="5" stroke-linecap="round"/>
+          <line x1="184" y1="42" x2="190" y2="24" stroke="${stroke}" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="156" cy="22" r="6" fill="#92400e"/><circle cx="190" cy="22" r="6" fill="#92400e"/>
+          <ellipse data-part="earL" class="paintable" cx="136" cy="54" rx="16" ry="9" fill="${fillOf('earL')}" stroke="${stroke}" stroke-width="4"/>
+          <ellipse data-part="earR" class="paintable" cx="206" cy="54" rx="16" ry="9" fill="${fillOf('earR')}" stroke="${stroke}" stroke-width="4"/>
+          <ellipse data-part="head" class="paintable" cx="166" cy="64" rx="36" ry="26" fill="${fillOf('head')}" stroke="${stroke}" stroke-width="5"/>
+          <circle class="anim-eye" cx="152" cy="58" r="5.5" fill="#1e293b"/><circle cx="150" cy="56" r="2" fill="#fff"/>
+          <path d="M144,74 Q156,82 168,75" fill="none" stroke="${stroke}" stroke-width="3.5" stroke-linecap="round"/>
+        </g>
+      </g></svg>`;
+    }
+    if (ani.id === 'ani_fish') {
+      return `<svg class="animal-svg ${state.animalAlive ? 'alive' : ''}" viewBox="0 0 420 290"><g class="anim-fish">
+        <path data-part="tail" class="paintable anim-fin" d="M294,148 L368,94 Q352,148 368,202 Z" fill="${fillOf('tail')}" stroke="${stroke}" stroke-width="5" stroke-linejoin="round"/>
+        <path data-part="topFin" class="paintable" d="M158,86 Q216,36 270,96 Z" fill="${fillOf('topFin')}" stroke="${stroke}" stroke-width="5" stroke-linejoin="round"/>
+        <ellipse data-part="body" class="paintable" cx="198" cy="148" rx="112" ry="68" fill="${fillOf('body')}" stroke="${stroke}" stroke-width="5"/>
+        <path data-part="stripe1" class="paintable" d="M182,82 Q166,148 182,214 L208,214 Q192,148 208,82 Z" fill="${fillOf('stripe1')}" stroke="${stroke}" stroke-width="4"/>
+        <path data-part="stripe2" class="paintable" d="M236,88 Q222,148 236,208 L260,202 Q248,148 260,94 Z" fill="${fillOf('stripe2')}" stroke="${stroke}" stroke-width="4"/>
+        <path data-part="sideFin" class="paintable" d="M174,162 Q208,154 218,186 Q188,196 174,162 Z" fill="${fillOf('sideFin')}" stroke="${stroke}" stroke-width="4.5"/>
+        <circle cx="132" cy="134" r="14" fill="#fff" stroke="${stroke}" stroke-width="4"/>
+        <circle class="anim-eye" cx="129" cy="134" r="7" fill="#1e293b"/><circle cx="127" cy="131" r="2.5" fill="#fff"/>
+        <path d="M104,166 Q122,178 138,166" fill="none" stroke="${stroke}" stroke-width="4" stroke-linecap="round"/>
+      </g></svg>`;
+    }
+    return `<svg class="animal-svg ${state.animalAlive ? 'alive' : ''}" viewBox="0 0 420 290"><g class="anim-duck">
+      <ellipse data-part="body" class="paintable" cx="222" cy="184" rx="88" ry="52" fill="${fillOf('body')}" stroke="${stroke}" stroke-width="5"/>
+      <path data-part="wing" class="paintable anim-wing-r" d="M188,168 Q242,152 276,184 Q244,216 186,198 Z" fill="${fillOf('wing')}" stroke="${stroke}" stroke-width="5"/>
+      <circle data-part="head" class="paintable" cx="152" cy="112" r="44" fill="${fillOf('head')}" stroke="${stroke}" stroke-width="5"/>
+      <path data-part="beak" class="paintable" d="M112,110 Q74,116 80,132 Q98,140 120,130 Z" fill="${fillOf('beak')}" stroke="${stroke}" stroke-width="5" stroke-linejoin="round"/>
+      <circle class="anim-eye" cx="138" cy="102" r="7.5" fill="#1e293b"/><circle cx="136" cy="100" r="2.5" fill="#fff"/>
+    </g>
+    <path data-part="water" class="paintable" d="M40,226 Q90,210 140,226 T240,226 T340,226 T390,226 L390,264 L40,264 Z" fill="${fillOf('water')}" stroke="${stroke}" stroke-width="4.5" stroke-linejoin="round"/>
+    </svg>`;
+  }
+
+  function renderAnimalStage() {
+    const ani = getCurrentItem();
+    el.animalStageWrap.innerHTML = buildAnimalSVG(ani);
+    el.animalStageWrap.querySelectorAll('.paintable').forEach(node => {
+      node.addEventListener('click', (e) => {
+        if (state.animalTool !== 'fill') return;
+        const part = node.getAttribute('data-part');
+        if (!state.animalColors[ani.id]) state.animalColors[ani.id] = {};
+        state.animalColors[ani.id][part] = state.color;
+        node.setAttribute('fill', state.color);
+        playSplash();
+        const rect = el.boardInner.getBoundingClientRect();
+        spawnPaintSplash(e.clientX - rect.left, e.clientY - rect.top, state.color);
+        if (Object.keys(state.animalColors[ani.id]).length >= 4 && !state.completed[ani.id]) {
+          state.completed[ani.id] = true; state.stars += 1; saveState();
+          el.starCount.textContent = state.stars; renderSelectorGrid();
+          playFanfare(); spawnCelebration(); showToast(`🎨 Beautiful ${ani.name}! Tap Bring Alive!`);
+        }
+      });
+    });
+    updateAnimalCanvasPointerEvents();
+  }
+
+  function updateAnimalCanvasPointerEvents() {
+    el.drawCanvas.style.pointerEvents = (state.mode === 'animals' && state.animalTool === 'fill') ? 'none' : 'auto';
+  }
+
+  /* =========================================================
+     11. UI RENDERING & MODE SWITCHING
+     ========================================================= */
+  function renderAllSwatches() {
+    [el.writingSwatches, el.animalSwatches, el.freeSwatches].forEach(container => {
+      const keep = container.scrollLeft;
+      container.innerHTML = '';
+      COLORS.forEach(c => {
+        const btn = document.createElement('button');
+        btn.className = 'swatch' + (state.color === c ? ' active' : '');
+        btn.style.background = c; btn.title = c;
+        btn.addEventListener('click', () => { state.color = c; playClick(); renderAllSwatches(); });
+        container.appendChild(btn);
+      });
+      container.scrollLeft = keep;
+    });
+  }
+
+  function renderMiniSwatches() {
+    el.miniSwatches.innerHTML = '';
+    MINI_COLORS.forEach(c => {
+      const b = document.createElement('button');
+      b.className = 'mini-swatch' + (state.miniColor === c ? ' active' : '');
+      b.style.background = c; b.title = 'Color Pencil ' + c;
+      b.addEventListener('click', () => {
+        state.miniColor = c; state.miniTool = 'pencil';
+        el.miniPencilBtn.classList.add('active'); el.miniEraserBtn.classList.remove('active');
+        playClick(); renderMiniSwatches();
+      });
+      el.miniSwatches.appendChild(b);
+    });
+  }
+
+  function renderSelectorGrid() {
+    const list = getList();
+    const titles = {
+      swaraksharam: 'Malayalam Swaraksharam',
+      abcd: 'English ABCD',
+      numbers: 'Numbers 0–10',
+      colorquiz: 'Color Challenge',
+      animals: 'Animal Friends',
+      freeboard: 'Drawing & Coloring Boards'
+    };
+    const doneCount = list.filter(it => state.completed[it.id]).length;
+    el.selectorTitle.textContent = titles[state.mode];
+    el.selectorProgress.textContent = state.mode === 'freeboard' ? `${list.length} Boards` : `${doneCount}/${list.length}`;
+    el.charGrid.className = 'char-grid' + ((state.mode === 'animals' || state.mode === 'freeboard' || state.mode === 'colorquiz') ? ' animals-list' : '');
+    const keepX = el.charGrid.dataset.mode === state.mode ? el.charGrid.scrollLeft : 0, keepY = el.charGrid.dataset.mode === state.mode ? el.charGrid.scrollTop : 0;
+    el.charGrid.dataset.mode = state.mode;
+    el.charGrid.innerHTML = '';
+
+    list.forEach((item, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'char-btn' + (state.index[state.mode] === idx ? ' active' : '');
+      const star = state.completed[item.id] ? '<span class="done-star">⭐</span>' : '';
+      if (state.mode === 'animals' || state.mode === 'freeboard' || state.mode === 'colorquiz') {
+        btn.innerHTML = `${star}<span class="glyph">${item.emoji}</span><span class="sub">${item.name}</span>`;
+      } else {
+        btn.innerHTML = `${star}<span class="glyph">${item.glyph}</span><span class="sub">${item.emoji}</span>`;
+      }
+      btn.addEventListener('click', () => {
+        unlockAudioOnce();
+        playClick();
+        state.index[state.mode] = idx;
+        loadCurrentItem(state.mode === 'swaraksharam' || state.mode === 'abcd' || state.mode === 'numbers');
+        speakCurrentItem();
+        if (window.innerWidth <= 920) document.querySelector('.board-frame').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      });
+      el.charGrid.appendChild(btn);
+    });
+    el.charGrid.scrollLeft = keepX; el.charGrid.scrollTop = keepY;
+    const on = el.charGrid.querySelector('.active');
+    if (on) { const g = el.charGrid.getBoundingClientRect(), r = on.getBoundingClientRect(); if (r.left < g.left) el.charGrid.scrollLeft -= g.left - r.left + 8; if (r.right > g.right) el.charGrid.scrollLeft += r.right - g.right + 8; if (r.top < g.top) el.charGrid.scrollTop -= g.top - r.top + 8; if (r.bottom > g.bottom) el.charGrid.scrollTop += r.bottom - g.bottom + 8; }
+  }
+
+  function renderCountBar(item) {
+    if (state.mode !== 'numbers') { el.countBar.classList.remove('visible'); return; }
+    el.countBar.classList.add('visible');
+    state.countedSet.clear(); el.countBar.innerHTML = '';
+    if (item.count === 0) {
+      el.countBar.innerHTML = '<span style="font-weight:800;color:#4a607a;font-size:0.86rem;">🫧 0</span>';
+      return;
+    }
+    for (let i = 1; i <= item.count; i++) {
+      const span = document.createElement('span');
+      span.className = 'count-item'; span.innerHTML = `${item.emoji}`; span.title = `Tap to count ${i}`;
+      span.addEventListener('click', () => {
+        if (!state.countedSet.has(i)) {
+          state.countedSet.add(i); span.classList.add('counted');
+          span.innerHTML = `${item.emoji}<span class="count-badge">${state.countedSet.size}</span>`;
+          playTone(440 + state.countedSet.size * 52, 0.14, 'triangle', 0.14);
+          speakText(String(state.countedSet.size), 'en-US');
+          if (state.countedSet.size === item.count) { playFanfare(); showToast(`🎉 You counted all ${item.count}!`); }
+        }
+      });
+      el.countBar.appendChild(span);
+    }
+  }
+
+  function loadCurrentItem(autoDemo = false) {
+    stopPencilDemo();
+    const item = getCurrentItem();
+    renderSelectorGrid();
+
+    el.mascotBtn.textContent = item.emoji;
+    el.writingToolbar.style.display = 'none';
+    el.colorQuizToolbar.style.display = 'none';
+    el.animalToolbar.style.display = 'none';
+    el.freeToolbar.style.display = 'none';
+    el.animalStageWrap.classList.remove('visible');
+    el.countBar.classList.remove('visible');
+    el.colorQuizBar.classList.remove('visible');
+    el.stampBar.classList.remove('visible');
+
+    if (state.mode === 'animals') {
+      el.itemTitle.textContent = `${item.name} (${item.ml})`;
+      el.itemDesc.textContent = item.desc;
+      el.traceProgressWrap.style.display = 'none';
+      el.animalToolbar.style.display = 'flex';
+      el.animalStageWrap.classList.add('visible');
+      state.animalAlive = false;
+      el.aliveBtn.classList.remove('active'); el.aliveBtn.firstChild.textContent = '✨';
+      renderPaperAndStencil(); renderAnimalStage();
+    } else if (state.mode === 'colorquiz') {
+      el.itemTitle.textContent = `${item.emoji} ${item.name} (${item.ml})`;
+      el.itemDesc.textContent = 'Pick the asked color from the list, then drag to color inside the picture!';
+      el.progressLabel.textContent = 'Colored';
+      el.traceProgressWrap.style.display = 'flex';
+      el.colorQuizBar.classList.add('visible');
+      el.colorQuizToolbar.style.display = 'flex';
+      state.quizPickedColorId = null;
+      renderColorQuizBar();
+      renderPaperAndStencil();
+      updateAnimalCanvasPointerEvents();
+    } else if (state.mode === 'freeboard') {
+      el.itemTitle.textContent = `🎨 ${item.name}`;
+      el.itemDesc.textContent = item.desc;
+      el.traceProgressWrap.style.display = 'none';
+      el.freeToolbar.style.display = 'flex';
+      el.stampBar.classList.toggle('visible', state.freeTool === 'stamp');
+      renderPaperAndStencil(); updateAnimalCanvasPointerEvents();
+    } else {
+      el.itemTitle.textContent = item.label;
+      el.itemDesc.textContent = 'Watch the wooden pencil demo, then trace inside the letter!';
+      el.progressLabel.textContent = 'Trace';
+      el.traceProgressWrap.style.display = 'flex';
+      el.writingToolbar.style.display = 'flex';
+      renderCountBar(item); renderPaperAndStencil(); updateAnimalCanvasPointerEvents();
+      if (autoDemo) setTimeout(() => startPencilDemo(), 220);
+    }
+  }
+
+  function switchMode(newMode) {
+    state.mode = newMode;
+    el.modeTabs.forEach(t => {
+      const isActive = t.dataset.mode === newMode;
+      t.classList.toggle('active', isActive);
+      t.setAttribute('aria-selected', String(isActive));
+    });
+    playClick();
+    loadCurrentItem(newMode === 'swaraksharam' || newMode === 'abcd' || newMode === 'numbers');
+    speakCurrentItem();
+  }
+
+  /* =========================================================
+     12. EVENT LISTENERS
+     ========================================================= */
+  el.modeTabs.forEach(tab => tab.addEventListener('click', () => switchMode(tab.dataset.mode)));
+
+  function onDrawStart(e) {
+    const pos = getCanvasPos(e);
+    if (tryPopBubble(pos.x, pos.y)) return;
+    if (state.mode === 'animals' && state.animalTool === 'fill') return;
+
+    if (state.mode === 'colorquiz' && !state.quizPickedColorId) {
+      const item = getCurrentItem();
+      const target = NAMED_COLORS.find(c => c.id === item.targetColorId);
+      playWrongHint();
+      showToast(`👆 First choose ${target.en} (${target.ml}) from the color list!`);
+      speakText(`First choose ${target.en} color!`, 'en-US');
+      return;
+    }
+
+    if (state.mode === 'freeboard' && state.freeTool === 'bucket') { floodFillAt(pos.x, pos.y, state.color); return; }
+    if (state.mode === 'freeboard' && state.freeTool === 'stamp') {
+      drawCtx.save(); drawCtx.font = `${Math.round(44 * state.brushScale)}px sans-serif`;
+      drawCtx.textAlign = 'center'; drawCtx.textBaseline = 'middle';
+      drawCtx.fillText(state.activeStamp, pos.x, pos.y); drawCtx.restore();
+      playPop(); spawnPaintSplash(pos.x, pos.y, state.color); pushFreeUndo();
+      return;
+    }
+
+    unlockAudioOnce();
+    stopPencilDemo();
+    if (!state.spokeOnWriteStart && (state.mode === 'swaraksharam' || state.mode === 'abcd' || state.mode === 'numbers')) {
+      state.spokeOnWriteStart = true;
+      speakWritingLetterSound();
+    }
+    isDrawing = true; lastPt = pos; activePointer = pos;
+    drawRealisticSegment(pos, { x: pos.x + 0.5, y: pos.y + 0.5 });
+  }
+  function onDrawMove(e) {
+    if (!isDrawing) return;
+    if (e.cancelable) e.preventDefault();
+    const pos = getCanvasPos(e); activePointer = pos;
+    drawRealisticSegment(lastPt, pos); lastPt = pos;
+  }
+  function onDrawEnd() {
+    if (isDrawing && state.mode === 'freeboard') pushFreeUndo();
+    isDrawing = false; lastPt = null; activePointer = null;
+  }
+
+  el.drawCanvas.addEventListener('mousedown', onDrawStart);
+  window.addEventListener('mousemove', onDrawMove);
+  window.addEventListener('mouseup', onDrawEnd);
+  el.drawCanvas.addEventListener('touchstart', onDrawStart, { passive: false });
+  el.drawCanvas.addEventListener('touchmove', onDrawMove, { passive: false });
+  window.addEventListener('touchend', onDrawEnd);
+
+  // Small Practice Board Events
+  let miniDrawing = false, miniLast = null;
+  function onMiniStart(e) {
+    miniDrawing = true; miniLast = getCanvasPos(e, el.miniCanvas);
+    drawMiniStroke(miniLast, { x: miniLast.x + 0.5, y: miniLast.y + 0.5 });
+  }
+  function onMiniMove(e) {
+    if (!miniDrawing) return;
+    if (e.cancelable) e.preventDefault();
+    const p = getCanvasPos(e, el.miniCanvas); drawMiniStroke(miniLast, p); miniLast = p;
+  }
+  function onMiniEnd() { miniDrawing = false; miniLast = null; }
+  function drawMiniStroke(p1, p2) {
+    if (state.miniTool === 'eraser') {
+      miniCtx.save(); miniCtx.lineCap = 'round'; miniCtx.lineWidth = 18;
+      miniCtx.strokeStyle = state.miniSlate ? '#1f2f29' : '#fffdf7';
+      miniCtx.beginPath(); miniCtx.moveTo(p1.x, p1.y); miniCtx.lineTo(p2.x, p2.y); miniCtx.stroke(); miniCtx.restore();
+    } else {
+      drawColorPencilSegment(miniCtx, p1, p2, state.miniColor, 0.95);
+      playPencilScratch();
+    }
+  }
+  el.miniCanvas.addEventListener('mousedown', onMiniStart);
+  window.addEventListener('mousemove', onMiniMove);
+  window.addEventListener('mouseup', onMiniEnd);
+  el.miniCanvas.addEventListener('touchstart', onMiniStart, { passive: false });
+  el.miniCanvas.addEventListener('touchmove', onMiniMove, { passive: false });
+  window.addEventListener('touchend', onMiniEnd);
+
+  el.miniPencilBtn.addEventListener('click', () => { state.miniTool = 'pencil'; el.miniPencilBtn.classList.add('active'); el.miniEraserBtn.classList.remove('active'); playClick(); });
+  el.miniEraserBtn.addEventListener('click', () => { state.miniTool = 'eraser'; el.miniEraserBtn.classList.add('active'); el.miniPencilBtn.classList.remove('active'); playClick(); });
+  el.miniClearBtn.addEventListener('click', () => { playClick(); drawMiniBackground(); });
+  el.miniSlateBtn.addEventListener('click', () => {
+    state.miniSlate = !state.miniSlate; el.miniCanvasWrap.classList.toggle('mini-slate', state.miniSlate);
+    el.miniSlateBtn.textContent = state.miniSlate ? '📄' : '⬛'; playClick(); drawMiniBackground();
+  });
+
+  // Toolbars
+  el.writingToolbar.querySelectorAll('[data-tool]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.tool = btn.dataset.tool; playClick();
+      el.writingToolbar.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+  el.colorQuizToolbar.querySelectorAll('[data-qtool]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.quizTool = btn.dataset.qtool; playClick();
+      el.colorQuizToolbar.querySelectorAll('[data-qtool]').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+  el.animalToolbar.querySelectorAll('[data-atool]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.animalTool = btn.dataset.atool; playClick();
+      el.animalToolbar.querySelectorAll('[data-atool]').forEach(b => b.classList.toggle('active', b === btn));
+      updateAnimalCanvasPointerEvents();
+    });
+  });
+  el.freeToolbar.querySelectorAll('[data-ftool]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.freeTool = btn.dataset.ftool; playClick();
+      el.freeToolbar.querySelectorAll('[data-ftool]').forEach(b => b.classList.toggle('active', b === btn));
+      el.stampBar.classList.toggle('visible', state.freeTool === 'stamp');
+    });
+  });
+  el.freeToolbar.querySelectorAll('.size-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.brushScale = parseFloat(btn.dataset.size) || 1; playClick();
+      el.freeToolbar.querySelectorAll('.size-btn').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+  el.stampBar.querySelectorAll('.stamp-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.activeStamp = btn.dataset.stamp; playClick();
+      el.stampBar.querySelectorAll('.stamp-chip').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  el.demoBtn.addEventListener('click', () => { unlockAudioOnce(); startPencilDemo(); speakWritingLetterSound(); });
+  el.clearBtn.addEventListener('click', () => { playClick(); stopPencilDemo(); renderPaperAndStencil(); });
+  el.nextBtn.addEventListener('click', () => {
+    playClick(); const list = getList();
+    state.index[state.mode] = (state.index[state.mode] + 1) % list.length;
+    loadCurrentItem(true); speakCurrentItem();
+  });
+
+  el.quizClearBtn.addEventListener('click', () => { playClick(); renderPaperAndStencil(); });
+  el.quizNextBtn.addEventListener('click', () => {
+    playClick(); const list = getList();
+    state.index.colorquiz = (state.index.colorquiz + 1) % list.length;
+    loadCurrentItem(false); speakCurrentItem();
+  });
+
+  el.freeUndoBtn.addEventListener('click', () => {
+    playClick();
+    if (freeUndoStack.length > 1) { freeUndoStack.pop(); drawCtx.putImageData(freeUndoStack[freeUndoStack.length - 1], 0, 0); }
+  });
+  el.freeClearBtn.addEventListener('click', () => { playClick(); renderPaperAndStencil(); });
+  el.freeSaveBtn.addEventListener('click', () => {
+    playFanfare();
+    const out = document.createElement('canvas');
+    out.width = el.paperCanvas.width; out.height = el.paperCanvas.height;
+    const octx = out.getContext('2d');
+    octx.drawImage(el.paperCanvas, 0, 0); octx.drawImage(el.drawCanvas, 0, 0);
+    const link = document.createElement('a');
+    link.download = 'little-stars-artwork.png'; link.href = out.toDataURL('image/png'); link.click();
+    showToast('💾 Artwork Saved!');
+  });
+
+  el.speakBtn.addEventListener('click', speakCurrentItem);
+  el.mascotBtn.addEventListener('click', speakCurrentItem);
+
+  el.aliveBtn.addEventListener('click', () => {
+    state.animalAlive = !state.animalAlive;
+    el.aliveBtn.classList.toggle('active', state.animalAlive);
+    el.aliveBtn.firstChild.textContent = state.animalAlive ? '⏸️' : '✨';
+    const svg = el.animalStageWrap.querySelector('.animal-svg');
+    if (svg) svg.classList.toggle('alive', state.animalAlive);
+    if (state.animalAlive) { playFanfare(); showToast(`✨ Look! ${getCurrentItem().name} is alive!`); speakCurrentItem(); }
+    else playClick();
+  });
+  el.autoColorBtn.addEventListener('click', () => {
+    const ani = getCurrentItem(); state.animalColors[ani.id] = { ...ani.palette };
+    playFanfare(); renderAnimalStage(); spawnCelebration(); showToast('🌈 Magic Rainbow Fill!');
+  });
+  el.animalClearBtn.addEventListener('click', () => {
+    playClick(); const ani = getCurrentItem(); state.animalColors[ani.id] = {};
+    drawCtx.clearRect(0, 0, boardW, boardH); renderAnimalStage();
+  });
+
+  el.boardThemeBtn.addEventListener('click', () => {
+    state.slateMode = !state.slateMode;
+    el.boardInner.classList.toggle('slate-mode', state.slateMode);
+    el.boardThemeBtn.textContent = state.slateMode ? '⬛' : '📄';
+    playClick(); renderPaperAndStencil();
+  });
+  el.soundToggleBtn.addEventListener('click', () => {
+    state.soundOn = !state.soundOn;
+    el.soundToggleBtn.textContent = state.soundOn ? '🔊' : '🔇';
+    if (state.soundOn) playClick(); else LSVoice.stop();
+  });
+
+  window.addEventListener('resize', resizeCanvases);
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => resizeCanvases());
+    ro.observe(el.boardInner);
+    ro.observe(el.miniCanvasWrap);
+  }
+
+  /* =========================================================
+     13. INIT
+     ========================================================= */
+  el.starCount.textContent = state.stars;
+  renderAllSwatches();
+  renderMiniSwatches();
+  resizeCanvases();
+  loadCurrentItem(true);
+  requestAnimationFrame(fxLoop);
+})();
+</script>
+</body>
+</html>
