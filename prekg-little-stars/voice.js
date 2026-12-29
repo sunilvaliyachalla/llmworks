@@ -49,18 +49,19 @@
     try { player.pause(); } catch (_) {}
     try { if (S && (S.speaking || S.pending)) S.cancel(); } catch (_) {}
   }
-  /* parts: [{t:'One', l:'en'}, {t:'ഒന്ന്', l:'ml'}]. Resolves true if everything was heard. */
+  /* parts: [{t:'One', l:'en'}, {gap:1}, {t:'ഒന്ന്', l:'ml'}]. gap is a short pause. Resolves true if everything was heard. */
   async function say(parts) {
     stop();
     const me = run;
     let all = true;
     for (const p of [].concat(parts)) {
       if (me !== run) return null;
+      if (p.gap) { await new Promise(r => setTimeout(r, window.LSVoice.gap)); continue; }
       let ok = await voice(p.t, p.l, me);
       if (!ok && me === run && p.l === 'ml') ok = await clip(p.t, me);
       if (!ok) all = false;
     }
     return me === run ? all : null;
   }
-  window.LSVoice = { say, stop, hasMl: () => !!pick('ml') };
+  window.LSVoice = { gap: 380, say, stop, hasMl: () => !!pick('ml') };
 })();
