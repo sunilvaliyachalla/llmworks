@@ -1,11 +1,11 @@
-NEET-PG 2025 (Q1-Q20) realistic 3D study page: sources and licences
+NEET-PG 2025 (Q1-Q30) realistic 3D study page: sources and licences
 
 3D models
 - Anatomy (bones, muscles, nerves, vessels, organs, body outline): adapted from Z-Anatomy (https://github.com/Z-Anatomy/The-blend), CC BY-SA 4.0,
   built on BodyParts3D, (c) The Database Center for Life Science licensed under CC Attribution 4.0 International.
   Changes: parts selected, cut, joined, simplified, re-coloured, baked and animated in Blender for this page. These adapted anatomy models stay under CC BY-SA 4.0.
-  Files: body, organs, q01 to q07, q16.
-- People (family, child, baby): made with MakeHuman / MPFB data, CC0.
+  Files: body, organs, q01 to q07, q16, q23, q29.
+- People (family, child, baby, and the people of Q21, Q27, Q29 and Q30): made with MakeHuman / MPFB data, CC0.
 - Cells, tissues, enzymes, mountain, tunnel and other scenes: made in Blender for this page. Simplified teaching models, not to scale.
 - Small molecules: 3D shapes generated with RDKit from their chemical formulas.
 
