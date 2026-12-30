@@ -1323,7 +1323,8 @@
   };
 
   const paperCtx = el.paperCanvas.getContext('2d');
-  const drawCtx = el.drawCanvas.getContext('2d', { willReadFrequently: true });
+  const mainCtx = el.drawCanvas.getContext('2d', { willReadFrequently: true });
+  let drawCtx = mainCtx; // while a stroke runs on the drawing board this points to the stroke's own layer
   const fxCtx = el.fxCanvas.getContext('2d');
   const lineCtx = el.lineCanvas.getContext('2d'); // outlines, eyes and nose, always above the paint
   const miniCtx = el.miniCanvas.getContext('2d');
@@ -1370,6 +1371,7 @@
     if (key === boardKey) { resizeMiniCanvas(); return; }
     let old = null; const oW = boardW, oH = boardH;
     if (boardKey) { old = document.createElement('canvas'); old.width = el.drawCanvas.width; old.height = el.drawCanvas.height; if (old.width && old.height) old.getContext('2d').drawImage(el.drawCanvas, 0, 0); else old = null; }
+    let oldLines = null; if (old && state.mode === 'freeboard') { oldLines = document.createElement('canvas'); oldLines.width = linesCv.width; oldLines.height = linesCv.height; if (oldLines.width) oldLines.getContext('2d').drawImage(linesCv, 0, 0); }
     boardKey = key;
     boardW = Math.max(280, Math.floor(rect.width));
     boardH = Math.max(240, Math.floor(rect.height));
@@ -1391,7 +1393,11 @@
     if (old) {
       const k = state.mode === 'animals' ? animalScale(boardW, boardH) / animalScale(oW, oH) : Math.min(boardW / oW, boardH / oH);
       drawCtx.drawImage(old, boardW / 2 - oW * k / 2, boardH / 2 - oH * k / 2, oW * k, oH * k);
-      if (state.mode === 'freeboard') pushFreeUndo();
+      if (state.mode === 'freeboard') {
+        mainCtx.clearRect(0, 0, boardW, boardH); linesCtx.clearRect(0, 0, boardW, boardH); freeUndoStack = [];
+        [[mainCtx, old], [linesCtx, oldLines]].forEach(([c, img]) => { if (img && img.width) c.drawImage(img, boardW / 2 - oW * k / 2, boardH / 2 - oH * k / 2, oW * k, oH * k); });
+        linesChanged = true; pushFreeUndo();
+      }
     }
     if (state.mode === 'animals') { buildAnimalLines(); keepInside(0, 0, boardW, boardH); }
     resizeMiniCanvas();
@@ -1622,10 +1628,11 @@
       drawCtx.lineWidth = 5;
       drawCtx.lineCap = 'round';
       drawCtx.lineJoin = 'round';
-      const cx = boardW / 2, cy = boardH / 2;
+      const cx = boardW / 2, cy = boardH / 2, fit = Math.min(1, boardW / 462, boardH / 296);
+      drawCtx.translate(cx, cy); drawCtx.scale(fit, fit); drawCtx.translate(-cx, -cy); // nothing cut off on a phone
 
       if (templateId === 'fb_house') {
-        drawCtx.beginPath(); drawCtx.moveTo(20, cy + 115); drawCtx.lineTo(boardW - 20, cy + 115); drawCtx.stroke();
+        drawCtx.beginPath(); drawCtx.moveTo(cx - 226, cy + 115); drawCtx.lineTo(cx + 206, cy + 115); drawCtx.stroke();
         drawCtx.strokeRect(cx - 105, cy - 15, 210, 130);
         drawCtx.beginPath(); drawCtx.moveTo(cx - 125, cy - 15); drawCtx.lineTo(cx, cy - 115); drawCtx.lineTo(cx + 125, cy - 15); drawCtx.closePath(); drawCtx.stroke();
         drawCtx.strokeRect(cx - 28, cy + 35, 56, 80);
@@ -1703,6 +1710,7 @@
     if (state.mode === 'freeboard') {
       stencilMask = null; demoPath = [];
       drawFreeBoardTemplate(getCurrentItem().id);
+      startLines(getCurrentItem().id);
       pushFreeUndo();
       return;
     }
@@ -1822,12 +1830,157 @@
     return state.tool;
   }
 
+  /* ---------------------------------------------------------
+     DRAWING BOARD: colour stays inside a shape the child drew
+     linesCv holds the drawn lines only. A stroke that starts inside a closed shape, in another colour
+     than its line, is a colouring stroke: it is kept inside, and the lines are put back on top.
+     --------------------------------------------------------- */
+  const layer = () => { const c = document.createElement('canvas'); return [c, c.getContext('2d', { willReadFrequently: true })]; };
+  const [linesCv, linesCtx] = layer(), [strokeCv, strokeCtx] = layer(), [baseCv, baseCtx] = layer(), [tmpCv, tmpCtx] = layer();
+  let stroke = null, linesChanged = true, eraseTrail = [], eraseR = 14;
+  const CELL = 2; // the board is searched on a grid of 2 px cells
+
+  function sizeLayers() {
+    [linesCv, strokeCv, baseCv, tmpCv].forEach(c => { c.width = el.drawCanvas.width; c.height = el.drawCanvas.height; });
+    [linesCtx, strokeCtx, baseCtx, tmpCtx].forEach(c => { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, linesCv.width, linesCv.height); });
+    [linesCtx, strokeCtx].forEach(c => c.setTransform(dpr, 0, 0, dpr, 0, 0));
+  }
+  function startLines(id) {
+    sizeLayers();
+    linesCtx.drawImage(el.drawCanvas, 0, 0, linesCv.width / dpr, linesCv.height / dpr);
+    if (id === 'fb_flower') { // the middle of the flower is filled with paper: only its ring is a line
+      const fit = Math.min(1, boardW / 462, boardH / 296);
+      linesCtx.save(); linesCtx.globalCompositeOperation = 'destination-out';
+      linesCtx.beginPath(); linesCtx.arc(boardW / 2, boardH / 2 - 35 * fit, 35.5 * fit, 0, Math.PI * 2); linesCtx.fill(); linesCtx.restore();
+    }
+    linesChanged = true;
+  }
+
+  /* The closed shape around a point, or null. Gaps up to about 32 px in the line count as closed. */
+  function shapeAt(pos) {
+    const gw = Math.ceil(boardW / CELL), gh = Math.ceil(boardH / CELL), n = gw * gh, W = linesCv.width, H = linesCv.height;
+    const px = linesCtx.getImageData(0, 0, W, H).data, wall = new Uint8Array(n), step = CELL * dpr;
+    let any = false;
+    for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
+      const x1 = Math.min(W, Math.ceil((gx + 1) * step)), y1 = Math.min(H, Math.ceil((gy + 1) * step));
+      hit: for (let y = Math.floor(gy * step); y < y1; y++) for (let x = Math.floor(gx * step); x < x1; x++) if (px[(y * W + x) * 4 + 3] > 90) { wall[gy * gw + gx] = 1; any = true; break hit; }
+    }
+    if (!any) return null;
+    // steps to the nearest line
+    const near = new Int16Array(n).fill(-1), q = new Int32Array(n); let a = 0, b = 0;
+    for (let i = 0; i < n; i++) if (wall[i]) { near[i] = 0; q[b++] = i; }
+    const around = (i, fn) => { const x = i % gw, y = (i / gw) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Y = y + dy; if ((dx || dy) && X >= 0 && Y >= 0 && X < gw && Y < gh) fn(Y * gw + X); } };
+    while (a < b) { const i = q[a++]; around(i, j => { if (near[j] < 0) { near[j] = near[i] + 1; q[b++] = j; } }); }
+    const sx = Math.max(0, Math.min(gw - 1, Math.floor(pos.x / CELL))), sy = Math.max(0, Math.min(gh - 1, Math.floor(pos.y / CELL))), s = sy * gw + sx;
+    for (const r of [0, 1, 2, 3, 4, 5, 6, 7, 8]) {
+      // open cells near the finger that are wide enough for this gap size
+      const seen = new Int16Array(n).fill(-1), starts = []; const reach = r + (wall[s] ? 5 : 2);
+      a = b = 0; q[b++] = s; seen[s] = 0;
+      while (a < b) { const i = q[a++]; if (near[i] > r) { starts.push(i); if (!wall[s]) break; continue; } if (seen[i] >= reach) continue; around(i, j => { if (seen[j] < 0 && (!wall[j] || wall[s])) { seen[j] = seen[i] + 1; q[b++] = j; } }); }
+      const mark = new Uint8Array(n);
+      for (const st of starts) {
+        if (mark[st]) continue;
+        let open = false, count = 0; a = b = 0; q[b++] = st; mark[st] = 1;
+        while (a < b) {
+          const i = q[a++], x = i % gw, y = (i / gw) | 0; count++;
+          if (x === 0 || y === 0 || x === gw - 1 || y === gh - 1) open = true;
+          for (const j of [x ? i - 1 : -1, x < gw - 1 ? i + 1 : -1, i - gw, i + gw]) if (j >= 0 && j < n && !mark[j] && near[j] > r) { mark[j] = 1; q[b++] = j; }
+        }
+        if (open || count * CELL * CELL < (r ? 300 : 120)) continue;
+        // closed: grow back to the lines, and a little under them
+        const grow = new Int16Array(n).fill(-1), cells = b, limit = r ? Math.ceil(r * 1.3) + 1 : 0; let same = 0, edge = 0;
+        for (let i = 0; i < cells; i++) grow[q[i]] = 0;
+        a = 0;
+        while (a < b) { const i = q[a++]; if (grow[i] >= limit) continue; around(i, j => { if (grow[j] < 0 && !wall[j]) { grow[j] = grow[i] + 1; q[b++] = j; } }); }
+        const c = hexToRgb(state.color), under = new Int8Array(n); a = 0;
+        while (a < b) {
+          const i = q[a++]; if (under[i] >= 2) continue;
+          around(i, j => { if (wall[j] && grow[j] < 0) {
+            grow[j] = 1; under[j] = under[i] + 1; q[b++] = j;
+            const k = (Math.min(H - 1, Math.round((((j / gw) | 0) + .5) * step)) * W + Math.min(W - 1, Math.round((j % gw + .5) * step))) * 4;
+            if (px[k + 3] > 60) { edge++; if (Math.abs(px[k] - c.r) + Math.abs(px[k + 1] - c.g) + Math.abs(px[k + 2] - c.b) < 50) same++; }
+          } });
+        }
+        const g = document.createElement('canvas'); g.width = gw; g.height = gh;
+        const gc = g.getContext('2d'), im = gc.createImageData(gw, gh);
+        for (let i = 0; i < n; i++) if (grow[i] >= 0) im.data[i * 4 + 3] = 255;
+        gc.putImageData(im, 0, 0);
+        const m = document.createElement('canvas'); m.width = W; m.height = H;
+        m.getContext('2d').drawImage(g, 0, 0, gw * step, gh * step);
+        return { mask: m, sameColour: edge > 0 && same / edge > 0.5 };
+      }
+    }
+    return null;
+  }
+  function beginStroke(pos) {
+    baseCtx.clearRect(0, 0, baseCv.width, baseCv.height); baseCtx.drawImage(el.drawCanvas, 0, 0);
+    strokeCtx.clearRect(0, 0, boardW, boardH);
+    const shape = shapeAt(pos);
+    const detail = shape && shape.sameColour && state.freeTool !== 'glitter'; // same colour as the line: the child is still drawing
+    stroke = { shape, mask: shape && !detail ? shape.mask : null, len: 0, w: 8, x0: pos.x, y0: pos.y, x1: pos.x, y1: pos.y, start: pos, end: pos };
+  }
+  function compose(x0, y0, x1, y1) {
+    const X = Math.max(0, Math.floor(x0 * dpr)), Y = Math.max(0, Math.floor(y0 * dpr)), w = Math.min(baseCv.width, Math.ceil(x1 * dpr)) - X, h = Math.min(baseCv.height, Math.ceil(y1 * dpr)) - Y;
+    if (w <= 0 || h <= 0) return;
+    const put = (c, src, op) => { c.globalCompositeOperation = op; c.drawImage(src, X, Y, w, h, X, Y, w, h); };
+    const boxed = (c, fn) => { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.beginPath(); c.rect(X, Y, w, h); c.clip(); fn(c); c.restore(); };
+    if (stroke.mask) {
+      boxed(strokeCtx, c => put(c, stroke.mask, 'destination-in'));
+      boxed(tmpCtx, c => { c.clearRect(X, Y, w, h); put(c, linesCv, 'source-over'); put(c, strokeCv, 'destination-in'); });
+    }
+    boxed(mainCtx, c => { c.clearRect(X, Y, w, h); put(c, baseCv, 'source-over'); put(c, strokeCv, 'source-over'); if (stroke.mask) put(c, tmpCv, 'source-over'); });
+  }
+  function endStroke() {
+    const s = stroke, w = s.x1 - s.x0, h = s.y1 - s.y0;
+    const scribble = s.len > 2.6 * (w + h) && s.len * s.w > 0.6 * w * h && s.len > 40;
+    if (s.shape && !s.mask && scribble) { s.mask = s.shape.mask; compose(0, 0, boardW, boardH); } // same colour, but it was colouring after all
+    const loop = !scribble && s.len > 60 && Math.hypot(s.end.x - s.start.x, s.end.y - s.start.y) < 26;
+    if (!s.mask || loop) {
+      linesCtx.save(); linesCtx.setTransform(1, 0, 0, 1, 0, 0);
+      linesCtx.globalCompositeOperation = scribble ? 'destination-out' : 'source-over';
+      linesCtx.drawImage(strokeCv, 0, 0); linesCtx.restore(); linesChanged = true;
+    }
+    stroke = null;
+  }
+
+  /* After the eraser: remove the thin soft edges and loose grains it left beside its path. */
+  function sweepSpecks() {
+    const R = eraseR + 11, xs = eraseTrail.flatMap(p => [p[0], p[2]]), ys = eraseTrail.flatMap(p => [p[1], p[3]]);
+    const X = Math.max(0, Math.floor((Math.min(...xs) - R - 30) * dpr)), Y = Math.max(0, Math.floor((Math.min(...ys) - R - 30) * dpr));
+    const w = Math.min(el.drawCanvas.width, Math.ceil((Math.max(...xs) + R + 30) * dpr)) - X, h = Math.min(el.drawCanvas.height, Math.ceil((Math.max(...ys) + R + 30) * dpr)) - Y;
+    if (w <= 0 || h <= 0) return;
+    // where the eraser passed, with a small rim
+    const near = document.createElement('canvas'); near.width = w; near.height = h;
+    const nc = near.getContext('2d'); nc.setTransform(dpr, 0, 0, dpr, -X, -Y); nc.lineCap = 'round'; nc.lineWidth = R * 2;
+    nc.beginPath(); eraseTrail.forEach(p => { nc.moveTo(p[0], p[1]); nc.lineTo(p[2], p[3]); }); nc.stroke();
+    const rim = nc.getImageData(0, 0, w, h).data, img = mainCtx.getImageData(X, Y, w, h), d = img.data;
+    const seen = new Uint8Array(w * h), q = new Int32Array(w * h), area1 = dpr * dpr; let changed = false;
+    for (let s = 0; s < w * h; s++) {
+      if (seen[s] || !d[s * 4 + 3] || !rim[s * 4 + 3]) continue;
+      let a = 0, b = 0, x0 = w, x1 = 0, y0 = h, y1 = 0, edge = false; q[b++] = s; seen[s] = 1;
+      while (a < b) {
+        const i = q[a++], x = i % w, y = (i / w) | 0;
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        if ((x === 0 && X > 0) || (y === 0 && Y > 0) || (x === w - 1 && X + w < el.drawCanvas.width) || (y === h - 1 && Y + h < el.drawCanvas.height)) edge = true;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue; const j = ny * w + nx; if (!seen[j] && d[j * 4 + 3]) { seen[j] = 1; q[b++] = j; } }
+      }
+      const area = b / area1, long = Math.hypot(x1 - x0 + 1, y1 - y0 + 1) / dpr;
+      if (!edge && (area < 45 || area / long < 2.5)) { for (let i = 0; i < b; i++) d[q[i] * 4 + 3] = 0; changed = true; }
+    }
+    if (changed) mainCtx.putImageData(img, X, Y);
+    if (state.mode === 'freeboard') { linesCtx.save(); linesCtx.setTransform(1, 0, 0, 1, 0, 0); linesCtx.globalCompositeOperation = 'destination-in'; linesCtx.drawImage(el.drawCanvas, 0, 0); linesCtx.restore(); linesChanged = true; }
+    eraseTrail = [];
+  }
+
   function pushFreeUndo() {
     if (state.mode !== 'freeboard') return;
     try {
       const snap = drawCtx.getImageData(0, 0, el.drawCanvas.width, el.drawCanvas.height);
-      freeUndoStack.push(snap);
-      if (freeUndoStack.length > 15) freeUndoStack.shift();
+      const last = freeUndoStack[freeUndoStack.length - 1];
+      const lines = !linesChanged && last ? last.lines : linesCtx.getImageData(0, 0, linesCv.width, linesCv.height);
+      linesChanged = false;
+      freeUndoStack.push({ snap, lines });
+      if (freeUndoStack.length > (snap.width * snap.height > 1200000 ? 8 : 15)) freeUndoStack.shift();
     } catch (_) {}
   }
 
@@ -1904,6 +2057,8 @@
     const scale = state.mode === 'freeboard' ? state.brushScale : (state.mode === 'colorquiz' ? 1.45 : 1);
     const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
     const steps = Math.max(1, Math.ceil(dist / 3));
+    const onLayer = state.mode === 'freeboard' && tool !== 'eraser' && stroke;
+    if (onLayer) drawCtx = strokeCtx;
 
     drawCtx.save();
     // In Color Challenge mode, clip neatly inside the Banana / Apple / Leaf shape so Pre-KG kids stay inside the lines!
@@ -1914,9 +2069,10 @@
     if (tool === 'eraser') {
       drawCtx.globalCompositeOperation = 'destination-out';
       drawCtx.lineCap = 'round';
-      drawCtx.lineWidth = 28 * scale;
+      drawCtx.lineWidth = Math.max(26, 28 * scale);
       drawCtx.beginPath(); drawCtx.moveTo(p1.x, p1.y); drawCtx.lineTo(p2.x, p2.y); drawCtx.stroke();
       drawCtx.restore();
+      eraseTrail.push([p1.x, p1.y, p2.x, p2.y]); eraseR = Math.max(26, 28 * scale) / 2;
       return;
     }
 
@@ -1961,6 +2117,13 @@
       playPencilScratch();
     }
     drawCtx.restore();
+    if (onLayer) {
+      drawCtx = mainCtx;
+      const pad = 34 * scale;
+      stroke.len += dist; stroke.w = tool === 'paint' ? 26 * scale : tool === 'crayon' ? 23 * scale : tool === 'glitter' ? 15 * scale : 8 * scale;
+      stroke.x0 = Math.min(stroke.x0, p1.x, p2.x); stroke.x1 = Math.max(stroke.x1, p1.x, p2.x); stroke.y0 = Math.min(stroke.y0, p1.y, p2.y); stroke.y1 = Math.max(stroke.y1, p1.y, p2.y); stroke.end = p2;
+      compose(Math.min(p1.x, p2.x) - pad, Math.min(p1.y, p2.y) - pad, Math.max(p1.x, p2.x) + pad, Math.max(p1.y, p2.y) + pad);
+    }
     if (state.mode === 'animals') {
       state.animalInk = true;
       keepInside(Math.min(p1.x, p2.x) - 45, Math.min(p1.y, p2.y) - 45, Math.max(p1.x, p2.x) + 45, Math.max(p1.y, p2.y) + 45);
@@ -2670,6 +2833,7 @@
       drawCtx.save(); drawCtx.font = `${Math.round(44 * state.brushScale)}px sans-serif`;
       drawCtx.textAlign = 'center'; drawCtx.textBaseline = 'middle';
       drawCtx.fillText(state.activeStamp, pos.x, pos.y); drawCtx.restore();
+      linesCtx.save(); linesCtx.globalCompositeOperation = 'destination-out'; linesCtx.font = `${Math.round(44 * state.brushScale)}px sans-serif`; linesCtx.textAlign = 'center'; linesCtx.textBaseline = 'middle'; linesCtx.fillText(state.activeStamp, pos.x, pos.y); linesCtx.restore(); linesChanged = true;
       playPop(); spawnPaintSplash(pos.x, pos.y, state.color); pushFreeUndo();
       return;
     }
@@ -2682,6 +2846,9 @@
       speakWritingLetterSound();
     }
     isDrawing = true; lastPt = pos; activePointer = pos;
+    eraseTrail = [];
+    stroke = null;
+    if (state.mode === 'freeboard' && state.freeTool !== 'eraser') beginStroke(pos);
     drawRealisticSegment(pos, { x: pos.x + 0.5, y: pos.y + 0.5 });
   }
   function onDrawMove(e) {
@@ -2691,7 +2858,11 @@
     drawRealisticSegment(lastPt, pos); lastPt = pos;
   }
   function onDrawEnd() {
-    if (isDrawing && state.mode === 'freeboard') pushFreeUndo();
+    if (isDrawing) {
+      if (eraseTrail.length) sweepSpecks();
+      if (stroke) endStroke();
+      if (state.mode === 'freeboard') pushFreeUndo();
+    }
     isDrawing = false; lastPt = null; activePointer = null;
   }
 
@@ -2796,7 +2967,7 @@
 
   el.freeUndoBtn.addEventListener('click', () => {
     playClick();
-    if (freeUndoStack.length > 1) { freeUndoStack.pop(); drawCtx.putImageData(freeUndoStack[freeUndoStack.length - 1], 0, 0); }
+    if (freeUndoStack.length > 1) { freeUndoStack.pop(); const u = freeUndoStack[freeUndoStack.length - 1]; drawCtx.putImageData(u.snap, 0, 0); linesCtx.putImageData(u.lines, 0, 0); linesChanged = false; }
   });
   el.freeClearBtn.addEventListener('click', () => { playClick(); renderPaperAndStencil(); });
   el.freeSaveBtn.addEventListener('click', () => {
