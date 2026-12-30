@@ -271,7 +271,7 @@
     banana:    { hint: '🍌 👈 🟡', clip: true },
     apple:     { hint: '🍎 👈 🔴', clip: true },
     butterfly: { hint: '🦋 🎨', clip: true },
-    house:     { hint: '🏡 🎨', clip: false },
+    house:     { hint: '🏡 🎨', clip: true },
     rocket:    { hint: '🚀 🎨', clip: true },
     free:      { hint: '🎈 💥', clip: false }
   };
@@ -450,6 +450,16 @@
       p.closePath();
       return p;
     }
+    if (scene === 'house') { // walls, roof and sun: paint stays inside these
+      p.rect(cx - 105 * s, cy - 10 * s, 210 * s, 120 * s);
+      p.moveTo(cx - 125 * s, cy - 10 * s);
+      p.lineTo(cx, cy - 105 * s);
+      p.lineTo(cx + 125 * s, cy - 10 * s);
+      p.closePath();
+      p.moveTo(cx + 162 * s, cy - 92 * s);
+      p.arc(cx + 132 * s, cy - 92 * s, 30 * s, 0, Math.PI * 2);
+      return p;
+    }
     if (scene === 'rocket') {
       p.moveTo(cx, cy - 118 * s);
       p.quadraticCurveTo(cx + 58 * s, cy - 50 * s, cx + 46 * s, cy + 66 * s);
@@ -463,6 +473,15 @@
       return p;
     }
     return null;
+  }
+
+  function strokeInside(ctx) { // door and windows of the house
+    if (state.scene !== 'house') return;
+    const cx = W / 2, cy = H * 0.44, s = Math.min(W, H) / 360;
+    ctx.lineWidth = 5; ctx.strokeStyle = '#2c3e50';
+    ctx.strokeRect(cx - 26 * s, cy + 36 * s, 52 * s, 74 * s);
+    ctx.strokeRect(cx - 82 * s, cy + 16 * s, 36 * s, 36 * s);
+    ctx.strokeRect(cx + 46 * s, cy + 16 * s, 36 * s, 36 * s);
   }
 
   function renderSceneBackground() {
@@ -504,24 +523,7 @@
         bgCtx.ellipse(cx + 34 * s, cy - 94 * s, 24 * s, 12 * s, -0.4, 0, Math.PI * 2);
         bgCtx.fill(); bgCtx.stroke();
       }
-      bgCtx.restore();
-    } else if (state.scene === 'house') {
-      bgCtx.save();
-      bgCtx.lineWidth = 5;
-      bgCtx.strokeStyle = '#2c3e50';
-      bgCtx.fillStyle = '#ffffff';
-      bgCtx.fillRect(cx - 105 * s, cy - 10 * s, 210 * s, 120 * s);
-      bgCtx.strokeRect(cx - 105 * s, cy - 10 * s, 210 * s, 120 * s);
-      bgCtx.beginPath();
-      bgCtx.moveTo(cx - 125 * s, cy - 10 * s);
-      bgCtx.lineTo(cx, cy - 105 * s);
-      bgCtx.lineTo(cx + 125 * s, cy - 10 * s);
-      bgCtx.closePath();
-      bgCtx.fill(); bgCtx.stroke();
-      bgCtx.strokeRect(cx - 26 * s, cy + 36 * s, 52 * s, 74 * s);
-      bgCtx.strokeRect(cx - 82 * s, cy + 16 * s, 36 * s, 36 * s);
-      bgCtx.strokeRect(cx + 46 * s, cy + 16 * s, 36 * s, 36 * s);
-      bgCtx.beginPath(); bgCtx.arc(cx + 165 * s, cy - 88 * s, 32 * s, 0, Math.PI * 2); bgCtx.fill(); bgCtx.stroke();
+      strokeInside(bgCtx);
       bgCtx.restore();
     }
 
@@ -584,6 +586,7 @@
       paintCtx.lineWidth = 6;
       paintCtx.strokeStyle = '#2c3e50';
       paintCtx.stroke(clipPath);
+      strokeInside(paintCtx);
       paintCtx.restore();
     }
 
