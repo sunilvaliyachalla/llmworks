@@ -134,9 +134,12 @@ function updateBrowserVoiceHint() {
   if (mlVoice) {
     setEngineState(ttsStatus, `Ready (${mlVoice.lang})`, 'ready');
     setTtsNote(`System Malayalam voice detected: ${mlVoice.name}`, 'ok');
+  } else if (/Android/i.test(navigator.userAgent || '')) {
+    setEngineState(ttsStatus, 'System ml-IN', '');
+    setTtsNote('Tap Replay to test Android Speech Services (ml-IN), or switch to Offline MMS-TTS.', '');
   } else {
     setEngineState(ttsStatus, 'No ml-IN voice', '');
-    setTtsNote('No system ml-IN voice found. Switch to "Offline AI Voice (MMS-TTS-MAL)" for offline speech.', 'warn');
+    setTtsNote('No system ml-IN voice found. Switch to "Offline MMS-TTS · 114 MB" for offline speech.', 'warn');
   }
 }
 
@@ -457,14 +460,38 @@ ttsWorker.onerror = (err) => {
   setTtsNote(`TTS worker error: ${err.message}`, 'warn');
 };
 
+function unlockPlaybackAudio() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!playbackCtx) playbackCtx = new AudioCtx();
+    if (playbackCtx.state === 'suspended') {
+      playbackCtx.resume().catch(() => {});
+    }
+  } catch (_) {}
+}
+
 // Microphone capture via AudioWorklet (16 kHz Mono Float32 PCM)
 async function startMic() {
   if (!asrLoaded) return;
+  unlockPlaybackAudio();
   try {
-    mediaStream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 },
-    });
-    audioCtx = new AudioContext();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error('Microphone requires HTTPS and a modern mobile/desktop browser.');
+    }
+    try {
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 },
+      });
+    } catch (constraintErr) {
+      if (constraintErr && constraintErr.name === 'OverconstrainedError') {
+        mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } else {
+        throw constraintErr;
+      }
+    }
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AudioCtx();
     await audioCtx.audioWorklet.addModule('./audio-processor.js');
 
     const source = audioCtx.createMediaStreamSource(mediaStream);
@@ -556,6 +583,7 @@ micBtn.addEventListener('click', () => {
 function translateManualText() {
   const txt = englishText.value.trim();
   if (!txt) return;
+  unlockPlaybackAudio();
   const modelKey = getSelectedTransKey();
   const meta = TRANS_META[modelKey] || TRANS_META.paar;
   audioMeta.hidden = true;
