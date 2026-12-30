@@ -20,8 +20,9 @@
 
 const CACHE_NAME = 'tinyasr-models-v1';
 const HF_BASE = 'https://huggingface.co/TelegramMessenger/TinyASR/resolve/main/models/';
-const MODEL_FILE = 'en-ru-uk.tzf.gz';
-const MODEL_BYTES_EST = 33400935;
+let activePackFile = 'en-ru-uk.tzf.gz';
+let activePackBytesEst = 33400935;
+let activeLang = 'en';
 const VAD_FILE = 'silero_vad.onnx.gz';
 const VAD_BYTES_EST = 1936861;
 const PARA_FILE = 'tinypar.tpar.gz';
@@ -421,10 +422,11 @@ function processEvents(events, isFinish = false) {
   }
 }
 
-function startSession() {
+function startSession(lang) {
   finishSession(false);
   resetTranscript();
-  const langBuf = putCStr('en');
+  if (lang) activeLang = lang;
+  const langBuf = putCStr(activeLang);
   const errPtr = exportsObj.tinyasr_alloc(512);
   mem()[errPtr] = 0;
   try {
@@ -439,7 +441,7 @@ function startSession() {
     );
     const errMsg = readCStr(errPtr);
     if (!sessionPtr) {
-      throw new Error(errMsg || 'Could not create TinyASR English session');
+      throw new Error(errMsg || `Could not create TinyASR session for "${activeLang}"`);
     }
   } finally {
     freeBuf(langBuf);
@@ -462,23 +464,40 @@ function finishSession(emitFinal = true) {
   }
 }
 
-async function initEngine() {
-  if (modelsPtr) return;
+async function initEngine(opts = {}) {
+  const packFile = opts.packFile || activePackFile;
+  const packBytesEst = Number(opts.packBytesEst) || activePackBytesEst;
+  if (opts.lang) activeLang = opts.lang;
+
+  if (modelsPtr && packFile === activePackFile) {
+    self.postMessage({
+      type: 'ready',
+      packFile: activePackFile,
+      lang: activeLang,
+      threads: H + 1,
+      variant: 'cached',
+      hasPunctuation: true,
+    });
+    return;
+  }
   if (initPromise) return initPromise;
 
+  activePackFile = packFile;
+  activePackBytesEst = packBytesEst;
+
   initPromise = (async () => {
-    self.postMessage({ type: 'status', message: 'Loading TinyASR WebAssembly runtime...' });
+    self.postMessage({ type: 'status', message: 'Loading TinyASR runtime…' });
     const runtime = await instantiateTinyAsr();
     exportsObj = runtime.exports;
 
-    const totalEst = MODEL_BYTES_EST + VAD_BYTES_EST + PARA_BYTES_EST;
+    const totalEst = packBytesEst + VAD_BYTES_EST + PARA_BYTES_EST;
     const fileProgress = {
-      [MODEL_FILE]: 0,
+      [packFile]: 0,
       [VAD_FILE]: 0,
       [PARA_FILE]: 0,
     };
     const fileTotals = {
-      [MODEL_FILE]: MODEL_BYTES_EST,
+      [packFile]: packBytesEst,
       [VAD_FILE]: VAD_BYTES_EST,
       [PARA_FILE]: PARA_BYTES_EST,
     };
@@ -486,8 +505,8 @@ async function initEngine() {
     const report = (file, loaded, total, cached) => {
       fileProgress[file] = loaded;
       fileTotals[file] = Math.max(fileTotals[file], total || 0);
-      const sumLoaded = fileProgress[MODEL_FILE] + fileProgress[VAD_FILE] + fileProgress[PARA_FILE];
-      const sumTotal = Math.max(totalEst, fileTotals[MODEL_FILE] + fileTotals[VAD_FILE] + fileTotals[PARA_FILE]);
+      const sumLoaded = fileProgress[packFile] + fileProgress[VAD_FILE] + fileProgress[PARA_FILE];
+      const sumTotal = Math.max(totalEst, fileTotals[packFile] + fileTotals[VAD_FILE] + fileTotals[PARA_FILE]);
       const now = performance.now();
       if (loaded >= total || now - lastReport > 80) {
         lastReport = now;
@@ -503,14 +522,14 @@ async function initEngine() {
       }
     };
 
-    self.postMessage({ type: 'status', message: 'Fetching English ASR model & Silero VAD...' });
+    self.postMessage({ type: 'status', message: `Fetching ${packFile} & Silero VAD…` });
     const [modelGz, vadGz, paraGz] = await Promise.all([
-      fetchWithCache(HF_BASE + MODEL_FILE, MODEL_BYTES_EST, (l, t, c) => report(MODEL_FILE, l, t, c)),
+      fetchWithCache(HF_BASE + packFile, packBytesEst, (l, t, c) => report(packFile, l, t, c)),
       fetchWithCache(HF_BASE + VAD_FILE, VAD_BYTES_EST, (l, t, c) => report(VAD_FILE, l, t, c)),
       fetchWithCache(HF_BASE + PARA_FILE, PARA_BYTES_EST, (l, t, c) => report(PARA_FILE, l, t, c)).catch(() => null),
     ]);
 
-    self.postMessage({ type: 'status', message: 'Unpacking & initializing TinyASR model...' });
+    self.postMessage({ type: 'status', message: `Initializing ${packFile}…` });
     const [modelBuf, vadBuf, paraBuf] = await Promise.all([
       gunzipIfNeeded(modelGz),
       gunzipIfNeeded(vadGz),
@@ -554,9 +573,11 @@ async function initEngine() {
     }
 
     modelsPtr = loadedModels;
-    self.postMessage({ type: 'progress', percent: 100, loaded: totalEst, total: totalEst, file: MODEL_FILE });
+    self.postMessage({ type: 'progress', percent: 100, loaded: totalEst, total: totalEst, file: packFile });
     self.postMessage({
       type: 'ready',
+      packFile,
+      lang: activeLang,
       threads: runtime.threads,
       variant: runtime.variant,
       hasPunctuation: Boolean(paraBuf),
@@ -577,14 +598,14 @@ self.onmessage = async (event) => {
 
   try {
     if (type === 'init') {
-      await initEngine();
+      await initEngine(data);
     } else if (type === 'start') {
-      if (!modelsPtr) await initEngine();
-      startSession();
-      self.postMessage({ type: 'started' });
+      if (!modelsPtr) await initEngine(data);
+      startSession(data.lang);
+      self.postMessage({ type: 'started', lang: activeLang });
     } else if (type === 'audio-chunk') {
       if (!modelsPtr) return;
-      if (!sessionPtr) startSession();
+      if (!sessionPtr) startSession(activeLang);
       const chunk = data.chunk instanceof Float32Array ? data.chunk : new Float32Array(data.chunk);
       if (chunk.length === 0) return;
       const jsonPtr = withPcm(chunk, (ptr) => exportsObj.tinyasr_session_push(sessionPtr, ptr, chunk.length));

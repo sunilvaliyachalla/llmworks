@@ -3,43 +3,21 @@ import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transfo
 env.allowLocalModels = false;
 env.useBrowserCache = true;
 
-// Keep ONNX Runtime Web single-threaded inside this worker to avoid spawning
-// multiple large WASM heaps that trigger Android Chrome OOM ("Aw, Snap!").
+// Keep ONNX Runtime Web single-threaded inside this worker so peak RAM stays
+// phone-safe. Switching models also terminates this worker from app.js so
+// WebAssembly linear memory is fully reclaimed by the OS immediately.
 if (env.backends && env.backends.onnx && env.backends.onnx.wasm) {
   env.backends.onnx.wasm.numThreads = 1;
   env.backends.onnx.wasm.proxy = false;
 }
 
-const MODELS = {
-  paar: {
-    id: 'udgamlabs/Paar-en-ml',
-    label: 'Paar En→Ml (28.9 MB)',
-    dtype: 'q8',
-    splitSentences: true,
-    useLangTags: false,
-    maxNewTokens: 200,
-    numBeams: 1,
-    allowWebGPU: false, // Tiny 17M Marian model is ~200ms on CPU WASM and avoids GPU init spikes
-  },
-  nllb: {
-    id: 'Xenova/nllb-200-distilled-600M',
-    label: 'NLLB-200 (912 MB)',
-    dtype: 'q8',
-    splitSentences: false,
-    useLangTags: true,
-    maxNewTokens: 256,
-    numBeams: 1,
-    allowWebGPU: true,
-  },
-};
-
 let translator = null;
-let loadedKey = null;
-let loadingKey = null;
+let loadedModelId = null;
+let loadingModelId = null;
 let initPromise = null;
 let activeDevice = 'wasm';
 
-function makeProgressTracker() {
+function makeProgressTracker(modelId) {
   const files = new Map();
   let lastPost = 0;
 
@@ -69,6 +47,7 @@ function makeProgressTracker() {
         const percent = Math.min(99, Math.round((loaded / total) * 100));
         self.postMessage({
           type: 'progress',
+          modelId,
           percent,
           loaded,
           total,
@@ -92,12 +71,11 @@ async function hasUsableWebGPU() {
 function splitIntoSentences(text) {
   const normalized = text.replace(/\s+/g, ' ').trim();
   if (!normalized) return [];
-  const parts = normalized.match(/[^.!?]+[.!?]*|\S+/g) || [normalized];
+  const parts = normalized.match(/[^.!?\u0964\u0965]+[.!?\u0964\u0965]*|\S+/g) || [normalized];
   const merged = [];
   for (const part of parts) {
     const clean = part.trim();
     if (!clean) continue;
-    // Merge very short fragments with the previous sentence only if small
     if (merged.length > 0 && clean.length < 3) {
       merged[merged.length - 1] += ` ${clean}`;
     } else {
@@ -115,154 +93,146 @@ async function disposeCurrent() {
       }
     } catch (_) {}
     translator = null;
-    loadedKey = null;
+    loadedModelId = null;
   }
 }
 
-async function loadTranslator(requestedKey = 'paar') {
-  const key = MODELS[requestedKey] ? requestedKey : 'paar';
-  const cfg = MODELS[key];
+async function loadModel(spec) {
+  const modelId = spec.modelId;
+  const label = spec.label || modelId;
+  const dtype = spec.dtype || 'q8';
 
-  if (translator && loadedKey === key) return { pipe: translator, cfg, key };
-  if (initPromise && loadingKey === key) {
+  if (translator && loadedModelId === modelId) return translator;
+  if (initPromise && loadingModelId === modelId) {
     await initPromise;
-    return { pipe: translator, cfg, key };
+    return translator;
   }
   if (initPromise) {
     try { await initPromise; } catch (_) {}
   }
 
-  loadingKey = key;
+  loadingModelId = modelId;
   initPromise = (async () => {
-    if (translator && loadedKey !== key) {
-      self.postMessage({ type: 'status', message: 'Releasing previous model…' });
+    if (translator && loadedModelId !== modelId) {
+      self.postMessage({ type: 'status', modelId, message: 'Clearing previous model…' });
       await disposeCurrent();
     }
 
-    const progress_callback = makeProgressTracker();
-    const baseOptions = {
-      dtype: cfg.dtype,
-      progress_callback,
-    };
+    const progress_callback = makeProgressTracker(modelId);
+    const baseOptions = { dtype, progress_callback };
+    const canWebGPU = Boolean(spec.allowWebGPU) && (await hasUsableWebGPU());
 
-    const canWebGPU = cfg.allowWebGPU && (await hasUsableWebGPU());
     if (canWebGPU) {
       try {
-        self.postMessage({ type: 'status', message: `Loading ${cfg.label} on WebGPU…` });
-        translator = await pipeline('translation', cfg.id, {
-          ...baseOptions,
-          device: 'webgpu',
-        });
+        self.postMessage({ type: 'status', modelId, message: `Loading ${label} (WebGPU)…` });
+        translator = await pipeline('translation', modelId, { ...baseOptions, device: 'webgpu' });
         activeDevice = 'webgpu';
       } catch (gpuErr) {
-        console.warn('[Translator] WebGPU init failed, falling back to WASM:', gpuErr);
-        self.postMessage({ type: 'status', message: `Loading ${cfg.label} on WASM…` });
-        translator = await pipeline('translation', cfg.id, {
-          ...baseOptions,
-          device: 'wasm',
-        });
+        console.warn('[Translator] WebGPU fallback to WASM:', gpuErr);
+        self.postMessage({ type: 'status', modelId, message: `Loading ${label} (WASM)…` });
+        translator = await pipeline('translation', modelId, { ...baseOptions, device: 'wasm' });
         activeDevice = 'wasm';
       }
     } else {
-      self.postMessage({ type: 'status', message: `Loading ${cfg.label}…` });
-      translator = await pipeline('translation', cfg.id, {
-        ...baseOptions,
-        device: 'wasm',
-      });
+      self.postMessage({ type: 'status', modelId, message: `Loading ${label}…` });
+      translator = await pipeline('translation', modelId, { ...baseOptions, device: 'wasm' });
       activeDevice = 'wasm';
     }
 
-    loadedKey = key;
-    self.postMessage({ type: 'progress', percent: 100, loaded: 1, total: 1, file: cfg.id });
-    self.postMessage({
-      type: 'ready',
-      modelKey: key,
-      modelLabel: cfg.label,
-      device: activeDevice,
-    });
+    loadedModelId = modelId;
+    self.postMessage({ type: 'progress', modelId, percent: 100, loaded: 1, total: 1, file: modelId });
+    self.postMessage({ type: 'ready', modelId, label, device: activeDevice });
   })();
 
   try {
     await initPromise;
-    return { pipe: translator, cfg, key };
+    return translator;
   } catch (err) {
-    loadedKey = null;
+    loadedModelId = null;
     throw err;
   } finally {
     initPromise = null;
-    loadingKey = null;
+    loadingModelId = null;
   }
 }
 
 self.onmessage = async (event) => {
-  const { type, text, id, modelKey } = event.data || {};
+  const { type, spec, text, requestId } = event.data || {};
 
-  if (type === 'init' || type === 'set-model') {
+  if (type === 'init') {
     try {
-      await loadTranslator(modelKey || loadedKey || 'paar');
+      await loadModel(spec);
     } catch (err) {
       self.postMessage({
         type: 'error',
+        requestId,
         error: err && err.message ? err.message : String(err),
       });
     }
     return;
   }
 
+  if (type === 'dispose') {
+    await disposeCurrent();
+    self.postMessage({ type: 'disposed' });
+    return;
+  }
+
   if (type === 'translate') {
     try {
       const cleanText = (text || '').trim();
-      if (!cleanText) return;
+      if (!cleanText) {
+        self.postMessage({ type: 'translated', requestId, input: '', output: '', modelId: spec.modelId, latencyMs: 0 });
+        return;
+      }
 
-      const { pipe, cfg, key } = await loadTranslator(modelKey || loadedKey || 'paar');
-      self.postMessage({ type: 'status', message: `Translating (${cfg.label})…` });
+      const pipe = await loadModel(spec);
+      self.postMessage({ type: 'status', modelId: spec.modelId, message: `Translating (${spec.label})…` });
 
       const t0 = performance.now();
-      let malayalam = '';
+      let output = '';
 
-      if (cfg.splitSentences) {
+      if (spec.splitSentences) {
         const sentences = splitIntoSentences(cleanText);
-        const outputs = [];
+        const parts = [];
         for (const s of sentences) {
-          const out = await pipe(s, {
-            max_new_tokens: cfg.maxNewTokens,
-            num_beams: cfg.numBeams,
-          });
-          const piece = out && out[0] && out[0].translation_text ? out[0].translation_text.trim() : '';
-          if (piece) outputs.push(piece);
+          const opts = {
+            max_new_tokens: spec.maxNewTokens || 200,
+            num_beams: spec.numBeams || 1,
+          };
+          const res = await pipe(s, opts);
+          const piece = res && res[0] && res[0].translation_text ? res[0].translation_text.trim() : '';
+          if (piece) parts.push(piece);
         }
-        malayalam = outputs.join(' ');
+        output = parts.join(' ');
       } else {
         const opts = {
-          max_new_tokens: cfg.maxNewTokens,
-          num_beams: cfg.numBeams,
+          max_new_tokens: spec.maxNewTokens || 256,
+          num_beams: spec.numBeams || 1,
         };
-        if (cfg.useLangTags) {
-          opts.src_lang = 'eng_Latn';
-          opts.tgt_lang = 'mal_Mlym';
+        if (spec.srcLangTag && spec.tgtLangTag) {
+          opts.src_lang = spec.srcLangTag;
+          opts.tgt_lang = spec.tgtLangTag;
         }
-        const out = await pipe(cleanText, opts);
-        malayalam = out && out[0] && out[0].translation_text ? out[0].translation_text.trim() : '';
+        const res = await pipe(cleanText, opts);
+        output = res && res[0] && res[0].translation_text ? res[0].translation_text.trim() : '';
       }
 
       const latencyMs = Math.round(performance.now() - t0);
       self.postMessage({
         type: 'translated',
-        id,
-        english: cleanText,
-        malayalam,
-        modelKey: key,
-        latencyMs,
-      });
-      self.postMessage({
-        type: 'ready',
-        modelKey: key,
-        modelLabel: cfg.label,
+        requestId,
+        input: cleanText,
+        output,
+        modelId: spec.modelId,
+        label: spec.label,
         device: activeDevice,
+        latencyMs,
       });
     } catch (err) {
       self.postMessage({
         type: 'error',
+        requestId,
         error: err && err.message ? err.message : String(err),
       });
     }

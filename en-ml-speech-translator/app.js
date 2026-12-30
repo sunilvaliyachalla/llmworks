@@ -1,34 +1,254 @@
-const HISTORY_KEY = 'en-ml-translator-history-v1';
+const HISTORY_KEY = 'en-ml-translator-history-v2';
 const MAX_HISTORY = 30;
 
-const initBtn = document.getElementById('init-btn');
-const micBtn = document.getElementById('mic-btn');
-const micBtnLabel = document.getElementById('mic-btn-label');
-const levelBar = document.getElementById('level-bar');
-const asrLiveIndicator = document.getElementById('asr-live-indicator');
-
-const manualTranslateBtn = document.getElementById('manual-translate-btn');
-const clearInputBtn = document.getElementById('clear-input-btn');
-const speakBtn = document.getElementById('speak-btn');
-const copyBtn = document.getElementById('copy-btn');
-const clearHistoryBtn = document.getElementById('clear-history-btn');
-const autoSpeakCheckbox = document.getElementById('auto-speak');
-const transModeSelect = document.getElementById('trans-mode');
-const transSizeLabel = document.getElementById('trans-size-label');
-const ttsModeSelect = document.getElementById('tts-mode');
-const ttsSizeLabel = document.getElementById('tts-size-label');
-
-const TRANS_META = {
-  paar: { name: 'Paar En→Ml', size: '~29 MB', note: 'Fast, mobile-safe (distilled from IndicTrans2).' },
-  nllb: { name: 'NLLB-200', size: '~912 MB q8', note: 'Heavy desktop model — may crash mobile Chrome tabs.' },
+const LANGUAGES = {
+  en: {
+    name: 'English', native: 'English', ttsTag: 'en-IN', nllb: 'eng_Latn',
+    asrPack: 'en-ru-uk.tzf.gz', asrBytes: 33400935, asrLang: 'en',
+    placeholder: 'Speak into your microphone or type English text…',
+    samples: ['Hello, how are you today?', 'Thank you very much for your help.', 'Where is the nearest railway station?'],
+  },
+  ml: {
+    name: 'Malayalam', native: 'മലയാളം', ttsTag: 'ml-IN', nllb: 'mal_Mlym',
+    asrPack: 'ta-te-kn-ml.tzf.gz', asrBytes: 38749394, asrLang: 'ml',
+    placeholder: 'മൈക്രോഫോണിൽ സംസാരിക്കുക അല്ലെങ്കിൽ ഇവിടെ ടൈപ്പ് ചെയ്യുക…',
+    samples: ['ഹലോ, ഇന്ന് നിങ്ങൾക്ക് സുഖമാണോ?', 'നിങ്ങളുടെ സഹായത്തിന് വളരെ നന്ദി.', 'ഏറ്റവും അടുത്തുള്ള റെയിൽവേ സ്റ്റേഷൻ എവിടെയാണ്?'],
+  },
+  ta: {
+    name: 'Tamil', native: 'தமிழ்', ttsTag: 'ta-IN', nllb: 'tam_Taml',
+    asrPack: 'ta-te-kn-ml.tzf.gz', asrBytes: 38749394, asrLang: 'ta',
+    placeholder: 'மைக்ரோஃபோனில் பேசுங்கள் அல்லது இங்கே தட்டச்சு செய்யவும்…',
+    samples: ['வணக்கம், நீங்கள் எப்படி இருக்கிறீர்கள்?', 'உங்கள் உதவிக்கு மிக்க நன்றி.'],
+  },
+  te: {
+    name: 'Telugu', native: 'తెలుగు', ttsTag: 'te-IN', nllb: 'tel_Telu',
+    asrPack: 'ta-te-kn-ml.tzf.gz', asrBytes: 38749394, asrLang: 'te',
+    placeholder: 'మైక్రోఫోన్‌లో మాట్లాడండి లేదా ఇక్కడ టైప్ చేయండి…',
+    samples: ['నమస్కారం, మీరు ఎలా ఉన్నారు?', 'మీ సహాయానికి చాలా ధన్యవాదాలు.'],
+  },
+  kn: {
+    name: 'Kannada', native: 'ಕನ್ನಡ', ttsTag: 'kn-IN', nllb: 'kan_Knda',
+    asrPack: 'ta-te-kn-ml.tzf.gz', asrBytes: 38749394, asrLang: 'kn',
+    placeholder: 'ಮೈಕ್ರೊಫೋನ್‌ನಲ್ಲಿ ಮಾತನಾಡಿ ಅಥವಾ ಇಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ…',
+    samples: ['ನಮಸ್ಕಾರ, ನೀವು ಹೇಗಿದ್ದೀರಿ?', 'ನಿಮ್ಮ ಸಹಾಯಕ್ಕೆ ತುಂಬಾ ಧನ್ಯವಾದಗಳು.'],
+  },
+  hi: {
+    name: 'Hindi', native: 'हिन्दी', ttsTag: 'hi-IN', nllb: 'hin_Deva',
+    asrPack: 'hi-mr-ur.tzf.gz', asrBytes: 31845582, asrLang: 'hi',
+    placeholder: 'माइक्रोफ़ोन में बोलें या यहाँ हिन्दी टाइप करें…',
+    samples: ['नमस्ते, आज आप कैसे हैं?', 'आपकी मदद के लिए बहुत धन्यवाद।'],
+  },
+  mr: {
+    name: 'Marathi', native: 'मराठी', ttsTag: 'mr-IN', nllb: 'mar_Deva',
+    asrPack: 'hi-mr-ur.tzf.gz', asrBytes: 31845582, asrLang: 'mr',
+    placeholder: 'मायक्रोफोनमध्ये बोला किंवा येथे टाइप करा…',
+    samples: ['नमस्कार, तुम्ही कसे आहात?'],
+  },
+  ur: {
+    name: 'Urdu', native: 'اردو', ttsTag: 'ur-IN', nllb: 'urd_Arab',
+    asrPack: 'hi-mr-ur.tzf.gz', asrBytes: 31845582, asrLang: 'ur',
+    placeholder: 'مائیکروفون میں بولیں یا یہاں اردو ٹائپ کریں…',
+    samples: ['السلام علیکم، آپ کیسے ہیں؟'],
+  },
+  bn: {
+    name: 'Bengali', native: 'বাংলা', ttsTag: 'bn-IN', nllb: 'ben_Beng',
+    asrPack: 'bn.tzf.gz', asrBytes: 35834382, asrLang: 'bn',
+    placeholder: 'মাইক্রোফোনে বলুন অথবা এখানে বাংলা লিখুন…',
+    samples: ['হ্যালো, আপনি কেমন আছেন?'],
+  },
+  gu: {
+    name: 'Gujarati', native: 'ગુજરાતી', ttsTag: 'gu-IN', nllb: 'guj_Gujr',
+    asrPack: 'gu-bn-pa-si-or-as.tzf.gz', asrBytes: 38290793, asrLang: 'gu',
+    placeholder: 'માઇક્રોફોનમાં બોલો અથવા અહીં ટાઇપ કરો…',
+    samples: ['નમસ્તે, તમે કેમ છો?'],
+  },
+  pa: {
+    name: 'Punjabi', native: 'ਪੰਜਾਬੀ', ttsTag: 'pa-IN', nllb: 'pan_Guru',
+    asrPack: 'gu-bn-pa-si-or-as.tzf.gz', asrBytes: 38290793, asrLang: 'pa',
+    placeholder: 'ਮਾਈਕ੍ਰੋਫੋਨ ਵਿੱਚ ਬੋਲੋ ਜਾਂ ਇੱਥੇ ਟਾਈਪ ਕਰੋ…',
+    samples: ['ਸਤ ਸ੍ਰੀ ਅਕਾਲ, ਤੁਸੀਂ ਕਿਵੇਂ ਹੋ?'],
+  },
+  or: {
+    name: 'Odia', native: 'ଓଡ଼ିଆ', ttsTag: 'or-IN', nllb: 'ory_Orya',
+    asrPack: 'gu-bn-pa-si-or-as.tzf.gz', asrBytes: 38290793, asrLang: 'or',
+    placeholder: 'ମାଇକ୍ରୋଫୋନରେ କହନ୍ତୁ କିମ୍ବା ଏଠାରେ ଟାଇପ୍ କରନ୍ତୁ…',
+    samples: ['ନମସ୍କାର, ଆପଣ କେମିତି ଅଛନ୍ତି?'],
+  },
+  as: {
+    name: 'Assamese', native: 'অসমীয়া', ttsTag: 'as-IN', nllb: 'asm_Beng',
+    asrPack: 'gu-bn-pa-si-or-as.tzf.gz', asrBytes: 38290793, asrLang: 'as',
+    placeholder: 'মাইক্ৰফোনত কওক বা ইয়াত টাইপ কৰক…',
+    samples: ['নমস্কাৰ, আপুনি কেনে আছে?'],
+  },
+  ru: {
+    name: 'Russian', native: 'Русский', ttsTag: 'ru-RU', nllb: 'rus_Cyrl',
+    asrPack: 'en-ru-uk.tzf.gz', asrBytes: 33400935, asrLang: 'ru',
+    placeholder: 'Говорите в микрофон или введите текст на русском…',
+    samples: ['Привет, как у тебя дела сегодня?', 'Большое спасибо за вашу помощь.'],
+  },
 };
+
+const PAAR_FROM_EN = {
+  as: { id: 'udgamlabs/Paar-en-as', mb: 28.8 },
+  bn: { id: 'udgamlabs/Paar-en-bn', mb: 28.8 },
+  gu: { id: 'udgamlabs/Paar-en-gu', mb: 28.7 },
+  hi: { id: 'udgamlabs/Paar-en-hi', mb: 28.7 },
+  kn: { id: 'udgamlabs/Paar-en-kn', mb: 28.8 },
+  ml: { id: 'udgamlabs/Paar-en-ml', mb: 28.9 },
+  mr: { id: 'udgamlabs/Paar-en-mr', mb: 28.8 },
+  or: { id: 'udgamlabs/Paar-en-or', mb: 28.8 },
+  pa: { id: 'udgamlabs/Paar-en-pa', mb: 28.7 },
+  ta: { id: 'udgamlabs/Paar-en-ta', mb: 28.9 },
+  te: { id: 'udgamlabs/Paar-en-te', mb: 28.8 },
+  ur: { id: 'udgamlabs/Paar-en-ur', mb: 28.6 },
+};
+
+const DRA_LANGS = new Set(['ml', 'ta', 'te', 'kn']);
+
+function getFromEnSpec(tgt) {
+  if (PAAR_FROM_EN[tgt]) {
+    const p = PAAR_FROM_EN[tgt];
+    return {
+      modelId: p.id,
+      label: `Paar En→${tgt.toUpperCase()} (${p.mb} MB)`,
+      sizeLabel: `~${p.mb} MB`,
+      dtype: 'q8',
+      splitSentences: true,
+      maxNewTokens: 200,
+      numBeams: 1,
+      allowWebGPU: false,
+    };
+  }
+  if (tgt === 'ru') {
+    return {
+      modelId: 'Xenova/opus-mt-en-ru',
+      label: 'OPUS-MT En→Ru (118 MB)',
+      sizeLabel: '~118 MB',
+      dtype: 'q8',
+      splitSentences: true,
+      maxNewTokens: 200,
+      numBeams: 1,
+      allowWebGPU: false,
+    };
+  }
+  return null;
+}
+
+function getToEnSpec(src) {
+  if (DRA_LANGS.has(src)) {
+    return {
+      modelId: 'client-onnx-hub/opus-mt-dra-en',
+      label: `OPUS-MT ${src.toUpperCase()}→En (147 MB)`,
+      sizeLabel: '~147 MB',
+      dtype: 'q8',
+      splitSentences: true,
+      maxNewTokens: 200,
+      numBeams: 1,
+      allowWebGPU: false,
+    };
+  }
+  if (src === 'hi') {
+    return {
+      modelId: 'Xenova/opus-mt-hi-en',
+      label: 'OPUS-MT Hi→En (116 MB)',
+      sizeLabel: '~116 MB',
+      dtype: 'q8',
+      splitSentences: true,
+      maxNewTokens: 200,
+      numBeams: 1,
+      allowWebGPU: false,
+    };
+  }
+  if (src === 'ru') {
+    return {
+      modelId: 'Xenova/opus-mt-ru-en',
+      label: 'OPUS-MT Ru→En (118 MB)',
+      sizeLabel: '~118 MB',
+      dtype: 'q8',
+      splitSentences: true,
+      maxNewTokens: 200,
+      numBeams: 1,
+      allowWebGPU: false,
+    };
+  }
+  return {
+    modelId: 'Xenova/opus-mt-mul-en',
+    label: `OPUS-MT ${src.toUpperCase()}→En (118 MB)`,
+    sizeLabel: '~118 MB',
+    dtype: 'q8',
+    splitSentences: true,
+    maxNewTokens: 200,
+    numBeams: 1,
+    allowWebGPU: false,
+  };
+}
+
+function getTranslationRoute(src, tgt, engineMode) {
+  if (src === tgt) {
+    return { same: true, steps: [], summary: 'Source and target are identical (echo).' };
+  }
+  if (engineMode === 'nllb') {
+    return {
+      same: false,
+      pivot: false,
+      steps: [{
+        modelId: 'Xenova/nllb-200-distilled-600M',
+        label: `NLLB-200 ${src.toUpperCase()}→${tgt.toUpperCase()} (912 MB)`,
+        sizeLabel: '~912 MB q8',
+        dtype: 'q8',
+        splitSentences: false,
+        maxNewTokens: 256,
+        numBeams: 1,
+        allowWebGPU: true,
+        srcLangTag: LANGUAGES[src].nllb,
+        tgtLangTag: LANGUAGES[tgt].nllb,
+      }],
+      summary: `Direct: NLLB-200 (~912 MB, desktop only).`,
+    };
+  }
+  if (src === 'en') {
+    const step = getFromEnSpec(tgt);
+    return {
+      same: false,
+      pivot: false,
+      steps: [step],
+      summary: `Direct: ${step.label} — 1 model in RAM.`,
+    };
+  }
+  if (tgt === 'en') {
+    const step = getToEnSpec(src);
+    return {
+      same: false,
+      pivot: false,
+      steps: [step],
+      summary: `Direct: ${step.label} — 1 model in RAM.`,
+    };
+  }
+  const s1 = getToEnSpec(src);
+  const s2 = getFromEnSpec(tgt);
+  return {
+    same: false,
+    pivot: true,
+    steps: [s1, s2],
+    summary: `Strict-RAM pivot: ${s1.label} → clear RAM → ${s2.label} (never both in RAM at once).`,
+  };
+}
 
 const isMobileOrLowMem =
   /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') ||
   Boolean(navigator.deviceMemory && navigator.deviceMemory <= 4);
 
+// DOM elements
+const titleSrc = document.getElementById('title-src');
+const titleTgt = document.getElementById('title-tgt');
+const srcCardTitle = document.getElementById('src-card-title');
+const tgtCardTitle = document.getElementById('tgt-card-title');
 const coiBadge = document.getElementById('coi-badge');
 const offlineBadge = document.getElementById('offline-badge');
+
+const asrSizeLabel = document.getElementById('asr-size-label');
+const transSizeLabel = document.getElementById('trans-size-label');
+const ttsSizeLabel = document.getElementById('tts-size-label');
 const asrStatus = document.getElementById('asr-status');
 const transStatus = document.getElementById('trans-status');
 const ttsStatus = document.getElementById('tts-status');
@@ -36,16 +256,66 @@ const asrProgress = document.getElementById('asr-progress');
 const transProgress = document.getElementById('trans-progress');
 const ttsProgress = document.getElementById('tts-progress');
 
-const englishText = document.getElementById('english-text');
-const malayalamText = document.getElementById('malayalam-text');
+const ramStatus = document.getElementById('ram-status');
+const lowRamCheckbox = document.getElementById('low-ram-mode');
+const clearRamBtn = document.getElementById('clear-ram-btn');
+
+const srcLangSelect = document.getElementById('src-lang');
+const tgtLangSelect = document.getElementById('tgt-lang');
+const swapLangBtn = document.getElementById('swap-lang-btn');
+const engineModeSelect = document.getElementById('engine-mode');
+const routeHint = document.getElementById('route-hint');
+
+const initBtn = document.getElementById('init-btn');
+const micBtn = document.getElementById('mic-btn');
+const micBtnLabel = document.getElementById('mic-btn-label');
+const levelBar = document.getElementById('level-bar');
+const asrLiveIndicator = document.getElementById('asr-live-indicator');
+
+const ttsModeSelect = document.getElementById('tts-mode');
+const autoSpeakCheckbox = document.getElementById('auto-speak');
+
+const sourceText = document.getElementById('source-text');
+const samplesRow = document.getElementById('samples-row');
+const manualTranslateBtn = document.getElementById('manual-translate-btn');
+const clearInputBtn = document.getElementById('clear-input-btn');
+const targetText = document.getElementById('target-text');
 const audioMeta = document.getElementById('audio-meta');
+const pivotNote = document.getElementById('pivot-note');
 const ttsNote = document.getElementById('tts-note');
+const speakBtn = document.getElementById('speak-btn');
+const copyBtn = document.getElementById('copy-btn');
 const historyList = document.getElementById('history-list');
 const historyCount = document.getElementById('history-count');
+const clearHistoryBtn = document.getElementById('clear-history-btn');
 
-const asrWorker = new Worker('./asr-worker.js');
-const translatorWorker = new Worker('./translator-worker.js', { type: 'module' });
-const ttsWorker = new Worker('./tts-worker.js', { type: 'module' });
+// Populate language dropdowns
+const LANG_KEYS = Object.keys(LANGUAGES);
+for (const key of LANG_KEYS) {
+  const l = LANGUAGES[key];
+  const label = l.native !== l.name ? `${l.name} (${l.native})` : l.name;
+  srcLangSelect.add(new Option(label, key));
+  tgtLangSelect.add(new Option(label, key));
+}
+srcLangSelect.value = 'en';
+tgtLangSelect.value = 'ml';
+lowRamCheckbox.checked = isMobileOrLowMem;
+
+// Strict RAM worker references (null when cleared from RAM!)
+let asrWorker = null;
+let asrLoadedPack = null;
+let asrLoadedLang = null;
+let asrLoading = false;
+
+let translatorWorker = null;
+let transLoadedModelId = null;
+let transLoadedLabel = null;
+let transLoading = false;
+let transRunSeq = 0;
+
+let ttsWorker = null;
+let offlineTtsLoaded = false;
+let offlineTtsLoading = false;
 
 let audioCtx = null;
 let workletNode = null;
@@ -53,14 +323,8 @@ let playbackCtx = null;
 let currentSourceNode = null;
 let mediaStream = null;
 let isRecording = false;
-let asrLoaded = false;
-let transLoaded = false;
-let transLoadedKey = null;
-let transLoading = false;
-let asrLoading = false;
-let offlineTtsLoaded = false;
-let offlineTtsLoading = false;
-let lastMalayalam = '';
+let lastOutput = '';
+let lastOutputLang = 'ml';
 let speakReqSeq = 0;
 let history = loadHistory();
 
@@ -81,6 +345,10 @@ function saveHistory() {
   } catch (_) {}
 }
 
+function formatMb(bytes) {
+  return `${(bytes / 1e6).toFixed(1)} MB`;
+}
+
 function setEngineState(el, text, cls = '') {
   el.textContent = text;
   el.className = cls ? `engine-state ${cls}` : 'engine-state';
@@ -91,10 +359,92 @@ function setTtsNote(text, tone = '') {
   ttsNote.className = tone ? `tts-note ${tone}` : 'tts-note';
 }
 
-function formatMb(bytes) {
-  return `${(bytes / 1e6).toFixed(1)} MB`;
+function updateRamStatus() {
+  const active = [];
+  if (asrWorker && (asrLoadedPack || asrLoading)) {
+    active.push(`ASR (${asrLoadedPack || 'loading'})`);
+  }
+  if (translatorWorker && (transLoadedModelId || transLoading)) {
+    active.push(`Translator (${transLoadedLabel || 'loading'})`);
+  }
+  if (ttsWorker && (offlineTtsLoaded || offlineTtsLoading)) {
+    active.push('TTS (MMS-TTS-MAL)');
+  }
+  if (active.length === 0) {
+    ramStatus.textContent = 'In RAM: None (0 active — cached on disk)';
+    ramStatus.className = 'ram-label empty';
+  } else {
+    ramStatus.textContent = `In RAM (${active.length}): ${active.join(' • ')}`;
+    ramStatus.className = 'ram-label';
+  }
 }
 
+// Worker Termination = True WASM linear memory reclamation by browser/OS
+function releaseAsrWorker(reason = 'Cleared') {
+  if (isRecording) {
+    cleanupAudioGraphSync();
+    isRecording = false;
+    micBtnLabel.textContent = 'Start Microphone';
+    micBtn.classList.remove('recording');
+    asrLiveIndicator.hidden = true;
+  }
+  if (asrWorker) {
+    asrWorker.terminate();
+    asrWorker = null;
+  }
+  asrLoadedPack = null;
+  asrLoadedLang = null;
+  asrLoading = false;
+  asrProgress.value = 0;
+  setEngineState(asrStatus, reason, '');
+  updateButtons();
+  updateRamStatus();
+}
+
+function releaseTranslatorWorker(reason = 'Cleared') {
+  if (translatorWorker) {
+    translatorWorker.terminate();
+    translatorWorker = null;
+  }
+  transLoadedModelId = null;
+  transLoadedLabel = null;
+  transLoading = false;
+  transProgress.value = 0;
+  setEngineState(transStatus, reason, '');
+  updateButtons();
+  updateRamStatus();
+}
+
+function releaseTtsWorker(reason) {
+  if (currentSourceNode) {
+    try { currentSourceNode.stop(); } catch (_) {}
+    currentSourceNode = null;
+  }
+  if (ttsWorker) {
+    ttsWorker.terminate();
+    ttsWorker = null;
+  }
+  offlineTtsLoaded = false;
+  offlineTtsLoading = false;
+  ttsProgress.value = 0;
+  if (reason) setEngineState(ttsStatus, reason, '');
+  updateButtons();
+  updateRamStatus();
+}
+
+function freeAllRam() {
+  stopAllPlayback();
+  transRunSeq++;
+  releaseAsrWorker('Cleared');
+  releaseTranslatorWorker('Cleared');
+  releaseTtsWorker(ttsModeSelect.value === 'offline' && tgtLangSelect.value === 'ml' ? 'Cleared' : undefined);
+  updateBrowserVoiceHint();
+  setTtsNote('All active models cleared from RAM. Cached files stay on disk.', 'ok');
+}
+
+clearRamBtn.addEventListener('click', freeAllRam);
+
+// Online / COI badges
 function updateOnlineBadge() {
   if (navigator.onLine) {
     offlineBadge.textContent = 'Static • GitHub Pages';
@@ -104,7 +454,6 @@ function updateOnlineBadge() {
     offlineBadge.className = 'status-chip ok';
   }
 }
-
 window.addEventListener('online', updateOnlineBadge);
 window.addEventListener('offline', updateOnlineBadge);
 updateOnlineBadge();
@@ -117,349 +466,487 @@ if (window.crossOriginIsolated) {
   coiBadge.classList.add('warn');
 }
 
-function findMalayalamVoice() {
+// Voice helpers
+function findVoiceForLang(langKey) {
   if (!('speechSynthesis' in window)) return null;
   const voices = window.speechSynthesis.getVoices();
-  return voices.find((v) => (v.lang || '').toLowerCase().startsWith('ml')) || null;
+  const code = (langKey || 'ml').toLowerCase();
+  return voices.find((v) => (v.lang || '').toLowerCase().startsWith(code)) || null;
 }
 
 function updateBrowserVoiceHint() {
-  if (ttsModeSelect.value !== 'browser') return;
-  if (!('speechSynthesis' in window)) {
-    setEngineState(ttsStatus, 'Unavailable', 'error');
-    setTtsNote('Web Speech API is unavailable in this browser. Switch to Offline AI Voice (MMS-TTS-MAL).', 'warn');
+  const tgt = tgtLangSelect.value;
+  const lang = LANGUAGES[tgt];
+  const offlineOpt = ttsModeSelect.querySelector('option[value="offline"]');
+  if (offlineOpt) {
+    offlineOpt.disabled = tgt !== 'ml';
+  }
+  if (tgt !== 'ml' && ttsModeSelect.value === 'offline') {
+    ttsModeSelect.value = 'browser';
+    releaseTtsWorker();
+  }
+  if (ttsModeSelect.value === 'offline' && tgt === 'ml') {
+    ttsSizeLabel.textContent = 'MMS-TTS-MAL · ~114 MB';
+    if (offlineTtsLoaded) {
+      setEngineState(ttsStatus, 'Ready (Offline ONNX)', 'ready');
+    } else if (!offlineTtsLoading) {
+      setEngineState(ttsStatus, 'Cleared', '');
+    }
     return;
   }
-  const mlVoice = findMalayalamVoice();
-  if (mlVoice) {
-    setEngineState(ttsStatus, `Ready (${mlVoice.lang})`, 'ready');
-    setTtsNote(`System Malayalam voice detected: ${mlVoice.name}`, 'ok');
+
+  ttsSizeLabel.textContent = `Browser ${lang.ttsTag} · 0 MB`;
+  if (!('speechSynthesis' in window)) {
+    setEngineState(ttsStatus, 'Unavailable', 'error');
+    setTtsNote('Web Speech API unavailable in this browser.', 'warn');
+    return;
+  }
+  const voice = findVoiceForLang(tgt);
+  if (voice) {
+    setEngineState(ttsStatus, `Ready (${voice.lang})`, 'ready');
+    setTtsNote(`System voice detected: ${voice.name}`, 'ok');
   } else if (/Android/i.test(navigator.userAgent || '')) {
-    setEngineState(ttsStatus, 'System ml-IN', '');
-    setTtsNote('Tap Replay to test Android Speech Services (ml-IN), or switch to Offline MMS-TTS.', '');
+    setEngineState(ttsStatus, `System ${lang.ttsTag}`, '');
+    setTtsNote(
+      tgt === 'ml'
+        ? 'Tap Replay to test Android Speech Services (ml-IN), or switch to Offline MMS-TTS.'
+        : `Tap Replay to test Android Speech Services (${lang.ttsTag}).`,
+      ''
+    );
   } else {
-    setEngineState(ttsStatus, 'No ml-IN voice', '');
-    setTtsNote('No system ml-IN voice found. Switch to "Offline MMS-TTS · 114 MB" for offline speech.', 'warn');
+    setEngineState(ttsStatus, `No ${lang.ttsTag} voice`, '');
+    setTtsNote(
+      tgt === 'ml'
+        ? 'No system ml-IN voice found. Switch to "Offline MMS-TTS-MAL (114 MB)" for offline speech.'
+        : `No system ${lang.ttsTag} voice found on this device.`,
+      'warn'
+    );
   }
 }
 
 if ('speechSynthesis' in window) {
   window.speechSynthesis.addEventListener('voiceschanged', updateBrowserVoiceHint);
 }
-updateBrowserVoiceHint();
+
+// Language pair UI sync + automatic eviction of unused models from RAM
+function renderSamples(src) {
+  const lang = LANGUAGES[src];
+  samplesRow.innerHTML = '';
+  for (const phrase of lang.samples || []) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'sample-chip';
+    btn.textContent = phrase.length > 36 ? `${phrase.slice(0, 34)}…` : phrase;
+    btn.title = phrase;
+    btn.addEventListener('click', () => {
+      sourceText.value = phrase;
+      sourceText.focus();
+    });
+    samplesRow.appendChild(btn);
+  }
+}
+
+function syncLanguageUI({ evict = true } = {}) {
+  const src = srcLangSelect.value;
+  const tgt = tgtLangSelect.value;
+  const srcL = LANGUAGES[src];
+  const tgtL = LANGUAGES[tgt];
+  const engineMode = engineModeSelect.value;
+  const route = getTranslationRoute(src, tgt, engineMode);
+
+  titleSrc.textContent = srcL.name;
+  titleSrc.lang = src;
+  titleTgt.textContent = tgtL.native;
+  titleTgt.lang = tgt;
+  srcCardTitle.textContent = srcL.name;
+  srcCardTitle.lang = src;
+  tgtCardTitle.textContent = tgtL.native;
+  tgtCardTitle.lang = tgt;
+  sourceText.placeholder = srcL.placeholder;
+  sourceText.lang = src;
+  targetText.lang = tgt;
+  if (!lastOutput) {
+    targetText.textContent = `${tgtL.name} translation will appear here…`;
+    targetText.classList.add('placeholder');
+  }
+  asrSizeLabel.textContent = `${srcL.asrPack.replace('.tzf.gz', '')} · ~${Math.round((srcL.asrBytes + 2.65e6) / 1e6)} MB`;
+  if (route.same) {
+    transSizeLabel.textContent = 'Same language (no model)';
+  } else if (route.pivot) {
+    transSizeLabel.textContent = `${route.steps[0].sizeLabel} → ${route.steps[1].sizeLabel}`;
+  } else {
+    transSizeLabel.textContent = `${route.steps[0].label}`;
+  }
+  routeHint.textContent = route.summary;
+  renderSamples(src);
+
+  if (evict) {
+    transRunSeq++;
+    // Evict TinyASR if source pack changed (keep if same pack e.g. ml <-> ta or en <-> ru)
+    if (asrWorker && asrLoadedPack !== srcL.asrPack) {
+      releaseAsrWorker('Cleared (pack changed)');
+    } else if (asrWorker && asrLoadedPack === srcL.asrPack && asrLoadedLang !== srcL.asrLang) {
+      asrLoadedLang = srcL.asrLang;
+    }
+
+    // Evict Translator if selected model route changed
+    const desiredFirstId = route.steps[0] ? route.steps[0].modelId : null;
+    if (translatorWorker && transLoadedModelId !== desiredFirstId) {
+      releaseTranslatorWorker('Cleared (model changed)');
+    }
+
+    // Evict Offline Malayalam TTS if target is no longer Malayalam
+    if (tgt !== 'ml' && ttsWorker) {
+      releaseTtsWorker();
+    }
+  }
+
+  updateBrowserVoiceHint();
+  updateButtons();
+  updateRamStatus();
+}
+
+srcLangSelect.addEventListener('change', () => syncLanguageUI({ evict: true }));
+tgtLangSelect.addEventListener('change', () => syncLanguageUI({ evict: true }));
+swapLangBtn.addEventListener('click', () => {
+  const prevSrc = srcLangSelect.value;
+  srcLangSelect.value = tgtLangSelect.value;
+  tgtLangSelect.value = prevSrc;
+  lastOutput = '';
+  pivotNote.hidden = true;
+  audioMeta.hidden = true;
+  speakBtn.disabled = true;
+  copyBtn.disabled = true;
+  syncLanguageUI({ evict: true });
+});
+
+engineModeSelect.addEventListener('change', () => {
+  if (engineModeSelect.value === 'nllb' && isMobileOrLowMem) {
+    const ok = window.confirm(
+      'NLLB-200 (~912 MB) uses heavy RAM and can crash mobile Chrome tabs ("Aw, Snap!"). Use NLLB-200 anyway?'
+    );
+    if (!ok) {
+      engineModeSelect.value = 'light';
+      return;
+    }
+  }
+  syncLanguageUI({ evict: true });
+});
+
+ttsModeSelect.addEventListener('change', () => {
+  if (ttsModeSelect.value === 'browser') {
+    releaseTtsWorker();
+    updateBrowserVoiceHint();
+  } else {
+    if (tgtLangSelect.value !== 'ml') {
+      ttsModeSelect.value = 'browser';
+      updateBrowserVoiceHint();
+      return;
+    }
+    if (lowRamCheckbox.checked && translatorWorker) {
+      releaseTranslatorWorker('Cleared (for TTS)');
+    }
+    ttsSizeLabel.textContent = 'MMS-TTS-MAL · ~114 MB';
+    setEngineState(ttsStatus, offlineTtsLoaded ? 'Ready (Offline ONNX)' : 'Cleared (loads on demand)', offlineTtsLoaded ? 'ready' : '');
+    setTtsNote('Offline Malayalam AI Voice loads on demand (~114 MB, cached on disk).', '');
+  }
+  updateRamStatus();
+});
 
 function updateButtons() {
-  micBtn.disabled = !asrLoaded;
-  if (asrLoaded && transLoaded && (!offlineTtsLoading || ttsModeSelect.value === 'browser')) {
-    initBtn.textContent = 'Models Ready';
-    initBtn.disabled = true;
-  } else if (asrLoading || transLoading) {
+  const srcL = LANGUAGES[srcLangSelect.value];
+  const asrReadyForSrc = Boolean(asrWorker && asrLoadedPack === srcL.asrPack && !asrLoading);
+  micBtn.disabled = !asrReadyForSrc;
+  if (asrLoading || transLoading || offlineTtsLoading) {
     initBtn.textContent = 'Loading…';
     initBtn.disabled = true;
   } else {
-    initBtn.textContent = 'Load Models';
+    initBtn.textContent = lowRamCheckbox.checked ? 'Load Mic (ASR)' : 'Load Active Models';
     initBtn.disabled = false;
   }
 }
 
-function formatTime(ts) {
-  try {
-    return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  } catch (_) {
-    return '';
+// Worker factories
+function spawnAsrWorker() {
+  if (asrWorker) releaseAsrWorker();
+  const w = new Worker('./asr-worker.js');
+  asrWorker = w;
+  w.onmessage = (e) => {
+    if (asrWorker !== w) return;
+    const { type, message, percent, loaded, total, cached, packFile, lang, threads, variant, hasPunctuation, text, segment, isFinal, error } = e.data;
+    if (type === 'status') {
+      setEngineState(asrStatus, message);
+    } else if (type === 'progress') {
+      asrProgress.value = percent;
+      const label = cached ? 'Cached' : `${percent}%`;
+      const size = total ? ` (${formatMb(loaded || 0)} / ${formatMb(total)})` : '';
+      setEngineState(asrStatus, `${label}${size}`);
+    } else if (type === 'ready') {
+      asrLoadedPack = packFile;
+      asrLoadedLang = lang;
+      asrLoading = false;
+      asrProgress.value = 100;
+      const modeTag = threads > 1 ? `${threads}t` : '1t';
+      const simdTag = variant && variant.includes('relaxed') ? 'rSIMD' : 'SIMD';
+      const puncTag = hasPunctuation ? '+punct' : '';
+      setEngineState(asrStatus, `Ready (${lang} ${modeTag} ${simdTag}${puncTag})`, 'ready');
+      updateButtons();
+      updateRamStatus();
+    } else if (type === 'transcript') {
+      if (text) sourceText.value = text;
+      if (isFinal) {
+        const toTranslate = (segment || text || '').trim();
+        if (toTranslate) {
+          if (lowRamCheckbox.checked && !isRecording) {
+            releaseAsrWorker('Cleared (for Translator)');
+          }
+          runTranslation(toTranslate);
+        }
+      }
+    } else if (type === 'error') {
+      asrLoading = false;
+      setEngineState(asrStatus, `Error: ${error}`, 'error');
+      updateButtons();
+      updateRamStatus();
+    }
+  };
+  w.onerror = (err) => {
+    if (asrWorker !== w) return;
+    asrLoading = false;
+    setEngineState(asrStatus, `Worker error: ${err.message}`, 'error');
+    updateButtons();
+    updateRamStatus();
+  };
+  return w;
+}
+
+function ensureAsrReady(srcKey) {
+  const lang = LANGUAGES[srcKey];
+  if (asrWorker && asrLoadedPack === lang.asrPack) {
+    asrLoadedLang = lang.asrLang;
+    return;
   }
+  // In strict 1-model mode, free translator & TTS before loading ASR
+  if (lowRamCheckbox.checked) {
+    releaseTranslatorWorker('Cleared (for ASR)');
+    releaseTtsWorker();
+  }
+  const w = spawnAsrWorker();
+  asrLoading = true;
+  asrProgress.value = 0;
+  setEngineState(asrStatus, 'Initializing…');
+  updateButtons();
+  updateRamStatus();
+  w.postMessage({
+    type: 'init',
+    packFile: lang.asrPack,
+    packBytesEst: lang.asrBytes,
+    lang: lang.asrLang,
+  });
 }
 
-function addHistoryItem(en, ml) {
-  if (!en || !ml) return;
-  if (history.length > 0 && history[0].en === en && history[0].ml === ml) return;
-  history.unshift({ en, ml, ts: Date.now() });
-  if (history.length > MAX_HISTORY) history.length = MAX_HISTORY;
-  saveHistory();
-  renderHistory();
+function ensureTranslatorWorker(spec) {
+  if (translatorWorker && transLoadedModelId === spec.modelId) {
+    return translatorWorker;
+  }
+  // ALWAYS terminate old worker so its WASM linear memory is 100% freed!
+  releaseTranslatorWorker('Switching model…');
+  if (lowRamCheckbox.checked) {
+    releaseAsrWorker('Cleared (for Translator)');
+    releaseTtsWorker();
+  }
+  const w = new Worker('./translator-worker.js', { type: 'module' });
+  translatorWorker = w;
+  transLoadedModelId = null;
+  transLoadedLabel = spec.label;
+  updateRamStatus();
+  return w;
 }
 
-function renderHistory() {
-  historyCount.textContent = `${history.length} ${history.length === 1 ? 'item' : 'items'}`;
-  if (history.length === 0) {
-    historyList.innerHTML = '<li class="history-empty">Translations you speak or type will appear here.</li>';
+function runSingleTranslationStep(spec, text, runId) {
+  return new Promise((resolve, reject) => {
+    const w = ensureTranslatorWorker(spec);
+    transLoading = true;
+    const reqId = `${runId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setEngineState(transStatus, `Loading ${spec.label}…`);
+    updateButtons();
+    updateRamStatus();
+
+    const cleanup = () => {
+      if (translatorWorker === w) {
+        w.onmessage = null;
+        w.onerror = null;
+      }
+    };
+
+    w.onmessage = (e) => {
+      if (runId !== transRunSeq || translatorWorker !== w) {
+        cleanup();
+        reject(new Error('CANCELLED'));
+        return;
+      }
+      const { type, message, percent, loaded, total, device, modelId, label, output, latencyMs, error } = e.data;
+      if (type === 'status') {
+        setEngineState(transStatus, message);
+      } else if (type === 'progress') {
+        transProgress.value = percent;
+        const size = total > 1000 ? ` (${formatMb(loaded || 0)} / ${formatMb(total)})` : '';
+        setEngineState(transStatus, `${percent}%${size}`);
+      } else if (type === 'ready') {
+        transLoadedModelId = modelId;
+        transLoadedLabel = label;
+        transLoading = false;
+        transProgress.value = 100;
+        const devLabel = device === 'webgpu' ? 'WebGPU' : 'WASM';
+        setEngineState(transStatus, `Ready (${devLabel})`, 'ready');
+        updateButtons();
+        updateRamStatus();
+      } else if (type === 'translated') {
+        transLoadedModelId = modelId;
+        transLoadedLabel = label;
+        transLoading = false;
+        transProgress.value = 100;
+        setEngineState(transStatus, `Ready (${(device || 'wasm').toUpperCase()})`, 'ready');
+        updateButtons();
+        updateRamStatus();
+        cleanup();
+        resolve({ output: output || '', latencyMs: latencyMs || 0, label: label || spec.label });
+      } else if (type === 'error') {
+        transLoading = false;
+        setEngineState(transStatus, `Error: ${error}`, 'error');
+        updateButtons();
+        updateRamStatus();
+        cleanup();
+        reject(new Error(error));
+      }
+    };
+
+    w.onerror = (err) => {
+      transLoading = false;
+      cleanup();
+      reject(new Error(err.message || 'Translator worker crashed'));
+    };
+
+    w.postMessage({ type: 'translate', spec, text, requestId: reqId });
+  });
+}
+
+async function runTranslation(rawText) {
+  const txt = (rawText || '').trim();
+  if (!txt) return;
+  const src = srcLangSelect.value;
+  const tgt = tgtLangSelect.value;
+  const route = getTranslationRoute(src, tgt, engineModeSelect.value);
+  const runId = ++transRunSeq;
+
+  pivotNote.hidden = true;
+  audioMeta.hidden = true;
+
+  if (route.same) {
+    lastOutput = txt;
+    lastOutputLang = tgt;
+    targetText.textContent = txt;
+    targetText.classList.remove('placeholder');
+    speakBtn.disabled = false;
+    copyBtn.disabled = false;
+    addHistoryItem(src, tgt, txt, txt);
+    if (autoSpeakCheckbox.checked) speakText(txt, tgt);
     return;
   }
 
-  historyList.innerHTML = '';
-  for (const item of history) {
-    const li = document.createElement('li');
-    li.className = 'history-item';
+  targetText.textContent = `Translating ${LANGUAGES[src].name} → ${LANGUAGES[tgt].name}…`;
+  targetText.classList.add('placeholder');
 
-    const copyWrap = document.createElement('div');
-    copyWrap.className = 'history-copy';
-
-    const enDiv = document.createElement('div');
-    enDiv.className = 'history-en';
-    enDiv.textContent = item.en;
-
-    const mlDiv = document.createElement('div');
-    mlDiv.className = 'history-ml';
-    mlDiv.lang = 'ml';
-    mlDiv.textContent = item.ml;
-
-    copyWrap.append(enDiv, mlDiv);
-
-    const meta = document.createElement('div');
-    meta.className = 'history-meta';
-
-    const timeEl = document.createElement('span');
-    timeEl.className = 'history-time';
-    timeEl.textContent = formatTime(item.ts);
-
-    const playBtn = document.createElement('button');
-    playBtn.type = 'button';
-    playBtn.className = 'btn btn-ghost btn-sm';
-    playBtn.textContent = 'Play';
-    playBtn.addEventListener('click', () => {
-      lastMalayalam = item.ml;
-      malayalamText.textContent = item.ml;
-      malayalamText.classList.remove('placeholder');
-      speakBtn.disabled = false;
-      copyBtn.disabled = false;
-      speakMalayalam(item.ml);
-    });
-
-    const cpBtn = document.createElement('button');
-    cpBtn.type = 'button';
-    cpBtn.className = 'btn btn-ghost btn-sm';
-    cpBtn.textContent = 'Copy';
-    cpBtn.addEventListener('click', async () => {
-      await copyToClipboard(item.ml, cpBtn);
-    });
-
-    meta.append(timeEl, playBtn, cpBtn);
-    li.append(copyWrap, meta);
-    historyList.appendChild(li);
-  }
-}
-
-renderHistory();
-
-async function copyToClipboard(text, btn) {
-  if (!text) return;
   try {
-    await navigator.clipboard.writeText(text);
-    const orig = btn.textContent;
-    btn.textContent = 'Copied';
-    setTimeout(() => { btn.textContent = orig; }, 1400);
-    setTtsNote('Copied Malayalam text to clipboard.', 'ok');
-  } catch (_) {
-    setTtsNote('Clipboard permission denied; please copy manually.', 'warn');
-  }
-}
+    let current = txt;
+    let totalMs = 0;
+    let pivotEn = '';
 
-function getSelectedTransKey() {
-  return transModeSelect.value || 'paar';
-}
-
-function triggerLoadModels() {
-  const modelKey = getSelectedTransKey();
-  if (!asrLoaded && !asrLoading) {
-    asrLoading = true;
-    setEngineState(asrStatus, 'Initializing…');
-    asrWorker.postMessage({ type: 'init' });
-  }
-  if ((!transLoaded || transLoadedKey !== modelKey) && !transLoading) {
-    transLoading = true;
-    setEngineState(transStatus, 'Initializing…');
-    translatorWorker.postMessage({ type: 'init', modelKey });
-  }
-  if (ttsModeSelect.value === 'offline' && !offlineTtsLoaded && !offlineTtsLoading) {
-    offlineTtsLoading = true;
-    setEngineState(ttsStatus, 'Initializing…');
-    ttsWorker.postMessage({ type: 'init' });
-  }
-  updateButtons();
-}
-
-initBtn.addEventListener('click', triggerLoadModels);
-
-transModeSelect.addEventListener('change', () => {
-  const key = getSelectedTransKey();
-  if (key === 'nllb' && isMobileOrLowMem) {
-    const ok = window.confirm(
-      'NLLB-200 (~912 MB) uses heavy RAM and can crash mobile Chrome tabs ("Aw, Snap!"). Switch to NLLB-200 anyway?'
-    );
-    if (!ok) {
-      transModeSelect.value = transLoadedKey || 'paar';
-      return;
-    }
-  }
-  const activeKey = getSelectedTransKey();
-  const meta = TRANS_META[activeKey] || TRANS_META.paar;
-  transSizeLabel.textContent = `${meta.name} · ${meta.size}`;
-  if (transLoaded && transLoadedKey === activeKey) {
-    transProgress.value = 100;
-    setEngineState(transStatus, `Ready (${meta.name})`, 'ready');
-  } else {
-    transLoaded = false;
-    transProgress.value = 0;
-    setEngineState(transStatus, 'Loads on demand');
-  }
-  updateButtons();
-});
-
-ttsModeSelect.addEventListener('change', () => {
-  if (ttsModeSelect.value === 'offline') {
-    ttsSizeLabel.textContent = 'MMS-TTS-MAL · ~114 MB';
-    if (offlineTtsLoaded) {
-      ttsProgress.value = 100;
-      setEngineState(ttsStatus, 'Ready (Offline ONNX)', 'ready');
-      setTtsNote('Offline Malayalam AI Voice is loaded and cached locally.', 'ok');
-    } else if (offlineTtsLoading) {
-      setEngineState(ttsStatus, 'Loading…');
-    } else {
-      setEngineState(ttsStatus, 'Loads on demand');
-      setTtsNote('Click Load Models or Replay to download & cache MMS-TTS-MAL (~114 MB).', '');
-    }
-  } else {
-    ttsSizeLabel.textContent = 'Browser ml-IN · 0 MB';
-    updateBrowserVoiceHint();
-  }
-});
-
-// Worker message handlers
-asrWorker.onmessage = (e) => {
-  const { type, message, percent, loaded, total, cached, threads, variant, hasPunctuation, text, segment, isFinal, error } = e.data;
-  if (type === 'status') {
-    setEngineState(asrStatus, message);
-  } else if (type === 'progress') {
-    asrProgress.value = percent;
-    const label = cached ? 'Cached' : `${percent}%`;
-    const size = total ? ` (${formatMb(loaded || 0)} / ${formatMb(total)})` : '';
-    setEngineState(asrStatus, `${label}${size}`);
-  } else if (type === 'ready') {
-    asrLoaded = true;
-    asrLoading = false;
-    asrProgress.value = 100;
-    const modeTag = threads > 1 ? `${threads}t` : '1t';
-    const simdTag = variant && variant.includes('relaxed') ? 'rSIMD' : 'SIMD';
-    const puncTag = hasPunctuation ? '+punct' : '';
-    setEngineState(asrStatus, `Ready (${modeTag} ${simdTag}${puncTag})`, 'ready');
-    updateButtons();
-  } else if (type === 'transcript') {
-    if (text) englishText.value = text;
-    if (isFinal) {
-      const toTranslate = (segment || text || '').trim();
-      if (toTranslate) {
-        const modelKey = getSelectedTransKey();
-        malayalamText.textContent = 'വിവർത്തനം ചെയ്യുന്നു…';
-        malayalamText.classList.add('placeholder');
-        if ((!transLoaded || transLoadedKey !== modelKey) && !transLoading) {
-          transLoading = true;
-          updateButtons();
-        }
-        translatorWorker.postMessage({ type: 'translate', text: toTranslate, id: Date.now(), modelKey });
+    for (let i = 0; i < route.steps.length; i++) {
+      const step = route.steps[i];
+      if (route.pivot && i > 0) {
+        pivotEn = current;
+        pivotNote.hidden = false;
+        pivotNote.textContent = `via EN: ${pivotEn}`;
+        // Guarantee Step 1's WASM RAM is 100% cleared before Step 2 starts!
+        releaseTranslatorWorker('Cleared Step 1');
       }
+      if (route.pivot) {
+        setEngineState(transStatus, `Step ${i + 1}/2: ${step.label}`);
+      }
+      const res = await runSingleTranslationStep(step, current, runId);
+      current = res.output;
+      totalMs += res.latencyMs;
     }
-  } else if (type === 'error') {
-    asrLoading = false;
-    setEngineState(asrStatus, `Error: ${error}`, 'error');
-    updateButtons();
-  }
-};
 
-asrWorker.onerror = (err) => {
-  asrLoading = false;
-  setEngineState(asrStatus, `Worker error: ${err.message}`, 'error');
-  updateButtons();
-};
-
-translatorWorker.onmessage = (e) => {
-  const { type, message, percent, loaded, total, device, modelKey, latencyMs, english, malayalam, error } = e.data;
-  if (type === 'status') {
-    setEngineState(transStatus, message);
-  } else if (type === 'progress') {
-    transProgress.value = percent;
-    const size = total > 1000 ? ` (${formatMb(loaded || 0)} / ${formatMb(total)})` : '';
-    setEngineState(transStatus, `${percent}%${size}`);
-  } else if (type === 'ready') {
-    transLoaded = true;
-    transLoading = false;
-    transLoadedKey = modelKey || getSelectedTransKey();
-    const meta = TRANS_META[transLoadedKey] || TRANS_META.paar;
-    transSizeLabel.textContent = `${meta.name} · ${meta.size}`;
-    transProgress.value = 100;
-    const devLabel = device === 'webgpu' ? 'WebGPU' : 'WASM';
-    setEngineState(transStatus, `Ready (${devLabel})`, 'ready');
-    updateButtons();
-  } else if (type === 'translated') {
-    lastMalayalam = malayalam || '';
-    if (lastMalayalam) {
-      malayalamText.textContent = lastMalayalam;
-      malayalamText.classList.remove('placeholder');
+    if (runId !== transRunSeq) return;
+    lastOutput = current;
+    lastOutputLang = tgt;
+    if (lastOutput) {
+      targetText.textContent = lastOutput;
+      targetText.classList.remove('placeholder');
       speakBtn.disabled = false;
       copyBtn.disabled = false;
-      if (typeof latencyMs === 'number') {
-        const meta = TRANS_META[modelKey || transLoadedKey || 'paar'];
-        audioMeta.hidden = false;
-        audioMeta.textContent = `${meta.name} • ${latencyMs}ms`;
-      }
-      addHistoryItem(english, lastMalayalam);
+      audioMeta.hidden = false;
+      audioMeta.textContent = route.pivot ? `Pivot • ${totalMs}ms` : `${totalMs}ms`;
+      addHistoryItem(src, tgt, txt, lastOutput);
       if (autoSpeakCheckbox.checked) {
-        speakMalayalam(lastMalayalam);
+        speakText(lastOutput, tgt);
       }
     } else {
-      malayalamText.textContent = 'No translation returned.';
-      malayalamText.classList.add('placeholder');
+      targetText.textContent = 'No translation returned.';
+      targetText.classList.add('placeholder');
     }
-  } else if (type === 'error') {
-    transLoading = false;
-    setEngineState(transStatus, `Error: ${error}`, 'error');
-    malayalamText.textContent = `Translation error: ${error}`;
-    malayalamText.classList.add('placeholder');
-    updateButtons();
+  } catch (err) {
+    if (err && err.message === 'CANCELLED') return;
+    targetText.textContent = `Translation error: ${err.message}`;
+    targetText.classList.add('placeholder');
   }
-};
+}
 
-translatorWorker.onerror = (err) => {
-  transLoading = false;
-  setEngineState(transStatus, `Worker error: ${err.message}`, 'error');
-  updateButtons();
-};
-
-ttsWorker.onmessage = (e) => {
-  const { type, message, ready, percent, loaded, total, cached, requestId, audio, samplingRate, durationSec, synthesisMs, error } = e.data;
-  if (type === 'status') {
-    if (ttsModeSelect.value === 'offline') setEngineState(ttsStatus, message, ready ? 'ready' : '');
-  } else if (type === 'progress') {
-    ttsProgress.value = percent;
-    const label = cached ? 'Cached' : `${percent}%`;
-    const size = total ? ` (${formatMb(loaded || 0)} / ${formatMb(total)})` : '';
-    if (ttsModeSelect.value === 'offline') setEngineState(ttsStatus, `${label}${size}`);
-  } else if (type === 'ready') {
-    offlineTtsLoaded = true;
-    offlineTtsLoading = false;
-    ttsProgress.value = 100;
-    if (ttsModeSelect.value === 'offline') {
-      setEngineState(ttsStatus, 'Ready (Offline ONNX)', 'ready');
+// Load button
+initBtn.addEventListener('click', () => {
+  unlockPlaybackAudio();
+  const src = srcLangSelect.value;
+  ensureAsrReady(src);
+  if (!lowRamCheckbox.checked) {
+    const route = getTranslationRoute(src, tgtLangSelect.value, engineModeSelect.value);
+    if (route.steps[0] && transLoadedModelId !== route.steps[0].modelId && !transLoading) {
+      const spec = route.steps[0];
+      const w = ensureTranslatorWorker(spec);
+      transLoading = true;
+      w.onmessage = (e) => {
+        if (translatorWorker !== w) return;
+        const { type, message, percent, loaded, total, device, modelId, label, error } = e.data;
+        if (type === 'status') setEngineState(transStatus, message);
+        else if (type === 'progress') {
+          transProgress.value = percent;
+          const size = total > 1000 ? ` (${formatMb(loaded || 0)} / ${formatMb(total)})` : '';
+          setEngineState(transStatus, `${percent}%${size}`);
+        } else if (type === 'ready') {
+          transLoadedModelId = modelId;
+          transLoadedLabel = label;
+          transLoading = false;
+          transProgress.value = 100;
+          setEngineState(transStatus, `Ready (${device === 'webgpu' ? 'WebGPU' : 'WASM'})`, 'ready');
+          updateButtons();
+          updateRamStatus();
+        } else if (type === 'error') {
+          transLoading = false;
+          setEngineState(transStatus, `Error: ${error}`, 'error');
+          updateButtons();
+          updateRamStatus();
+        }
+      };
+      w.postMessage({ type: 'init', spec });
     }
-    updateButtons();
-  } else if (type === 'audio' && audio) {
-    if (requestId === speakReqSeq) {
-      playFloat32Audio(audio, samplingRate);
-      audioMeta.hidden = false;
-      audioMeta.textContent = `${durationSec}s • ${synthesisMs}ms`;
-      setTtsNote(`Played offline via MMS-TTS-MAL (${samplingRate} Hz).`, 'ok');
+    if (ttsModeSelect.value === 'offline' && tgtLangSelect.value === 'ml' && !offlineTtsLoaded && !offlineTtsLoading) {
+      spawnAndInitTts();
     }
-  } else if (type === 'error') {
-    offlineTtsLoading = false;
-    if (ttsModeSelect.value === 'offline') setEngineState(ttsStatus, `Error`, 'error');
-    setTtsNote(`TTS error: ${error}`, 'warn');
   }
-};
+});
 
-ttsWorker.onerror = (err) => {
-  offlineTtsLoading = false;
-  setTtsNote(`TTS worker error: ${err.message}`, 'warn');
-};
-
+// Audio unlock + Mic capture
 function unlockPlaybackAudio() {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -471,13 +958,29 @@ function unlockPlaybackAudio() {
   } catch (_) {}
 }
 
-// Microphone capture via AudioWorklet (16 kHz Mono Float32 PCM)
+function cleanupAudioGraphSync() {
+  if (mediaStream) {
+    mediaStream.getTracks().forEach((t) => t.stop());
+    mediaStream = null;
+  }
+  if (workletNode) {
+    try { workletNode.disconnect(); } catch (_) {}
+    workletNode = null;
+  }
+  if (audioCtx) {
+    audioCtx.close().catch(() => {});
+    audioCtx = null;
+  }
+  levelBar.style.width = '0%';
+}
+
 async function startMic() {
-  if (!asrLoaded) return;
+  const srcL = LANGUAGES[srcLangSelect.value];
+  if (!asrWorker || asrLoadedPack !== srcL.asrPack) return;
   unlockPlaybackAudio();
   try {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      throw new Error('Microphone requires HTTPS and a modern mobile/desktop browser.');
+      throw new Error('Microphone requires HTTPS and a modern browser.');
     }
     try {
       mediaStream = await navigator.mediaDevices.getUserMedia({
@@ -499,15 +1002,15 @@ async function startMic() {
       processorOptions: { chunkSize: 1600 },
     });
 
-    asrWorker.postMessage({ type: 'start' });
+    asrWorker.postMessage({ type: 'start', lang: srcL.asrLang });
 
     workletNode.port.onmessage = (ev) => {
       const msg = ev.data;
-      if (msg && msg.type === 'audio' && msg.chunk) {
+      if (msg && msg.type === 'audio' && msg.chunk && asrWorker) {
         const pct = Math.min(100, Math.round((msg.peak || 0) * 240));
         levelBar.style.width = `${pct}%`;
         asrWorker.postMessage({ type: 'audio-chunk', chunk: msg.chunk }, [msg.chunk.buffer]);
-      } else if (msg && msg.type === 'flushed') {
+      } else if (msg && msg.type === 'flushed' && asrWorker) {
         asrWorker.postMessage({ type: 'stop' });
       }
     };
@@ -523,24 +1026,8 @@ async function startMic() {
     asrLiveIndicator.hidden = false;
   } catch (err) {
     setEngineState(asrStatus, `Mic error: ${err.message}`, 'error');
-    await cleanupAudioGraph();
+    cleanupAudioGraphSync();
   }
-}
-
-async function cleanupAudioGraph() {
-  if (mediaStream) {
-    mediaStream.getTracks().forEach((t) => t.stop());
-    mediaStream = null;
-  }
-  if (workletNode) {
-    workletNode.disconnect();
-    workletNode = null;
-  }
-  if (audioCtx) {
-    try { await audioCtx.close(); } catch (_) {}
-    audioCtx = null;
-  }
-  levelBar.style.width = '0%';
 }
 
 async function stopMic() {
@@ -549,12 +1036,11 @@ async function stopMic() {
   micBtn.classList.remove('recording');
   asrLiveIndicator.hidden = true;
 
-  if (workletNode) {
-    // Flush trailing samples inside the worklet before finishing the ASR session
+  if (workletNode && asrWorker) {
     const node = workletNode;
     const flushed = new Promise((resolve) => {
       const timer = setTimeout(() => {
-        asrWorker.postMessage({ type: 'stop' });
+        if (asrWorker) asrWorker.postMessage({ type: 'stop' });
         resolve();
       }, 250);
       const prev = node.port.onmessage;
@@ -568,10 +1054,10 @@ async function stopMic() {
     });
     node.port.postMessage({ type: 'flush' });
     await flushed;
-  } else {
+  } else if (asrWorker) {
     asrWorker.postMessage({ type: 'stop' });
   }
-  await cleanupAudioGraph();
+  cleanupAudioGraphSync();
 }
 
 micBtn.addEventListener('click', () => {
@@ -579,46 +1065,102 @@ micBtn.addEventListener('click', () => {
   else startMic();
 });
 
-// Manual translation
-function translateManualText() {
-  const txt = englishText.value.trim();
-  if (!txt) return;
+// Manual translate & clear
+manualTranslateBtn.addEventListener('click', () => {
   unlockPlaybackAudio();
-  const modelKey = getSelectedTransKey();
-  const meta = TRANS_META[modelKey] || TRANS_META.paar;
-  audioMeta.hidden = true;
-  const isReady = transLoaded && transLoadedKey === modelKey;
-  malayalamText.textContent = isReady
-    ? 'വിവർത്തനം ചെയ്യുന്നു…'
-    : `Loading ${meta.name} (${meta.size}, cached locally after first run)…`;
-  malayalamText.classList.add('placeholder');
-  if (!isReady && !transLoading) {
-    transLoading = true;
-    setEngineState(transStatus, 'Initializing…');
-    updateButtons();
-  }
-  translatorWorker.postMessage({ type: 'translate', text: txt, id: Date.now(), modelKey });
-}
-
-manualTranslateBtn.addEventListener('click', translateManualText);
-englishText.addEventListener('keydown', (ev) => {
+  runTranslation(sourceText.value);
+});
+sourceText.addEventListener('keydown', (ev) => {
   if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') {
     ev.preventDefault();
-    translateManualText();
+    unlockPlaybackAudio();
+    runTranslation(sourceText.value);
   }
 });
-
-document.querySelectorAll('.sample-chip').forEach((chip) => {
-  chip.addEventListener('click', () => {
-    englishText.value = chip.dataset.sample || '';
-    englishText.focus();
-  });
-});
-
 clearInputBtn.addEventListener('click', () => {
-  englishText.value = '';
-  englishText.focus();
+  sourceText.value = '';
+  sourceText.focus();
 });
+
+// History
+function formatTime(ts) {
+  try {
+    return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  } catch (_) {
+    return '';
+  }
+}
+
+function addHistoryItem(src, tgt, input, output) {
+  if (!input || !output) return;
+  if (history.length > 0 && history[0].src === src && history[0].tgt === tgt && history[0].input === input && history[0].output === output) {
+    return;
+  }
+  history.unshift({ src, tgt, input, output, ts: Date.now() });
+  if (history.length > MAX_HISTORY) history.length = MAX_HISTORY;
+  saveHistory();
+  renderHistory();
+}
+
+function renderHistory() {
+  historyCount.textContent = `${history.length} ${history.length === 1 ? 'item' : 'items'}`;
+  if (history.length === 0) {
+    historyList.innerHTML = '<li class="history-empty">Translations you speak or type will appear here.</li>';
+    return;
+  }
+  historyList.innerHTML = '';
+  for (const item of history) {
+    const li = document.createElement('li');
+    li.className = 'history-item';
+
+    const copyWrap = document.createElement('div');
+    copyWrap.className = 'history-copy';
+
+    const enDiv = document.createElement('div');
+    enDiv.className = 'history-en';
+    enDiv.textContent = `[${(item.src || 'en').toUpperCase()}→${(item.tgt || 'ml').toUpperCase()}] ${item.input}`;
+
+    const mlDiv = document.createElement('div');
+    mlDiv.className = 'history-ml';
+    mlDiv.lang = item.tgt || 'ml';
+    mlDiv.textContent = item.output;
+
+    copyWrap.append(enDiv, mlDiv);
+
+    const meta = document.createElement('div');
+    meta.className = 'history-meta';
+
+    const timeEl = document.createElement('span');
+    timeEl.className = 'history-time';
+    timeEl.textContent = formatTime(item.ts);
+
+    const playBtn = document.createElement('button');
+    playBtn.type = 'button';
+    playBtn.className = 'btn btn-ghost btn-sm';
+    playBtn.textContent = 'Play';
+    playBtn.addEventListener('click', () => {
+      unlockPlaybackAudio();
+      lastOutput = item.output;
+      lastOutputLang = item.tgt || 'ml';
+      targetText.textContent = item.output;
+      targetText.lang = lastOutputLang;
+      targetText.classList.remove('placeholder');
+      speakBtn.disabled = false;
+      copyBtn.disabled = false;
+      speakText(item.output, lastOutputLang);
+    });
+
+    const cpBtn = document.createElement('button');
+    cpBtn.type = 'button';
+    cpBtn.className = 'btn btn-ghost btn-sm';
+    cpBtn.textContent = 'Copy';
+    cpBtn.addEventListener('click', () => copyToClipboard(item.output, cpBtn));
+
+    meta.append(timeEl, playBtn, cpBtn);
+    li.append(copyWrap, meta);
+    historyList.appendChild(li);
+  }
+}
 
 clearHistoryBtn.addEventListener('click', () => {
   history = [];
@@ -626,7 +1168,75 @@ clearHistoryBtn.addEventListener('click', () => {
   renderHistory();
 });
 
-// Dual-mode Malayalam Speech Output
+async function copyToClipboard(text, btn) {
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    const orig = btn.textContent;
+    btn.textContent = 'Copied';
+    setTimeout(() => { btn.textContent = orig; }, 1400);
+    setTtsNote('Copied translation to clipboard.', 'ok');
+  } catch (_) {
+    setTtsNote('Clipboard permission denied; copy manually.', 'warn');
+  }
+}
+
+// TTS Worker (spawned strictly on demand for Malayalam offline TTS)
+function spawnAndInitTts() {
+  if (lowRamCheckbox.checked) {
+    releaseAsrWorker('Cleared (for TTS)');
+    releaseTranslatorWorker('Cleared (for TTS)');
+  }
+  if (ttsWorker) return ttsWorker;
+  const w = new Worker('./tts-worker.js', { type: 'module' });
+  ttsWorker = w;
+  offlineTtsLoading = true;
+  ttsProgress.value = 0;
+  setEngineState(ttsStatus, 'Initializing…');
+  updateRamStatus();
+
+  w.onmessage = (e) => {
+    if (ttsWorker !== w) return;
+    const { type, message, ready, percent, loaded, total, cached, requestId, audio, samplingRate, durationSec, synthesisMs, error } = e.data;
+    if (type === 'status') {
+      if (ttsModeSelect.value === 'offline') setEngineState(ttsStatus, message, ready ? 'ready' : '');
+    } else if (type === 'progress') {
+      ttsProgress.value = percent;
+      const label = cached ? 'Cached' : `${percent}%`;
+      const size = total ? ` (${formatMb(loaded || 0)} / ${formatMb(total)})` : '';
+      if (ttsModeSelect.value === 'offline') setEngineState(ttsStatus, `${label}${size}`);
+    } else if (type === 'ready') {
+      offlineTtsLoaded = true;
+      offlineTtsLoading = false;
+      ttsProgress.value = 100;
+      if (ttsModeSelect.value === 'offline') setEngineState(ttsStatus, 'Ready (Offline ONNX)', 'ready');
+      updateButtons();
+      updateRamStatus();
+    } else if (type === 'audio' && audio) {
+      if (requestId === speakReqSeq) {
+        playFloat32Audio(audio, samplingRate);
+        audioMeta.hidden = false;
+        audioMeta.textContent = `${durationSec}s • ${synthesisMs}ms`;
+        setTtsNote(`Played offline via MMS-TTS-MAL (${samplingRate} Hz).`, 'ok');
+      }
+    } else if (type === 'error') {
+      offlineTtsLoading = false;
+      setEngineState(ttsStatus, 'Error', 'error');
+      setTtsNote(`TTS error: ${error}`, 'warn');
+      updateButtons();
+      updateRamStatus();
+    }
+  };
+  w.onerror = (err) => {
+    if (ttsWorker !== w) return;
+    offlineTtsLoading = false;
+    setTtsNote(`TTS worker error: ${err.message}`, 'warn');
+    updateRamStatus();
+  };
+  w.postMessage({ type: 'init' });
+  return w;
+}
+
 function stopAllPlayback() {
   if ('speechSynthesis' in window) {
     window.speechSynthesis.cancel();
@@ -639,9 +1249,8 @@ function stopAllPlayback() {
 
 async function playFloat32Audio(float32Array, samplingRate) {
   stopAllPlayback();
-  if (!playbackCtx) {
-    playbackCtx = new AudioContext();
-  }
+  unlockPlaybackAudio();
+  if (!playbackCtx) return;
   if (playbackCtx.state === 'suspended') {
     try { await playbackCtx.resume(); } catch (_) {}
   }
@@ -657,52 +1266,52 @@ async function playFloat32Audio(float32Array, samplingRate) {
   src.start();
 }
 
-function speakMalayalam(text) {
+function speakText(text, langKey) {
   if (!text) return;
   const reqId = ++speakReqSeq;
+  const lang = LANGUAGES[langKey] || LANGUAGES.ml;
 
-  if (ttsModeSelect.value === 'offline') {
+  if (ttsModeSelect.value === 'offline' && langKey === 'ml') {
     stopAllPlayback();
-    if (!offlineTtsLoaded && !offlineTtsLoading) {
-      offlineTtsLoading = true;
-      setEngineState(ttsStatus, 'Initializing…');
-    }
+    const w = ttsWorker || spawnAndInitTts();
     setTtsNote(
-      offlineTtsLoaded
-        ? 'Synthesizing Malayalam speech offline…'
-        : 'Downloading & caching MMS-TTS-MAL (~114 MB)…',
+      offlineTtsLoaded ? 'Synthesizing Malayalam offline…' : 'Loading MMS-TTS-MAL (~114 MB, cached on disk)…',
       ''
     );
-    ttsWorker.postMessage({ type: 'speak', text, requestId: reqId });
+    w.postMessage({ type: 'speak', text, requestId: reqId });
     return;
   }
 
-  audioMeta.hidden = true;
   if (!('speechSynthesis' in window)) {
-    setTtsNote('Browser TTS is unavailable. Switch to "Offline AI Voice (MMS-TTS-MAL)".', 'warn');
+    setTtsNote('Browser TTS unavailable on this device.', 'warn');
     return;
   }
-
   stopAllPlayback();
-  const mlVoice = findMalayalamVoice();
+  const voice = findVoiceForLang(langKey);
   const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = 'ml-IN';
+  utterance.lang = lang.ttsTag;
   utterance.rate = 0.95;
-
-  if (mlVoice) {
-    utterance.voice = mlVoice;
-    setTtsNote(`Speaking via ${mlVoice.name} (${mlVoice.lang}).`, 'ok');
+  if (voice) {
+    utterance.voice = voice;
+    setTtsNote(`Speaking via ${voice.name} (${voice.lang}).`, 'ok');
   } else {
-    setTtsNote('No system ml-IN voice found. Switch to "Offline AI Voice (MMS-TTS-MAL)" for offline speech.', 'warn');
+    setTtsNote(
+      langKey === 'ml' && /Android/i.test(navigator.userAgent || '')
+        ? 'Requested Android Speech Services (ml-IN). Switch to Offline MMS-TTS if silent.'
+        : `Requested system voice (${lang.ttsTag}).`,
+      ''
+    );
   }
-
   window.speechSynthesis.speak(utterance);
 }
 
 speakBtn.addEventListener('click', () => {
-  if (lastMalayalam) speakMalayalam(lastMalayalam);
+  unlockPlaybackAudio();
+  if (lastOutput) speakText(lastOutput, lastOutputLang);
 });
 
-copyBtn.addEventListener('click', () => {
-  copyToClipboard(lastMalayalam, copyBtn);
-});
+copyBtn.addEventListener('click', () => copyToClipboard(lastOutput, copyBtn));
+
+// Boot
+syncLanguageUI({ evict: false });
+renderHistory();
