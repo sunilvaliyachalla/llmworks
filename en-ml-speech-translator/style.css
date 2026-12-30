@@ -852,3 +852,21 @@ textarea::placeholder {
   overflow-wrap: anywhere;
 }
 
+@media (max-width: 560px) {
+  .lang-row {
+    grid-template-columns: 1fr;
+    gap: 0.55rem;
+  }
+
+  .swap-btn {
+    justify-self: center;
+    min-height: 36px;
+    padding: 0.25rem 1.15rem;
+    transform: rotate(90deg);
+  }
+
+  .engine-stack {
+    grid-column: auto;
+  }
+}
+
