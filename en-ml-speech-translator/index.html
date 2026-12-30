@@ -19,7 +19,7 @@
     <header class="site-header">
       <div class="header-main">
         <h1><span id="title-src">English</span> <span class="arrow" aria-hidden="true">→</span> <span id="title-tgt" lang="ml">മലയാളം</span> Speech Translator</h1>
-        <p class="subtitle">100% browser WebAssembly pipeline — audio and text stay on device. Only the active model stays in RAM; switching clears old models immediately.</p>
+        <p class="subtitle">100% browser WebAssembly pipeline — audio and text stay on device. Active ASR + Translator stay ready together; switching languages clears old models and loads the new pair.</p>
       </div>
       <div class="header-meta">
         <span id="coi-badge" class="status-chip" role="status">Checking isolation…</span>
@@ -58,7 +58,7 @@
         <div class="ram-strip">
           <span id="ram-status" class="ram-label" role="status">In RAM: None (0 active)</span>
           <div class="ram-actions">
-            <label class="switch-label switch-sm" for="low-ram-mode" title="Terminate previous stage worker before loading the next stage (recommended on phones)">
+            <label class="switch-label switch-sm" for="low-ram-mode" title="Optional: clear ASR before translating on very low-RAM devices">
               <input type="checkbox" id="low-ram-mode" />
               <span class="switch-track" aria-hidden="true"></span>
               <span>Strict 1-Model RAM</span>
@@ -95,7 +95,7 @@
 
       <section class="controls-bar" aria-label="Pipeline controls">
         <div class="control-group primary-controls">
-          <button id="init-btn" class="btn btn-primary" type="button">Load Active Model</button>
+          <button id="init-btn" class="btn btn-primary" type="button">Load Models</button>
           <button id="mic-btn" class="btn btn-record" type="button" disabled>
             <span class="mic-dot" aria-hidden="true"></span>
             <span id="mic-btn-label">Start Microphone</span>

@@ -299,15 +299,17 @@ for (const key of LANG_KEYS) {
 }
 srcLangSelect.value = 'en';
 tgtLangSelect.value = 'ml';
-lowRamCheckbox.checked = isMobileOrLowMem;
+lowRamCheckbox.checked = false;
 
 // Strict RAM worker references (null when cleared from RAM!)
 let asrWorker = null;
+let asrActivePack = null;
 let asrLoadedPack = null;
 let asrLoadedLang = null;
 let asrLoading = false;
 
 let translatorWorker = null;
+let transActiveModelId = null;
 let transLoadedModelId = null;
 let transLoadedLabel = null;
 let transLoading = false;
@@ -392,6 +394,7 @@ function releaseAsrWorker(reason = 'Cleared') {
     asrWorker.terminate();
     asrWorker = null;
   }
+  asrActivePack = null;
   asrLoadedPack = null;
   asrLoadedLang = null;
   asrLoading = false;
@@ -406,6 +409,7 @@ function releaseTranslatorWorker(reason = 'Cleared') {
     translatorWorker.terminate();
     translatorWorker = null;
   }
+  transActiveModelId = null;
   transLoadedModelId = null;
   transLoadedLabel = null;
   transLoading = false;
@@ -546,7 +550,7 @@ function renderSamples(src) {
   }
 }
 
-function syncLanguageUI({ evict = true } = {}) {
+function syncLanguageUI({ evict = true, autoLoad = false } = {}) {
   const src = srcLangSelect.value;
   const tgt = tgtLangSelect.value;
   const srcL = LANGUAGES[src];
@@ -583,7 +587,7 @@ function syncLanguageUI({ evict = true } = {}) {
   if (evict) {
     transRunSeq++;
     // Evict TinyASR if source pack changed (keep if same pack e.g. ml <-> ta or en <-> ru)
-    if (asrWorker && asrLoadedPack !== srcL.asrPack) {
+    if (asrWorker && asrActivePack !== srcL.asrPack) {
       releaseAsrWorker('Cleared (pack changed)');
     } else if (asrWorker && asrLoadedPack === srcL.asrPack && asrLoadedLang !== srcL.asrLang) {
       asrLoadedLang = srcL.asrLang;
@@ -591,7 +595,7 @@ function syncLanguageUI({ evict = true } = {}) {
 
     // Evict Translator if selected model route changed
     const desiredFirstId = route.steps[0] ? route.steps[0].modelId : null;
-    if (translatorWorker && transLoadedModelId !== desiredFirstId) {
+    if (translatorWorker && transActiveModelId !== desiredFirstId) {
       releaseTranslatorWorker('Cleared (model changed)');
     }
 
@@ -604,10 +608,14 @@ function syncLanguageUI({ evict = true } = {}) {
   updateBrowserVoiceHint();
   updateButtons();
   updateRamStatus();
+
+  if (autoLoad) {
+    loadActivePairModels();
+  }
 }
 
-srcLangSelect.addEventListener('change', () => syncLanguageUI({ evict: true }));
-tgtLangSelect.addEventListener('change', () => syncLanguageUI({ evict: true }));
+srcLangSelect.addEventListener('change', () => syncLanguageUI({ evict: true, autoLoad: true }));
+tgtLangSelect.addEventListener('change', () => syncLanguageUI({ evict: true, autoLoad: true }));
 swapLangBtn.addEventListener('click', () => {
   const prevSrc = srcLangSelect.value;
   srcLangSelect.value = tgtLangSelect.value;
@@ -617,7 +625,7 @@ swapLangBtn.addEventListener('click', () => {
   audioMeta.hidden = true;
   speakBtn.disabled = true;
   copyBtn.disabled = true;
-  syncLanguageUI({ evict: true });
+  syncLanguageUI({ evict: true, autoLoad: true });
 });
 
 engineModeSelect.addEventListener('change', () => {
@@ -630,7 +638,7 @@ engineModeSelect.addEventListener('change', () => {
       return;
     }
   }
-  syncLanguageUI({ evict: true });
+  syncLanguageUI({ evict: true, autoLoad: true });
 });
 
 ttsModeSelect.addEventListener('change', () => {
@@ -655,13 +663,19 @@ ttsModeSelect.addEventListener('change', () => {
 
 function updateButtons() {
   const srcL = LANGUAGES[srcLangSelect.value];
+  const route = getTranslationRoute(srcLangSelect.value, tgtLangSelect.value, engineModeSelect.value);
+  const desiredFirstId = route.steps[0] ? route.steps[0].modelId : null;
   const asrReadyForSrc = Boolean(asrWorker && asrLoadedPack === srcL.asrPack && !asrLoading);
+  const transReadyForRoute = !desiredFirstId || Boolean(translatorWorker && transLoadedModelId === desiredFirstId && !transLoading);
   micBtn.disabled = !asrReadyForSrc;
   if (asrLoading || transLoading || offlineTtsLoading) {
     initBtn.textContent = 'Loading…';
     initBtn.disabled = true;
+  } else if (asrReadyForSrc && transReadyForRoute && (ttsModeSelect.value !== 'offline' || tgtLangSelect.value !== 'ml' || offlineTtsLoaded)) {
+    initBtn.textContent = 'Models Ready';
+    initBtn.disabled = true;
   } else {
-    initBtn.textContent = lowRamCheckbox.checked ? 'Load Mic (ASR)' : 'Load Active Models';
+    initBtn.textContent = lowRamCheckbox.checked ? 'Load Mic (ASR)' : 'Load Models';
     initBtn.disabled = false;
   }
 }
@@ -722,7 +736,7 @@ function spawnAsrWorker() {
 
 function ensureAsrReady(srcKey) {
   const lang = LANGUAGES[srcKey];
-  if (asrWorker && asrLoadedPack === lang.asrPack) {
+  if (asrWorker && (asrLoadedPack === lang.asrPack || asrActivePack === lang.asrPack)) {
     asrLoadedLang = lang.asrLang;
     return;
   }
@@ -732,6 +746,7 @@ function ensureAsrReady(srcKey) {
     releaseTtsWorker();
   }
   const w = spawnAsrWorker();
+  asrActivePack = lang.asrPack;
   asrLoading = true;
   asrProgress.value = 0;
   setEngineState(asrStatus, 'Initializing…');
@@ -746,10 +761,11 @@ function ensureAsrReady(srcKey) {
 }
 
 function ensureTranslatorWorker(spec) {
-  if (translatorWorker && transLoadedModelId === spec.modelId) {
+  if (translatorWorker && (transLoadedModelId === spec.modelId || transActiveModelId === spec.modelId)) {
     return translatorWorker;
   }
-  // ALWAYS terminate old worker so its WASM linear memory is 100% freed!
+  // Terminate previous translator worker so its WASM linear memory is freed.
+  // Never clear TinyASR unless the user explicitly enabled Strict 1-Model RAM.
   releaseTranslatorWorker('Switching model…');
   if (lowRamCheckbox.checked) {
     releaseAsrWorker('Cleared (for Translator)');
@@ -757,6 +773,7 @@ function ensureTranslatorWorker(spec) {
   }
   const w = new Worker('./translator-worker.js', { type: 'module' });
   translatorWorker = w;
+  transActiveModelId = spec.modelId;
   transLoadedModelId = null;
   transLoadedLabel = spec.label;
   updateRamStatus();
@@ -869,6 +886,7 @@ async function runTranslation(rawText) {
         pivotNote.hidden = false;
         pivotNote.textContent = `via EN: ${pivotEn}`;
         // Guarantee Step 1's WASM RAM is 100% cleared before Step 2 starts!
+        // TinyASR remains loaded and ready in RAM.
         releaseTranslatorWorker('Cleared Step 1');
       }
       if (route.pivot) {
@@ -904,15 +922,15 @@ async function runTranslation(rawText) {
   }
 }
 
-// Load button
-initBtn.addEventListener('click', () => {
-  unlockPlaybackAudio();
+function loadActivePairModels() {
   const src = srcLangSelect.value;
+  const tgt = tgtLangSelect.value;
   ensureAsrReady(src);
+
   if (!lowRamCheckbox.checked) {
-    const route = getTranslationRoute(src, tgtLangSelect.value, engineModeSelect.value);
-    if (route.steps[0] && transLoadedModelId !== route.steps[0].modelId && !transLoading) {
-      const spec = route.steps[0];
+    const route = getTranslationRoute(src, tgt, engineModeSelect.value);
+    const spec = route.steps[0];
+    if (spec && transActiveModelId !== spec.modelId && !transLoading) {
       const w = ensureTranslatorWorker(spec);
       transLoading = true;
       w.onmessage = (e) => {
@@ -940,10 +958,18 @@ initBtn.addEventListener('click', () => {
       };
       w.postMessage({ type: 'init', spec });
     }
-    if (ttsModeSelect.value === 'offline' && tgtLangSelect.value === 'ml' && !offlineTtsLoaded && !offlineTtsLoading) {
+    if (ttsModeSelect.value === 'offline' && tgt === 'ml' && !offlineTtsLoaded && !offlineTtsLoading) {
       spawnAndInitTts();
     }
   }
+  updateButtons();
+  updateRamStatus();
+}
+
+// Load button
+initBtn.addEventListener('click', () => {
+  unlockPlaybackAudio();
+  loadActivePairModels();
 });
 
 // Audio unlock + Mic capture
