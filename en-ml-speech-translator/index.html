@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>English to Malayalam Offline Speech Translator (WebAssembly)</title>
+  <meta name="description" content="100% client-side offline-first English-to-Malayalam speech translator powered by Telegram TinyASR (WebAssembly), NLLB-200 (Transformers.js), and dual-mode Malayalam TTS (Browser ml-IN or offline MMS-TTS-MAL ONNX)." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c1118'/%3E%3Ccircle cx='32' cy='32' r='22' fill='%2314b8a6' fill-opacity='.18'/%3E%3Ctext x='32' y='41' font-family='sans-serif' font-size='28' font-weight='700' text-anchor='middle' fill='%232dd4bf'%3E%E0%B4%85%3C/text%3E%3C/svg%3E" />
+  <!-- Required first in head for SharedArrayBuffer / multithreaded WASM on GitHub Pages -->
+  <script src="./coi-serviceworker.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Malayalam:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <header class="site-header">
+      <div class="header-main">
+        <h1>English <span class="arrow" aria-hidden="true">→</span> <span lang="ml">മലയാളം</span> Speech Translator</h1>
+        <p class="subtitle">100% client-side WebAssembly pipeline — audio and text never leave your device. Models cache locally for offline use.</p>
+      </div>
+      <div class="header-meta">
+        <span id="coi-badge" class="status-chip" role="status">Checking cross-origin isolation…</span>
+        <span id="offline-badge" class="status-chip subtle">Static • GitHub Pages</span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="panel status-panel" aria-label="Model pipeline status">
+        <div class="status-grid">
+          <div class="engine-row">
+            <div class="engine-head">
+              <span class="engine-name">1. TinyASR <small>English STT · ~36 MB</small></span>
+              <span id="asr-status" class="engine-state">Not loaded</span>
+            </div>
+            <progress id="asr-progress" value="0" max="100" aria-label="TinyASR download progress"></progress>
+          </div>
+
+          <div class="engine-row">
+            <div class="engine-head">
+              <span class="engine-name">2. NLLB-200 <small>En → Ml · ~912 MB q8</small></span>
+              <span id="trans-status" class="engine-state">Not loaded</span>
+            </div>
+            <progress id="trans-progress" value="0" max="100" aria-label="NLLB-200 translator download progress"></progress>
+          </div>
+
+          <div class="engine-row">
+            <div class="engine-head">
+              <span class="engine-name">3. Malayalam TTS <small id="tts-size-label">Browser ml-IN · 0 MB</small></span>
+              <span id="tts-status" class="engine-state">Browser Voice</span>
+            </div>
+            <progress id="tts-progress" value="0" max="100" aria-label="Offline Malayalam TTS download progress"></progress>
+          </div>
+        </div>
+      </section>
+
+      <section class="controls-bar" aria-label="Pipeline controls">
+        <div class="control-group primary-controls">
+          <button id="init-btn" class="btn btn-primary" type="button">
+            Load Models
+          </button>
+          <button id="mic-btn" class="btn btn-record" type="button" disabled>
+            <span class="mic-dot" aria-hidden="true"></span>
+            <span id="mic-btn-label">Start Microphone</span>
+          </button>
+          <div class="level-meter" aria-hidden="true" title="Microphone input level">
+            <div id="level-bar" class="level-bar"></div>
+          </div>
+        </div>
+
+        <div class="control-group output-controls">
+          <div class="field-inline">
+            <label for="tts-mode">Voice Engine</label>
+            <select id="tts-mode">
+              <option value="browser">Browser Voice (ml-IN · 0 MB)</option>
+              <option value="offline">Offline AI Voice (MMS-TTS-MAL · ~114 MB)</option>
+            </select>
+          </div>
+
+          <label class="switch-label" for="auto-speak">
+            <input type="checkbox" id="auto-speak" checked />
+            <span class="switch-track" aria-hidden="true"></span>
+            <span>Auto-Speak</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="io-grid" aria-label="Translation workspace">
+        <article class="panel io-card">
+          <div class="card-head">
+            <h2>English <span class="head-sub">Speech or Manual Input</span></h2>
+            <span id="asr-live-indicator" class="live-tag" hidden>Listening · 16 kHz PCM</span>
+          </div>
+
+          <label class="sr-only" for="english-text">English input text</label>
+          <textarea
+            id="english-text"
+            rows="5"
+            placeholder="Speak into your microphone or type English text here to test translation immediately…"
+            spellcheck="true"
+          ></textarea>
+
+          <div class="samples-row" aria-label="Quick sample phrases">
+            <button type="button" class="sample-chip" data-sample="Hello, how are you today?">Hello, how are you today?</button>
+            <button type="button" class="sample-chip" data-sample="Thank you very much for your help.">Thank you very much</button>
+            <button type="button" class="sample-chip" data-sample="Where is the nearest railway station?">Nearest railway station?</button>
+          </div>
+
+          <div class="card-actions">
+            <button id="manual-translate-btn" class="btn btn-secondary" type="button">Translate Text</button>
+            <button id="clear-input-btn" class="btn btn-ghost" type="button">Clear</button>
+            <span class="shortcut-hint">Ctrl/⌘ + Enter</span>
+          </div>
+        </article>
+
+        <article class="panel io-card">
+          <div class="card-head">
+            <h2 lang="ml">മലയാളം <span class="head-sub" lang="en">Malayalam Output</span></h2>
+            <span id="audio-meta" class="meta-tag" hidden></span>
+          </div>
+
+          <div id="malayalam-text" class="output-box placeholder" lang="ml" aria-live="polite">മലയാളം പരിഭാഷ ഇവിടെ കാണാം…</div>
+
+          <p id="tts-note" class="tts-note" role="status"></p>
+
+          <div class="card-actions">
+            <button id="speak-btn" class="btn btn-secondary" type="button" disabled>Replay</button>
+            <button id="copy-btn" class="btn btn-secondary" type="button" disabled>Copy</button>
+          </div>
+        </article>
+      </section>
+
+      <section class="panel history-panel" aria-label="Conversation history">
+        <div class="card-head">
+          <h2>History <span id="history-count" class="head-sub">0 items</span></h2>
+          <button id="clear-history-btn" class="btn btn-ghost btn-sm" type="button">Clear History</button>
+        </div>
+        <ul id="history-list" class="history-list">
+          <li class="history-empty">Translations you speak or type will appear here.</li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>
+        Powered by
+        <a href="https://github.com/dkaraush/tinyasr" target="_blank" rel="noopener noreferrer">TinyASR</a> (Apache 2.0),
+        <a href="https://huggingface.co/Xenova/nllb-200-distilled-600M" target="_blank" rel="noopener noreferrer">NLLB-200</a> via Transformers.js,
+        and <a href="https://huggingface.co/naklitechie/mms-tts-ml-ONNX" target="_blank" rel="noopener noreferrer">MMS-TTS-MAL ONNX</a>
+        (<a href="https://huggingface.co/facebook/mms-tts-mal" target="_blank" rel="noopener noreferrer">facebook/mms-tts-mal</a>, CC-BY-NC-4.0).
+      </p>
+    </footer>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
