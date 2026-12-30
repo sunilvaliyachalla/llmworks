@@ -678,6 +678,7 @@
   }
   @media (max-width: 420px) { .mode-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } .board-inner { height: 290px; } }
 </style>
+<script>/* open the newest copy */(()=>{const B=5;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],"voice.js?v=2","voice.js","ml/clips.js"].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
 </head>
 <body>
 <div class="sky-layer" aria-hidden="true">
@@ -1396,7 +1397,7 @@
       if (state.mode === 'freeboard') {
         mainCtx.clearRect(0, 0, boardW, boardH); linesCtx.clearRect(0, 0, boardW, boardH); freeUndoStack = [];
         [[mainCtx, old], [linesCtx, oldLines]].forEach(([c, img]) => { if (img && img.width) c.drawImage(img, boardW / 2 - oW * k / 2, boardH / 2 - oH * k / 2, oW * k, oH * k); });
-        linesChanged = true; pushFreeUndo();
+        touchLines(); pushFreeUndo();
       }
     }
     if (state.mode === 'animals') { buildAnimalLines(); keepInside(0, 0, boardW, boardH); }
@@ -1837,10 +1838,12 @@
      --------------------------------------------------------- */
   const layer = () => { const c = document.createElement('canvas'); return [c, c.getContext('2d', { willReadFrequently: true })]; };
   const [linesCv, linesCtx] = layer(), [strokeCv, strokeCtx] = layer(), [baseCv, baseCtx] = layer(), [tmpCv, tmpCtx] = layer();
-  let stroke = null, linesChanged = true, eraseTrail = [], eraseR = 14;
+  let stroke = null, linesChanged = true, linesRev = 0, grid = null, lineEnds = [], eraseTrail = [], eraseR = 14;
   const CELL = 2; // the board is searched on a grid of 2 px cells
 
+  function touchLines() { linesChanged = true; linesRev++; }
   function sizeLayers() {
+    lineEnds = [];
     [linesCv, strokeCv, baseCv, tmpCv].forEach(c => { c.width = el.drawCanvas.width; c.height = el.drawCanvas.height; });
     [linesCtx, strokeCtx, baseCtx, tmpCtx].forEach(c => { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, linesCv.width, linesCv.height); });
     [linesCtx, strokeCtx].forEach(c => c.setTransform(dpr, 0, 0, dpr, 0, 0));
@@ -1853,24 +1856,48 @@
       linesCtx.save(); linesCtx.globalCompositeOperation = 'destination-out';
       linesCtx.beginPath(); linesCtx.arc(boardW / 2, boardH / 2 - 35 * fit, 35.5 * fit, 0, Math.PI * 2); linesCtx.fill(); linesCtx.restore();
     }
-    linesChanged = true;
+    touchLines();
   }
 
   /* The closed shape around a point, or null. Gaps up to about 32 px in the line count as closed. */
-  function shapeAt(pos) {
-    const gw = Math.ceil(boardW / CELL), gh = Math.ceil(boardH / CELL), n = gw * gh, W = linesCv.width, H = linesCv.height;
-    const px = linesCtx.getImageData(0, 0, W, H).data, wall = new Uint8Array(n), step = CELL * dpr;
-    let any = false;
-    for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
-      const x1 = Math.min(W, Math.ceil((gx + 1) * step)), y1 = Math.min(H, Math.ceil((gy + 1) * step));
-      hit: for (let y = Math.floor(gy * step); y < y1; y++) for (let x = Math.floor(gx * step); x < x1; x++) if (px[(y * W + x) * 4 + 3] > 90) { wall[gy * gw + gx] = 1; any = true; break hit; }
+  function shapeAt(pos) { return findShape(pos, false) || findShape(pos, true); }
+  function neighbours(gw, gh) { return (i, fn) => { const x = i % gw, y = (i / gw) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Y = y + dy; if ((dx || dy) && X >= 0 && Y >= 0 && X < gw && Y < gh) fn(Y * gw + X); } }; }
+  function lineGrid(joined) {
+    if (!grid || grid.rev !== linesRev) {
+      const gw = Math.ceil(boardW / CELL), gh = Math.ceil(boardH / CELL), W = linesCv.width, H = linesCv.height, step = CELL * dpr;
+      const px = linesCtx.getImageData(0, 0, W, H).data, wall = new Uint8Array(gw * gh);
+      for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
+        const x1 = Math.min(W, Math.ceil((gx + 1) * step)), y1 = Math.min(H, Math.ceil((gy + 1) * step));
+        hit: for (let y = Math.floor(gy * step); y < y1; y++) for (let x = Math.floor(gx * step); x < x1; x++) if (px[(y * W + x) * 4 + 3] > 90) { wall[gy * gw + gx] = 1; break hit; }
+      }
+      grid = { rev: linesRev, gw, gh, W, H, step, px, wall };
     }
-    if (!any) return null;
-    // steps to the nearest line
-    const near = new Int16Array(n).fill(-1), q = new Int32Array(n); let a = 0, b = 0;
-    for (let i = 0; i < n; i++) if (wall[i]) { near[i] = 0; q[b++] = i; }
-    const around = (i, fn) => { const x = i % gw, y = (i / gw) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Y = y + dy; if ((dx || dy) && X >= 0 && Y >= 0 && X < gw && Y < gh) fn(Y * gw + X); } };
-    while (a < b) { const i = q[a++]; around(i, j => { if (near[j] < 0) { near[j] = near[i] + 1; q[b++] = j; } }); }
+    const g = grid, key = joined ? 'b' : 'a';
+    if (g[key] === undefined) {
+      const n = g.gw * g.gh, wall = joined ? g.wall.slice() : g.wall; let extra = false;
+      if (joined) { // a child rarely ends a line where it began: join each loose end to the nearest other end
+        const ink = p => { const x = Math.floor(p[0] / CELL), y = Math.floor(p[1] / CELL); for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (x + i >= 0 && x + i < g.gw && y + j >= 0 && y + j < g.gh && g.wall[(y + j) * g.gw + x + i]) return true; return false; };
+        const ends = lineEnds.flatMap((s, k) => [[...s.a, k, s.size], [...s.b, k, s.size]]).filter(ink);
+        ends.forEach((e, i) => {
+          let best = null, bd = 1e9;
+          ends.forEach((o, j) => { if (i === j) return; const D = Math.hypot(o[0] - e[0], o[1] - e[1]); if (D < bd) { bd = D; best = o; } });
+          if (!best || bd > Math.min(110, 0.6 * Math.max(e[3], best[3]))) return;
+          for (let q = 0, m = Math.ceil(bd); q <= m; q++) { const x = Math.floor((e[0] + (best[0] - e[0]) * q / m) / CELL), y = Math.floor((e[1] + (best[1] - e[1]) * q / m) / CELL); [[0, 0], [1, 0], [0, 1]].forEach(([i2, j2]) => { if (x + i2 >= 0 && x + i2 < g.gw && y + j2 >= 0 && y + j2 < g.gh) { wall[(y + j2) * g.gw + x + i2] = 1; extra = true; } }); }
+        });
+      }
+      if (joined ? !extra : !wall.some(v => v)) g[key] = null;
+      else { // steps to the nearest line
+        const near = new Int16Array(n).fill(-1), q = new Int32Array(n), around = neighbours(g.gw, g.gh); let a = 0, b = 0;
+        for (let i = 0; i < n; i++) if (wall[i]) { near[i] = 0; q[b++] = i; }
+        while (a < b) { const i = q[a++]; around(i, j => { if (near[j] < 0) { near[j] = near[i] + 1; q[b++] = j; } }); }
+        g[key] = { wall, near };
+      }
+    }
+    return g[key] && { ...g, ...g[key] };
+  }
+  function findShape(pos, joined) {
+    const G = lineGrid(joined); if (!G) return null;
+    const { gw, gh, W, H, step, px, wall, near } = G, n = gw * gh, around = neighbours(gw, gh), q = new Int32Array(n); let a = 0, b = 0;
     const sx = Math.max(0, Math.min(gw - 1, Math.floor(pos.x / CELL))), sy = Math.max(0, Math.min(gh - 1, Math.floor(pos.y / CELL))), s = sy * gw + sx;
     for (const r of [0, 1, 2, 3, 4, 5, 6, 7, 8]) {
       // open cells near the finger that are wide enough for this gap size
@@ -1917,28 +1944,38 @@
     strokeCtx.clearRect(0, 0, boardW, boardH);
     const shape = shapeAt(pos);
     const detail = shape && shape.sameColour && state.freeTool !== 'glitter'; // same colour as the line: the child is still drawing
-    stroke = { shape, mask: shape && !detail ? shape.mask : null, len: 0, w: 8, x0: pos.x, y0: pos.y, x1: pos.x, y1: pos.y, start: pos, end: pos };
+    stroke = { shape, mask: shape && !detail ? shape.mask : null, len: 0, asked: 0, w: 8, x0: pos.x, y0: pos.y, x1: pos.x, y1: pos.y, start: pos, end: pos };
   }
   function compose(x0, y0, x1, y1) {
     const X = Math.max(0, Math.floor(x0 * dpr)), Y = Math.max(0, Math.floor(y0 * dpr)), w = Math.min(baseCv.width, Math.ceil(x1 * dpr)) - X, h = Math.min(baseCv.height, Math.ceil(y1 * dpr)) - Y;
     if (w <= 0 || h <= 0) return;
     const put = (c, src, op) => { c.globalCompositeOperation = op; c.drawImage(src, X, Y, w, h, X, Y, w, h); };
     const boxed = (c, fn) => { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.beginPath(); c.rect(X, Y, w, h); c.clip(); fn(c); c.restore(); };
-    if (stroke.mask) {
-      boxed(strokeCtx, c => put(c, stroke.mask, 'destination-in'));
+    if (stroke.mask) boxed(strokeCtx, c => put(c, stroke.mask, 'destination-in'));
+    {
       boxed(tmpCtx, c => { c.clearRect(X, Y, w, h); put(c, linesCv, 'source-over'); put(c, strokeCv, 'destination-in'); });
     }
-    boxed(mainCtx, c => { c.clearRect(X, Y, w, h); put(c, baseCv, 'source-over'); put(c, strokeCv, 'source-over'); if (stroke.mask) put(c, tmpCv, 'source-over'); });
+    boxed(mainCtx, c => { c.clearRect(X, Y, w, h); put(c, baseCv, 'source-over'); put(c, strokeCv, 'source-over'); put(c, tmpCv, 'source-over'); });
+  }
+  /* A broad stroke over a line of another colour is colouring that began far outside. */
+  function crossesLines(s) {
+    if (s.w < 20) return false;
+    const X = Math.max(0, Math.floor((s.x0 - 25) * dpr)), Y = Math.max(0, Math.floor((s.y0 - 25) * dpr)), w = Math.min(linesCv.width, Math.ceil((s.x1 + 25) * dpr)) - X, h = Math.min(linesCv.height, Math.ceil((s.y1 + 25) * dpr)) - Y;
+    if (w <= 0 || h <= 0) return false;
+    const a = linesCtx.getImageData(X, Y, w, h).data, b = strokeCtx.getImageData(X, Y, w, h).data, c = hexToRgb(state.color); let n = 0;
+    for (let i = 0; i < a.length; i += 4) if (a[i + 3] > 90 && b[i + 3] > 90 && Math.abs(a[i] - c.r) + Math.abs(a[i + 1] - c.g) + Math.abs(a[i + 2] - c.b) > 60) n++;
+    return n / (dpr * dpr) > 60;
   }
   function endStroke() {
     const s = stroke, w = s.x1 - s.x0, h = s.y1 - s.y0;
     const scribble = s.len > 2.6 * (w + h) && s.len * s.w > 0.6 * w * h && s.len > 40;
     if (s.shape && !s.mask && scribble) { s.mask = s.shape.mask; compose(0, 0, boardW, boardH); } // same colour, but it was colouring after all
     const loop = !scribble && s.len > 60 && Math.hypot(s.end.x - s.start.x, s.end.y - s.start.y) < 26;
-    if (!s.mask || loop) {
+    if (loop || (!s.mask && !scribble && !crossesLines(s))) { // a new line; colouring strokes never become one
       linesCtx.save(); linesCtx.setTransform(1, 0, 0, 1, 0, 0);
-      linesCtx.globalCompositeOperation = scribble ? 'destination-out' : 'source-over';
-      linesCtx.drawImage(strokeCv, 0, 0); linesCtx.restore(); linesChanged = true;
+      linesCtx.globalCompositeOperation = 'destination-over';
+      linesCtx.drawImage(strokeCv, 0, 0); linesCtx.restore(); touchLines();
+      if (s.len > 25) lineEnds.push({ a: [s.start.x, s.start.y], b: [s.end.x, s.end.y], size: Math.max(w, h) });
     }
     stroke = null;
   }
@@ -1968,7 +2005,7 @@
       if (!edge && (area < 45 || area / long < 2.5)) { for (let i = 0; i < b; i++) d[q[i] * 4 + 3] = 0; changed = true; }
     }
     if (changed) mainCtx.putImageData(img, X, Y);
-    if (state.mode === 'freeboard') { linesCtx.save(); linesCtx.setTransform(1, 0, 0, 1, 0, 0); linesCtx.globalCompositeOperation = 'destination-in'; linesCtx.drawImage(el.drawCanvas, 0, 0); linesCtx.restore(); linesChanged = true; }
+    if (state.mode === 'freeboard') { linesCtx.save(); linesCtx.setTransform(1, 0, 0, 1, 0, 0); linesCtx.globalCompositeOperation = 'destination-in'; linesCtx.drawImage(el.drawCanvas, 0, 0); linesCtx.restore(); touchLines(); }
     eraseTrail = [];
   }
 
@@ -2122,6 +2159,11 @@
       const pad = 34 * scale;
       stroke.len += dist; stroke.w = tool === 'paint' ? 26 * scale : tool === 'crayon' ? 23 * scale : tool === 'glitter' ? 15 * scale : 8 * scale;
       stroke.x0 = Math.min(stroke.x0, p1.x, p2.x); stroke.x1 = Math.max(stroke.x1, p1.x, p2.x); stroke.y0 = Math.min(stroke.y0, p1.y, p2.y); stroke.y1 = Math.max(stroke.y1, p1.y, p2.y); stroke.end = p2;
+      if (!stroke.mask && !stroke.shape && stroke.len < 55 && stroke.len - stroke.asked > 7) {
+        stroke.asked = stroke.len;
+        const s = shapeAt(p2);
+        if (s && !s.sameColour) { stroke.shape = s; stroke.mask = s.mask; compose(0, 0, boardW, boardH); }
+      }
       compose(Math.min(p1.x, p2.x) - pad, Math.min(p1.y, p2.y) - pad, Math.max(p1.x, p2.x) + pad, Math.max(p1.y, p2.y) + pad);
     }
     if (state.mode === 'animals') {
@@ -2833,7 +2875,7 @@
       drawCtx.save(); drawCtx.font = `${Math.round(44 * state.brushScale)}px sans-serif`;
       drawCtx.textAlign = 'center'; drawCtx.textBaseline = 'middle';
       drawCtx.fillText(state.activeStamp, pos.x, pos.y); drawCtx.restore();
-      linesCtx.save(); linesCtx.globalCompositeOperation = 'destination-out'; linesCtx.font = `${Math.round(44 * state.brushScale)}px sans-serif`; linesCtx.textAlign = 'center'; linesCtx.textBaseline = 'middle'; linesCtx.fillText(state.activeStamp, pos.x, pos.y); linesCtx.restore(); linesChanged = true;
+      linesCtx.save(); linesCtx.globalCompositeOperation = 'destination-out'; linesCtx.font = `${Math.round(44 * state.brushScale)}px sans-serif`; linesCtx.textAlign = 'center'; linesCtx.textBaseline = 'middle'; linesCtx.fillText(state.activeStamp, pos.x, pos.y); linesCtx.restore(); touchLines();
       playPop(); spawnPaintSplash(pos.x, pos.y, state.color); pushFreeUndo();
       return;
     }
@@ -2967,7 +3009,7 @@
 
   el.freeUndoBtn.addEventListener('click', () => {
     playClick();
-    if (freeUndoStack.length > 1) { freeUndoStack.pop(); const u = freeUndoStack[freeUndoStack.length - 1]; drawCtx.putImageData(u.snap, 0, 0); linesCtx.putImageData(u.lines, 0, 0); linesChanged = false; }
+    if (freeUndoStack.length > 1) { freeUndoStack.pop(); const u = freeUndoStack[freeUndoStack.length - 1]; drawCtx.putImageData(u.snap, 0, 0); linesCtx.putImageData(u.lines, 0, 0); linesChanged = false; linesRev++; }
   });
   el.freeClearBtn.addEventListener('click', () => { playClick(); renderPaperAndStencil(); });
   el.freeSaveBtn.addEventListener('click', () => {

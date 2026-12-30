@@ -16,6 +16,7 @@
   a span { font-size: 5rem; line-height: 1.2; white-space: nowrap; }
   .t { background: #1c7ed6; } .s { background: #c2255c; } .p { background: #2b8a3e; }
 </style>
+<script>/* open the newest copy */(()=>{const B=5;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],"voice.js?v=2","voice.js","ml/clips.js"].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
 </head>
 <body>
 <main>

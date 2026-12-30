@@ -42,6 +42,7 @@
   .tile.today::after { content: "⭐"; position: absolute; top: 4px; right: 8px; font-size: 1.6rem; }
   @media (prefers-reduced-motion: reduce) { .tile { transition: none; } }
 </style>
+<script>/* open the newest copy */(()=>{const B=5;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],"voice.js?v=2","voice.js","ml/clips.js"].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
 </head>
 <body>
 <div class="wrap">
