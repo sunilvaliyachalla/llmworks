@@ -39,10 +39,10 @@
 
           <div class="engine-row">
             <div class="engine-head">
-              <span class="engine-name">2. NLLB-200 <small>En → Ml · ~912 MB q8</small></span>
+              <span class="engine-name">2. Translator <small id="trans-size-label">Paar En→Ml · ~29 MB</small></span>
               <span id="trans-status" class="engine-state">Not loaded</span>
             </div>
-            <progress id="trans-progress" value="0" max="100" aria-label="NLLB-200 translator download progress"></progress>
+            <progress id="trans-progress" value="0" max="100" aria-label="Translation model download progress"></progress>
           </div>
 
           <div class="engine-row">
@@ -71,10 +71,18 @@
 
         <div class="control-group output-controls">
           <div class="field-inline">
-            <label for="tts-mode">Voice Engine</label>
+            <label for="trans-mode">Translator</label>
+            <select id="trans-mode">
+              <option value="paar" selected>Paar En→Ml · 29 MB (Mobile)</option>
+              <option value="nllb">NLLB-200 · 912 MB (Desktop)</option>
+            </select>
+          </div>
+
+          <div class="field-inline">
+            <label for="tts-mode">Voice</label>
             <select id="tts-mode">
-              <option value="browser">Browser Voice (ml-IN · 0 MB)</option>
-              <option value="offline">Offline AI Voice (MMS-TTS-MAL · ~114 MB)</option>
+              <option value="browser">Browser (ml-IN · 0 MB)</option>
+              <option value="offline">Offline MMS-TTS · 114 MB</option>
             </select>
           </div>
 
@@ -146,7 +154,8 @@
       <p>
         Powered by
         <a href="https://github.com/dkaraush/tinyasr" target="_blank" rel="noopener noreferrer">TinyASR</a> (Apache 2.0),
-        <a href="https://huggingface.co/Xenova/nllb-200-distilled-600M" target="_blank" rel="noopener noreferrer">NLLB-200</a> via Transformers.js,
+        <a href="https://huggingface.co/udgamlabs/Paar-en-ml" target="_blank" rel="noopener noreferrer">Paar En→Ml</a> (Apache 2.0) /
+        <a href="https://huggingface.co/Xenova/nllb-200-distilled-600M" target="_blank" rel="noopener noreferrer">NLLB-200</a>,
         and <a href="https://huggingface.co/naklitechie/mms-tts-ml-ONNX" target="_blank" rel="noopener noreferrer">MMS-TTS-MAL ONNX</a>
         (<a href="https://huggingface.co/facebook/mms-tts-mal" target="_blank" rel="noopener noreferrer">facebook/mms-tts-mal</a>, CC-BY-NC-4.0).
       </p>

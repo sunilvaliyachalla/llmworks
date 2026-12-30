@@ -13,8 +13,19 @@ const speakBtn = document.getElementById('speak-btn');
 const copyBtn = document.getElementById('copy-btn');
 const clearHistoryBtn = document.getElementById('clear-history-btn');
 const autoSpeakCheckbox = document.getElementById('auto-speak');
+const transModeSelect = document.getElementById('trans-mode');
+const transSizeLabel = document.getElementById('trans-size-label');
 const ttsModeSelect = document.getElementById('tts-mode');
 const ttsSizeLabel = document.getElementById('tts-size-label');
+
+const TRANS_META = {
+  paar: { name: 'Paar En→Ml', size: '~29 MB', note: 'Fast, mobile-safe (distilled from IndicTrans2).' },
+  nllb: { name: 'NLLB-200', size: '~912 MB q8', note: 'Heavy desktop model — may crash mobile Chrome tabs.' },
+};
+
+const isMobileOrLowMem =
+  /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') ||
+  Boolean(navigator.deviceMemory && navigator.deviceMemory <= 4);
 
 const coiBadge = document.getElementById('coi-badge');
 const offlineBadge = document.getElementById('offline-badge');
@@ -44,6 +55,7 @@ let mediaStream = null;
 let isRecording = false;
 let asrLoaded = false;
 let transLoaded = false;
+let transLoadedKey = null;
 let transLoading = false;
 let asrLoading = false;
 let offlineTtsLoaded = false;
@@ -239,16 +251,21 @@ async function copyToClipboard(text, btn) {
   }
 }
 
+function getSelectedTransKey() {
+  return transModeSelect.value || 'paar';
+}
+
 function triggerLoadModels() {
+  const modelKey = getSelectedTransKey();
   if (!asrLoaded && !asrLoading) {
     asrLoading = true;
     setEngineState(asrStatus, 'Initializing…');
     asrWorker.postMessage({ type: 'init' });
   }
-  if (!transLoaded && !transLoading) {
+  if ((!transLoaded || transLoadedKey !== modelKey) && !transLoading) {
     transLoading = true;
     setEngineState(transStatus, 'Initializing…');
-    translatorWorker.postMessage({ type: 'init' });
+    translatorWorker.postMessage({ type: 'init', modelKey });
   }
   if (ttsModeSelect.value === 'offline' && !offlineTtsLoaded && !offlineTtsLoading) {
     offlineTtsLoading = true;
@@ -259,6 +276,31 @@ function triggerLoadModels() {
 }
 
 initBtn.addEventListener('click', triggerLoadModels);
+
+transModeSelect.addEventListener('change', () => {
+  const key = getSelectedTransKey();
+  if (key === 'nllb' && isMobileOrLowMem) {
+    const ok = window.confirm(
+      'NLLB-200 (~912 MB) uses heavy RAM and can crash mobile Chrome tabs ("Aw, Snap!"). Switch to NLLB-200 anyway?'
+    );
+    if (!ok) {
+      transModeSelect.value = transLoadedKey || 'paar';
+      return;
+    }
+  }
+  const activeKey = getSelectedTransKey();
+  const meta = TRANS_META[activeKey] || TRANS_META.paar;
+  transSizeLabel.textContent = `${meta.name} · ${meta.size}`;
+  if (transLoaded && transLoadedKey === activeKey) {
+    transProgress.value = 100;
+    setEngineState(transStatus, `Ready (${meta.name})`, 'ready');
+  } else {
+    transLoaded = false;
+    transProgress.value = 0;
+    setEngineState(transStatus, 'Loads on demand');
+  }
+  updateButtons();
+});
 
 ttsModeSelect.addEventListener('change', () => {
   if (ttsModeSelect.value === 'offline') {
@@ -303,13 +345,14 @@ asrWorker.onmessage = (e) => {
     if (isFinal) {
       const toTranslate = (segment || text || '').trim();
       if (toTranslate) {
+        const modelKey = getSelectedTransKey();
         malayalamText.textContent = 'വിവർത്തനം ചെയ്യുന്നു…';
         malayalamText.classList.add('placeholder');
-        if (!transLoaded && !transLoading) {
+        if ((!transLoaded || transLoadedKey !== modelKey) && !transLoading) {
           transLoading = true;
           updateButtons();
         }
-        translatorWorker.postMessage({ type: 'translate', text: toTranslate, id: Date.now() });
+        translatorWorker.postMessage({ type: 'translate', text: toTranslate, id: Date.now(), modelKey });
       }
     }
   } else if (type === 'error') {
@@ -326,7 +369,7 @@ asrWorker.onerror = (err) => {
 };
 
 translatorWorker.onmessage = (e) => {
-  const { type, message, percent, loaded, total, device, english, malayalam, error } = e.data;
+  const { type, message, percent, loaded, total, device, modelKey, latencyMs, english, malayalam, error } = e.data;
   if (type === 'status') {
     setEngineState(transStatus, message);
   } else if (type === 'progress') {
@@ -336,8 +379,12 @@ translatorWorker.onmessage = (e) => {
   } else if (type === 'ready') {
     transLoaded = true;
     transLoading = false;
+    transLoadedKey = modelKey || getSelectedTransKey();
+    const meta = TRANS_META[transLoadedKey] || TRANS_META.paar;
+    transSizeLabel.textContent = `${meta.name} · ${meta.size}`;
     transProgress.value = 100;
-    setEngineState(transStatus, `Ready (${(device || 'wasm').toUpperCase()})`, 'ready');
+    const devLabel = device === 'webgpu' ? 'WebGPU' : 'WASM';
+    setEngineState(transStatus, `Ready (${devLabel})`, 'ready');
     updateButtons();
   } else if (type === 'translated') {
     lastMalayalam = malayalam || '';
@@ -346,6 +393,11 @@ translatorWorker.onmessage = (e) => {
       malayalamText.classList.remove('placeholder');
       speakBtn.disabled = false;
       copyBtn.disabled = false;
+      if (typeof latencyMs === 'number') {
+        const meta = TRANS_META[modelKey || transLoadedKey || 'paar'];
+        audioMeta.hidden = false;
+        audioMeta.textContent = `${meta.name} • ${latencyMs}ms`;
+      }
       addHistoryItem(english, lastMalayalam);
       if (autoSpeakCheckbox.checked) {
         speakMalayalam(lastMalayalam);
@@ -504,15 +556,20 @@ micBtn.addEventListener('click', () => {
 function translateManualText() {
   const txt = englishText.value.trim();
   if (!txt) return;
+  const modelKey = getSelectedTransKey();
+  const meta = TRANS_META[modelKey] || TRANS_META.paar;
   audioMeta.hidden = true;
-  malayalamText.textContent = transLoaded ? 'വിവർത്തനം ചെയ്യുന്നു…' : 'Loading NLLB-200 translator (first run caches locally)…';
+  const isReady = transLoaded && transLoadedKey === modelKey;
+  malayalamText.textContent = isReady
+    ? 'വിവർത്തനം ചെയ്യുന്നു…'
+    : `Loading ${meta.name} (${meta.size}, cached locally after first run)…`;
   malayalamText.classList.add('placeholder');
-  if (!transLoaded && !transLoading) {
+  if (!isReady && !transLoading) {
     transLoading = true;
     setEngineState(transStatus, 'Initializing…');
     updateButtons();
   }
-  translatorWorker.postMessage({ type: 'translate', text: txt, id: Date.now() });
+  translatorWorker.postMessage({ type: 'translate', text: txt, id: Date.now(), modelKey });
 }
 
 manualTranslateBtn.addEventListener('click', translateManualText);

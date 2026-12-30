@@ -168,7 +168,10 @@ async function pickWasm(prefix) {
 
 async function instantiateTinyAsr() {
   const now = () => performance.now() / 1000;
-  const maxThreads = (self.crossOriginIsolated && typeof SharedArrayBuffer === 'function')
+  const ua = (self.navigator && self.navigator.userAgent) || '';
+  const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+  const lowMem = Boolean(self.navigator && self.navigator.deviceMemory && self.navigator.deviceMemory <= 4);
+  const maxThreads = (!isMobile && !lowMem && self.crossOriginIsolated && typeof SharedArrayBuffer === 'function')
     ? Math.min(4, Math.max(1, navigator.hardwareConcurrency || 1))
     : 1;
 
