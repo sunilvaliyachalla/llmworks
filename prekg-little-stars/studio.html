@@ -460,6 +460,10 @@
   #fxCanvas { pointer-events: none; z-index: 4; }
   #drawCanvas { z-index: 3; cursor: crosshair; }
   #paperCanvas { z-index: 1; }
+  #lineCanvas { z-index: 3; pointer-events: none; }
+  .parts-move #lineCanvas { visibility: hidden; }
+  .moves-together #drawCanvas, .moves-together #lineCanvas, .moves-together .animal-stage-wrap { animation: together 2.2s ease-in-out infinite; }
+  @keyframes together { 0%,100% { transform: translateY(0) rotate(-1.6deg); } 50% { transform: translateY(-7px) rotate(1.6deg); } }
 
   /* Animal Coloring SVG Stage */
   .animal-stage-wrap {
@@ -810,6 +814,7 @@
           <canvas id="paperCanvas" class="stage-canvas"></canvas>
           <div id="animalStageWrap" class="animal-stage-wrap"></div>
           <canvas id="drawCanvas" class="stage-canvas"></canvas>
+          <canvas id="lineCanvas" class="stage-canvas" aria-hidden="true"></canvas>
           <canvas id="fxCanvas" class="stage-canvas"></canvas>
         </div>
       </div>
@@ -1022,12 +1027,12 @@
     {
       id: 'ani_elephant', name: 'Elephant', ml: 'ആന', emoji: '🐘',
       desc: 'Tap parts with Magic Fill or draw with Color Pencil, then press Bring Alive!',
-      palette: { earL:'#a5b4fc', earR:'#a5b4fc', body:'#94a3b8', head:'#cbd5e1', trunk:'#94a3b8', belly:'#e2e8f0', leg1:'#64748b', leg2:'#64748b', tusk:'#fef3c7', tail:'#64748b' }
+      palette: { earL:'#a5b4fc', earR:'#a5b4fc', body:'#94a3b8', head:'#cbd5e1', trunk:'#94a3b8', belly:'#e2e8f0', leg1:'#64748b', leg2:'#64748b', leg3:'#475569', leg4:'#475569', tusk:'#fef3c7', tail:'#64748b' }
     },
     {
       id: 'ani_lion', name: 'Lion', ml: 'സിംഹം', emoji: '🦁',
       desc: 'Paint the fluffy mane bright orange or gold, then bring the lion alive!',
-      palette: { mane:'#f97316', body:'#fbbf24', head:'#fcd34d', earL:'#f59e0b', earR:'#f59e0b', belly:'#fef3c7', snout:'#fde68a', tail:'#f59e0b', tuft:'#ea580c' }
+      palette: { mane:'#f97316', body:'#fbbf24', head:'#fcd34d', earL:'#f59e0b', earR:'#f59e0b', belly:'#fef3c7', snout:'#fde68a', tail:'#f59e0b', tuft:'#ea580c', leg1:'#fbbf24', leg2:'#fbbf24', leg3:'#f59e0b', leg4:'#f59e0b' }
     },
     {
       id: 'ani_butterfly', name: 'Butterfly', ml: 'ചിത്രശലഭം', emoji: '🦋',
@@ -1037,7 +1042,7 @@
     {
       id: 'ani_giraffe', name: 'Giraffe', ml: 'ജിറാഫ്', emoji: '🦒',
       desc: 'Color the tall giraffe and its spots, then watch it nod happily!',
-      palette: { body:'#fcd34d', neck:'#fde047', head:'#fde047', spot1:'#b45309', spot2:'#b45309', spot3:'#b45309', spot4:'#b45309', earL:'#f59e0b', earR:'#f59e0b', belly:'#fef9c3', leg1:'#fbbf24', leg2:'#fbbf24' }
+      palette: { body:'#fcd34d', neck:'#fde047', head:'#fde047', spot1:'#b45309', spot2:'#b45309', spot3:'#b45309', spot4:'#b45309', earL:'#f59e0b', earR:'#f59e0b', belly:'#fef9c3', leg1:'#fbbf24', leg2:'#fbbf24', leg3:'#f59e0b', leg4:'#f59e0b', tail:'#b45309' }
     },
     {
       id: 'ani_fish', name: 'Happy Fish', ml: 'മീൻ', emoji: '🐠',
@@ -1047,7 +1052,7 @@
     {
       id: 'ani_duck', name: 'Little Duck', ml: 'താറാവ്', emoji: '🦆',
       desc: 'Color the cute duckling and watch it bob on rippling water!',
-      palette: { body:'#fde047', head:'#fef08a', wing:'#facc15', beak:'#fb923c', water:'#60a5fa' }
+      palette: { body:'#fde047', head:'#fef08a', wing:'#facc15', beak:'#fb923c', tail:'#facc15', water:'#60a5fa' }
     }
   ];
 
@@ -1287,6 +1292,7 @@
     boardToast: document.getElementById('boardToast'),
     paperCanvas: document.getElementById('paperCanvas'),
     drawCanvas: document.getElementById('drawCanvas'),
+    lineCanvas: document.getElementById('lineCanvas'),
     fxCanvas: document.getElementById('fxCanvas'),
     animalStageWrap: document.getElementById('animalStageWrap'),
     writingToolbar: document.getElementById('writingToolbar'),
@@ -1319,6 +1325,7 @@
   const paperCtx = el.paperCanvas.getContext('2d');
   const drawCtx = el.drawCanvas.getContext('2d', { willReadFrequently: true });
   const fxCtx = el.fxCanvas.getContext('2d');
+  const lineCtx = el.lineCanvas.getContext('2d'); // outlines, eyes and nose, always above the paint
   const miniCtx = el.miniCanvas.getContext('2d');
 
   let boardW = 600, boardH = 365, dpr = 1;
@@ -1368,7 +1375,7 @@
     boardH = Math.max(240, Math.floor(rect.height));
     dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    [el.paperCanvas, el.drawCanvas, el.fxCanvas].forEach(c => {
+    [el.paperCanvas, el.drawCanvas, el.lineCanvas, el.fxCanvas].forEach(c => {
       c.width = Math.floor(boardW * dpr);
       c.height = Math.floor(boardH * dpr);
       c.style.width = boardW + 'px';
@@ -1378,13 +1385,15 @@
     paperCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    lineCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     renderPaperAndStencil();
     if (old) {
-      const k = Math.min(boardW / oW, boardH / oH);
+      const k = state.mode === 'animals' ? animalScale(boardW, boardH) / animalScale(oW, oH) : Math.min(boardW / oW, boardH / oH);
       drawCtx.drawImage(old, boardW / 2 - oW * k / 2, boardH / 2 - oH * k / 2, oW * k, oH * k);
       if (state.mode === 'freeboard') pushFreeUndo();
     }
+    if (state.mode === 'animals') { buildAnimalLines(); keepInside(0, 0, boardW, boardH); }
     resizeMiniCanvas();
   }
 
@@ -1499,6 +1508,48 @@
     return p;
   }
 
+  function drawQuizLines(ctx, item, cx, cy, s) {
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = state.slateMode ? '#f1f5f9' : '#2b3445';
+    ctx.stroke(quizClipPath);
+
+    // Add cute extra details (stem, sun rays, cute eyes)
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    if (item.id === 'cq_banana') {
+      // Brown stem tip
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath();
+      ctx.roundRect(cx + 92 * s, cy - 118 * s, 18 * s, 26 * s, 6);
+      ctx.fill();
+      ctx.stroke();
+    } else if (item.id === 'cq_apple' || item.id === 'cq_orange') {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 75 * s);
+      ctx.quadraticCurveTo(cx + 8 * s, cy - 115 * s, cx + 22 * s, cy - 122 * s);
+      ctx.stroke();
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.ellipse(cx + 34 * s, cy - 98 * s, 24 * s, 12 * s, -0.4, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+    } else if (item.id === 'cq_sun') {
+      for (let i = 0; i < 12; i++) {
+        const ang = (Math.PI * 2 * i) / 12;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(ang) * 94 * s, cy + Math.sin(ang) * 94 * s);
+        ctx.lineTo(cx + Math.cos(ang) * 124 * s, cy + Math.sin(ang) * 124 * s);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.stroke();
+      }
+    } else if (item.id === 'cq_leaf') {
+      ctx.beginPath();
+      ctx.moveTo(cx - 120 * s, cy + 65 * s);
+      ctx.quadraticCurveTo(cx, cy + 12 * s, cx + 115 * s, cy - 52 * s);
+      ctx.strokeStyle = 'rgba(43,52,69,0.4)';
+      ctx.stroke();
+    }
+  }
+
   function renderColorQuizBase() {
     const item = getCurrentItem();
     const cx = boardW / 2;
@@ -1510,46 +1561,8 @@
     paperCtx.save();
     paperCtx.fillStyle = '#ffffff';
     paperCtx.fill(quizClipPath);
-    paperCtx.lineWidth = 6;
-    paperCtx.strokeStyle = state.slateMode ? '#f1f5f9' : '#2b3445';
-    paperCtx.stroke(quizClipPath);
-
-    // Add cute extra details (stem, sun rays, cute eyes)
-    paperCtx.lineWidth = 5;
-    paperCtx.lineCap = 'round';
-    if (item.id === 'cq_banana') {
-      // Brown stem tip
-      paperCtx.fillStyle = '#78350f';
-      paperCtx.beginPath();
-      paperCtx.roundRect(cx + 92 * s, cy - 118 * s, 18 * s, 26 * s, 6);
-      paperCtx.fill();
-      paperCtx.stroke();
-    } else if (item.id === 'cq_apple' || item.id === 'cq_orange') {
-      paperCtx.beginPath();
-      paperCtx.moveTo(cx, cy - 75 * s);
-      paperCtx.quadraticCurveTo(cx + 8 * s, cy - 115 * s, cx + 22 * s, cy - 122 * s);
-      paperCtx.stroke();
-      paperCtx.fillStyle = '#22c55e';
-      paperCtx.beginPath();
-      paperCtx.ellipse(cx + 34 * s, cy - 98 * s, 24 * s, 12 * s, -0.4, 0, Math.PI * 2);
-      paperCtx.fill(); paperCtx.stroke();
-    } else if (item.id === 'cq_sun') {
-      for (let i = 0; i < 12; i++) {
-        const ang = (Math.PI * 2 * i) / 12;
-        paperCtx.beginPath();
-        paperCtx.moveTo(cx + Math.cos(ang) * 94 * s, cy + Math.sin(ang) * 94 * s);
-        paperCtx.lineTo(cx + Math.cos(ang) * 124 * s, cy + Math.sin(ang) * 124 * s);
-        paperCtx.strokeStyle = '#f59e0b';
-        paperCtx.stroke();
-      }
-    } else if (item.id === 'cq_leaf') {
-      paperCtx.beginPath();
-      paperCtx.moveTo(cx - 120 * s, cy + 65 * s);
-      paperCtx.quadraticCurveTo(cx, cy + 12 * s, cx + 115 * s, cy - 52 * s);
-      paperCtx.strokeStyle = 'rgba(43,52,69,0.4)';
-      paperCtx.stroke();
-    }
     paperCtx.restore();
+    [paperCtx, lineCtx].forEach(ctx => { ctx.save(); drawQuizLines(ctx, item, cx, cy, s); ctx.restore(); });
 
     // Build coverage mask for drag-to-color progress!
     const off = document.createElement('canvas');
@@ -1662,6 +1675,7 @@
   function renderPaperAndStencil() {
     drawPaperTexture(paperCtx);
     drawCtx.clearRect(0, 0, boardW, boardH);
+    lineCtx.clearRect(0, 0, boardW, boardH);
     state.tracePct = 0;
     state.celebratedCurrent = false;
     state.spokeOnWriteStart = false;
@@ -1947,6 +1961,10 @@
       playPencilScratch();
     }
     drawCtx.restore();
+    if (state.mode === 'animals') {
+      state.animalInk = true;
+      keepInside(Math.min(p1.x, p2.x) - 45, Math.min(p1.y, p2.y) - 45, Math.max(p1.x, p2.x) + 45, Math.max(p1.y, p2.y) + 45);
+    }
 
     if (stencilMask && stencilTotal > 0) {
       if (state.mode === 'colorquiz') {
@@ -2272,6 +2290,8 @@
       return `<svg class="animal-svg ${state.animalAlive ? 'alive' : ''}" viewBox="0 0 420 290"><g class="anim-body">
         <path data-part="tail" class="paintable anim-tail" d="M325,165 Q360,165 368,200 Q358,205 352,196 Q346,178 323,178 Z" fill="${fillOf('tail')}" stroke="${stroke}" stroke-width="5" stroke-linejoin="round"/>
         <ellipse data-part="earR" class="paintable anim-ear-r" cx="222" cy="118" rx="46" ry="56" fill="${fillOf('earR')}" stroke="${stroke}" stroke-width="5"/>
+        <rect data-part="leg3" class="paintable" x="198" y="196" width="34" height="61" rx="15" fill="${fillOf('leg3')}" stroke="${stroke}" stroke-width="5"/>
+        <rect data-part="leg4" class="paintable" x="234" y="196" width="34" height="61" rx="15" fill="${fillOf('leg4')}" stroke="${stroke}" stroke-width="5"/>
         <rect data-part="leg2" class="paintable" x="262" y="196" width="38" height="68" rx="16" fill="${fillOf('leg2')}" stroke="${stroke}" stroke-width="5"/>
         <rect data-part="leg1" class="paintable" x="164" y="196" width="38" height="68" rx="16" fill="${fillOf('leg1')}" stroke="${stroke}" stroke-width="5"/>
         <ellipse data-part="body" class="paintable" cx="242" cy="168" rx="92" ry="66" fill="${fillOf('body')}" stroke="${stroke}" stroke-width="5"/>
@@ -2288,6 +2308,14 @@
       return `<svg class="animal-svg ${state.animalAlive ? 'alive' : ''}" viewBox="0 0 420 290"><g class="anim-body">
         <path data-part="tail" class="paintable anim-tail" d="M312,182 Q364,168 370,126 Q358,124 352,136 Q348,164 306,170 Z" fill="${fillOf('tail')}" stroke="${stroke}" stroke-width="5"/>
         <circle data-part="tuft" class="paintable anim-tail" cx="366" cy="122" r="14" fill="${fillOf('tuft')}" stroke="${stroke}" stroke-width="5"/>
+        <path data-part="leg3" class="paintable" d="M216,196 L216,255 Q204,257 204,268 Q204,279 214,279 L238,279 Q246,279 246,268 L244,196 Z" fill="${fillOf('leg3')}" stroke="${stroke}" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M213,277 V270 M223,277 V270" fill="none" stroke="${stroke}" stroke-width="3" stroke-linecap="round"/>
+        <path data-part="leg4" class="paintable" d="M256,196 L256,255 Q244,257 244,268 Q244,279 254,279 L278,279 Q286,279 286,268 L284,196 Z" fill="${fillOf('leg4')}" stroke="${stroke}" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M253,277 V270 M263,277 V270" fill="none" stroke="${stroke}" stroke-width="3" stroke-linecap="round"/>
+        <path data-part="leg1" class="paintable" d="M184,196 L184,255 Q172,257 172,268 Q172,279 182,279 L206,279 Q214,279 214,268 L212,196 Z" fill="${fillOf('leg1')}" stroke="${stroke}" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M181,277 V270 M191,277 V270" fill="none" stroke="${stroke}" stroke-width="3" stroke-linecap="round"/>
+        <path data-part="leg2" class="paintable" d="M288,196 L288,255 Q276,257 276,268 Q276,279 286,279 L310,279 Q318,279 318,268 L316,196 Z" fill="${fillOf('leg2')}" stroke="${stroke}" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M285,277 V270 M295,277 V270" fill="none" stroke="${stroke}" stroke-width="3" stroke-linecap="round"/>
         <ellipse data-part="body" class="paintable" cx="250" cy="190" rx="82" ry="56" fill="${fillOf('body')}" stroke="${stroke}" stroke-width="5"/>
         <ellipse data-part="belly" class="paintable" cx="250" cy="206" rx="48" ry="28" fill="${fillOf('belly')}" stroke="${stroke}" stroke-width="4"/>
         <path data-part="mane" class="paintable anim-mane" d="M168,46 C188,36 206,52 218,64 C236,64 246,84 240,104 C254,118 250,142 234,154 C238,174 220,192 200,188 C186,204 160,204 146,188 C126,192 108,174 112,154 C96,142 92,118 106,104 C100,84 110,64 128,64 C140,52 152,36 168,46 Z" fill="${fillOf('mane')}" stroke="${stroke}" stroke-width="5" stroke-linejoin="round"/>
@@ -2326,6 +2354,9 @@
     }
     if (ani.id === 'ani_giraffe') {
       return `<svg class="animal-svg ${state.animalAlive ? 'alive' : ''}" viewBox="0 0 420 290"><g class="anim-body">
+        <path data-part="tail" class="paintable anim-tail" d="M306,166 Q340,172 338,206 Q350,222 336,236 Q322,222 330,206 Q330,186 304,184 Z" fill="${fillOf('tail')}" stroke="${stroke}" stroke-width="5" stroke-linejoin="round"/>
+        <rect data-part="leg3" class="paintable" x="207" y="206" width="22" height="61" rx="9" fill="${fillOf('leg3')}" stroke="${stroke}" stroke-width="5"/>
+        <rect data-part="leg4" class="paintable" x="255" y="206" width="22" height="61" rx="9" fill="${fillOf('leg4')}" stroke="${stroke}" stroke-width="5"/>
         <rect data-part="leg1" class="paintable" x="184" y="206" width="24" height="68" rx="10" fill="${fillOf('leg1')}" stroke="${stroke}" stroke-width="5"/>
         <rect data-part="leg2" class="paintable" x="276" y="206" width="24" height="68" rx="10" fill="${fillOf('leg2')}" stroke="${stroke}" stroke-width="5"/>
         <ellipse data-part="body" class="paintable" cx="242" cy="184" rx="76" ry="44" fill="${fillOf('body')}" stroke="${stroke}" stroke-width="5"/>
@@ -2361,6 +2392,7 @@
       </g></svg>`;
     }
     return `<svg class="animal-svg ${state.animalAlive ? 'alive' : ''}" viewBox="0 0 420 290"><g class="anim-duck">
+      <path data-part="tail" class="paintable" d="M288,150 Q322,136 338,122 Q346,160 306,194 Z" fill="${fillOf('tail')}" stroke="${stroke}" stroke-width="5" stroke-linejoin="round"/>
       <ellipse data-part="body" class="paintable" cx="222" cy="184" rx="88" ry="52" fill="${fillOf('body')}" stroke="${stroke}" stroke-width="5"/>
       <path data-part="wing" class="paintable anim-wing-r" d="M188,168 Q242,152 276,184 Q244,216 186,198 Z" fill="${fillOf('wing')}" stroke="${stroke}" stroke-width="5"/>
       <circle data-part="head" class="paintable" cx="152" cy="112" r="44" fill="${fillOf('head')}" stroke="${stroke}" stroke-width="5"/>
@@ -2371,9 +2403,59 @@
     </svg>`;
   }
 
+  let animalMask = null; // the paintable shape: paint is kept inside it
+  function animalScale(w, h) { return Math.min(Math.min(520, w - 20) / 420, Math.min(345, h - 20) / 290); }
+  function pathOf(n) {
+    const p = new Path2D(n.tagName === 'path' ? n.getAttribute('d') : undefined), a = k => parseFloat(n.getAttribute(k)) || 0;
+    if (n.tagName === 'circle') p.arc(a('cx'), a('cy'), a('r'), 0, Math.PI * 2);
+    else if (n.tagName === 'ellipse') p.ellipse(a('cx'), a('cy'), a('rx'), a('ry'), 0, 0, Math.PI * 2);
+    else if (n.tagName === 'rect') p.roundRect(a('x'), a('y'), a('width'), a('height'), a('rx'));
+    else if (n.tagName === 'line') { p.moveTo(a('x1'), a('y1')); p.lineTo(a('x2'), a('y2')); }
+    else if (n.tagName === 'polygon') { n.getAttribute('points').trim().split(/\s+/).forEach((q, i) => { const [x, y] = q.split(',').map(Number); i ? p.lineTo(x, y) : p.moveTo(x, y); }); p.closePath(); }
+    return p;
+  }
+  /* Copies the picture's lines, eyes and nose onto the layer above the paint, and its shape into the mask. */
+  function buildAnimalLines() {
+    const svg = el.animalStageWrap.querySelector('.animal-svg');
+    lineCtx.clearRect(0, 0, boardW, boardH);
+    if (!svg) { animalMask = null; return; }
+    animalMask = document.createElement('canvas');
+    animalMask.width = el.drawCanvas.width; animalMask.height = el.drawCanvas.height;
+    const m = animalMask.getContext('2d'), k = animalScale(boardW, boardH);
+    [lineCtx, m].forEach(c => { c.save(); c.setTransform(dpr * k, 0, 0, dpr * k, dpr * (boardW - 420 * k) / 2, dpr * (boardH - 290 * k) / 2); c.lineJoin = 'round'; });
+    m.fillStyle = m.strokeStyle = '#000'; m.lineWidth = 3;
+    svg.querySelectorAll('path,circle,ellipse,rect,line,polygon').forEach(n => {
+      const p = pathOf(n), paint = n.classList.contains('paintable'), fill = n.getAttribute('fill'), line = n.getAttribute('stroke');
+      if (paint) { m.fill(p); m.stroke(p); lineCtx.globalCompositeOperation = 'destination-out'; lineCtx.fillStyle = '#000'; lineCtx.fill(p); lineCtx.globalCompositeOperation = 'source-over'; }
+      else if (fill && fill !== 'none') { lineCtx.fillStyle = fill; lineCtx.fill(p); }
+      if (line) { lineCtx.strokeStyle = line; lineCtx.lineWidth = parseFloat(n.getAttribute('stroke-width')) || 1; lineCtx.lineCap = n.getAttribute('stroke-linecap') || 'butt'; lineCtx.stroke(p); }
+    });
+    lineCtx.restore(); m.restore();
+  }
+  function keepInside(x0, y0, x1, y1) {
+    if (!animalMask) return;
+    drawCtx.save();
+    drawCtx.beginPath(); drawCtx.rect(x0, y0, x1 - x0, y1 - y0); drawCtx.clip();
+    drawCtx.globalCompositeOperation = 'destination-in';
+    drawCtx.drawImage(animalMask, 0, 0, animalMask.width / dpr, animalMask.height / dpr);
+    drawCtx.restore();
+  }
+  function setAlive(on) {
+    state.animalAlive = on;
+    el.aliveBtn.classList.toggle('active', on);
+    el.aliveBtn.firstChild.textContent = on ? '⏸️' : '✨';
+    // coloured by hand: the whole picture moves with its paint. Filled by bucket only: ears, tail and wings move by themselves.
+    const svg = el.animalStageWrap.querySelector('.animal-svg');
+    if (svg) svg.classList.toggle('alive', on && !state.animalInk);
+    el.boardInner.classList.toggle('parts-move', on && !state.animalInk);
+    el.boardInner.classList.toggle('moves-together', on && !!state.animalInk);
+  }
+
   function renderAnimalStage() {
     const ani = getCurrentItem();
     el.animalStageWrap.innerHTML = buildAnimalSVG(ani);
+    buildAnimalLines();
+    setAlive(state.animalAlive);
     el.animalStageWrap.querySelectorAll('.paintable').forEach(node => {
       node.addEventListener('click', (e) => {
         if (state.animalTool !== 'fill') return;
@@ -2508,6 +2590,7 @@
     el.animalToolbar.style.display = 'none';
     el.freeToolbar.style.display = 'none';
     el.animalStageWrap.classList.remove('visible');
+    el.boardInner.classList.remove('parts-move', 'moves-together');
     el.countBar.classList.remove('visible');
     el.colorQuizBar.classList.remove('visible');
     el.stampBar.classList.remove('visible');
@@ -2518,7 +2601,8 @@
       el.traceProgressWrap.style.display = 'none';
       el.animalToolbar.style.display = 'flex';
       el.animalStageWrap.classList.add('visible');
-      state.animalAlive = false;
+      state.animalInk = false;
+      setAlive(false);
       el.aliveBtn.classList.remove('active'); el.aliveBtn.firstChild.textContent = '✨';
       renderPaperAndStencil(); renderAnimalStage();
     } else if (state.mode === 'colorquiz') {
@@ -2592,6 +2676,7 @@
 
     unlockAudioOnce();
     stopPencilDemo();
+    if (state.mode === 'animals' && state.animalAlive) setAlive(false); // a still picture is easier to colour
     if (!state.spokeOnWriteStart && (state.mode === 'swaraksharam' || state.mode === 'abcd' || state.mode === 'numbers')) {
       state.spokeOnWriteStart = true;
       speakWritingLetterSound();
@@ -2729,11 +2814,7 @@
   el.mascotBtn.addEventListener('click', speakCurrentItem);
 
   el.aliveBtn.addEventListener('click', () => {
-    state.animalAlive = !state.animalAlive;
-    el.aliveBtn.classList.toggle('active', state.animalAlive);
-    el.aliveBtn.firstChild.textContent = state.animalAlive ? '⏸️' : '✨';
-    const svg = el.animalStageWrap.querySelector('.animal-svg');
-    if (svg) svg.classList.toggle('alive', state.animalAlive);
+    setAlive(!state.animalAlive);
     if (state.animalAlive) { playFanfare(); showToast(`✨ Look! ${getCurrentItem().name} is alive!`); speakCurrentItem(); }
     else playClick();
   });
@@ -2743,7 +2824,7 @@
   });
   el.animalClearBtn.addEventListener('click', () => {
     playClick(); const ani = getCurrentItem(); state.animalColors[ani.id] = {};
-    drawCtx.clearRect(0, 0, boardW, boardH); renderAnimalStage();
+    drawCtx.clearRect(0, 0, boardW, boardH); state.animalInk = false; renderAnimalStage();
   });
 
   el.boardThemeBtn.addEventListener('click', () => {
