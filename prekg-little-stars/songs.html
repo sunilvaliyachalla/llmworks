@@ -35,9 +35,10 @@
   .plain .line { background: #fff; padding: 5px 8px; margin-top: 4px; }
   .plain .line.on { background: #eef2f6; }
   .plain .line span.on { background: none; color: #0b57d0; }
+  .cred { margin: 26px 8px 0; text-align: center; font-size: .85rem; line-height: 1.5; color: #6b7788; }
   .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-top: 12px; }
 </style>
-<script>/* open the newest copy */(()=>{const B=17;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
+<script>/* open the newest copy */(()=>{const B=18;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
 </head>
 <body>
 <div class="wrap">
@@ -55,16 +56,19 @@
   <p class="stand" id="stand" hidden>നമുക്കെല്ലാവർക്കും എഴുന്നേറ്റു നേരെ നിൽക്കാം.</p>
   <div class="pic" id="pic"></div>
   <div id="lines"></div>
+  <p class="cred" id="cred" lang="en"></p>
 </div>
-<script src="ml/clips.js?v=17"></script>
-<script src="voice.js?v=17"></script>
-<script src="songs.js?v=17"></script>
+<script src="ml/clips.js?v=18"></script>
+<script src="voice.js?v=18"></script>
+<script src="songs.js?v=18"></script>
+<script src="songs/voices.js?v=18"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id), S = window.SONGS;
   const want = new URLSearchParams(location.search).get('s'); if (want && !S.some(s => s.id === want)) location.replace('./#poems'); // an old link to a hidden song
   let k = Math.max(0, S.findIndex(s => s.id === want));
   let song, ev = [], ctx = null, out = null, timer = 0, raf = 0, t0 = 0, at = 0, playing = false, reading = 0, roman = false;
+  let V = null, au = null, words = [], vl = 0; // the real voice: its data, its sound, its words, the line to go on from
   const SEMI = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
   function notes(str) {
     return str.split(/\s+/).map(n => {
@@ -79,25 +83,53 @@
     song.lines.forEach((ws, i) => ws.forEach((w, j) => { if (j === 0 && song.beatOnly) b = Math.ceil(b); notes(w[1]).forEach(n => { ev.push({ b, d: n.d, f: n.f, x: n.x, i, j }); b += n.d; }); }));
     song.total = b;
   }
-  function open(n) {
+  function open(n, noVoice) {
     halt(); k = (n + S.length) % S.length; song = S[k];
+    V = noVoice ? null : (window.VOICES || {})[song.id] || null; sound();
     song.beatOnly = song.lines[0][0][1][0] === 'x'; build();
     document.body.classList.toggle('plain', !!song.plain);
     history.replaceState(null, '', '?s=' + song.id);
     $('title').innerHTML = ''; $('title').append(song.title); const by = document.createElement('span'); by.className = 'by'; by.textContent = song.by; $('title').append(by);
-    $('pic').textContent = song.emoji || ''; $('stand').hidden = !song.plain; $('say').hidden = !!song.plain; $('script').hidden = !song.plain;
-    $('tuneName').textContent = song.beatOnly ? (song.group === 'ml' ? 'താളം' : 'Beat') : (song.group === 'ml' ? 'ഈണം' : 'Tune');
+    $('pic').textContent = song.emoji || ''; $('stand').hidden = !song.plain; $('say').hidden = !!song.plain || !!V; $('script').hidden = !song.plain;
+    $('cred').textContent = V ? '🎤 ' + V.by : '';
+    $('tuneName').textContent = V ? (song.group === 'ml' ? 'പാട്ട്' : 'Song') : song.beatOnly ? (song.group === 'ml' ? 'താളം' : 'Beat') : (song.group === 'ml' ? 'ഈണം' : 'Tune');
     $('sayName').textContent = song.group === 'ml' ? 'വായിക്കൂ' : 'Say';
     $('note').classList.remove('on'); draw(); scrollTo(0, 0);
   }
   function draw() {
     $('lines').innerHTML = '';
-    song.lines.forEach((ws, i) => {
+    (V ? V.lines : song.lines).forEach((ws, i) => {
       const p = document.createElement('div'); p.className = 'line';
       ws.forEach((w, j) => { if (j) p.append(' '); const s = document.createElement('span'); s.textContent = roman && w[2] ? w[2] : w[0]; p.append(s); });
-      if (!song.plain) p.addEventListener('click', () => { halt(); play(ev.findIndex(e => e.i === i)); });
+      if (!song.plain) p.addEventListener('click', () => { halt(); if (V) sing(i); else play(ev.findIndex(e => e.i === i)); });
       $('lines').append(p);
     });
+  }
+  function sound() { // one sound for each song, fetched when the song opens
+    if (au) { au.onended = au.onerror = null; au.pause(); au.removeAttribute('src'); au = null; }
+    vl = 0; words = []; if (!V) return;
+    V.lines.forEach((l, i) => l.forEach((w, j) => words.push({ t: w[1], i, j })));
+    au = new Audio(); au.preload = 'auto'; au.src = 'songs/' + song.id + '.mp3';
+    au.onended = () => { halt(); vl = 0; };
+    au.onerror = lost;
+  }
+  function lost() { // the recording can't be had: the tune takes its place
+    if (!V) return; const go = playing; halt(); V = null; const n = song.lines; open(k, true); if (go && n) play(0);
+  }
+  function sing(line) {
+    const me = au, from = V.lines[line][0][1]; if (!me) return;
+    if (V.gain && !me.louder) try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); const g = ctx.createGain(); g.gain.value = V.gain; ctx.createMediaElementSource(me).connect(g); g.connect(ctx.destination); me.louder = 1; } catch (_) {}
+    if (ctx && ctx.state === 'suspended') ctx.resume();
+    try { me.currentTime = line ? Math.max(0, from - .12) : 0; } catch (_) {}
+    playing = true; $('tune').classList.add('on'); $('tune').firstChild.textContent = '⏸️';
+    const p = me.play(); if (p && p.catch) p.catch(e => { if (me !== au || e.name === 'AbortError') return; if (e.name === 'NotSupportedError') lost(); else if (playing) halt(); });
+    const show = () => {
+      if (!playing || me !== au) return;
+      let c = null; for (const w of words) { if (w.t <= me.currentTime + .06) c = w; else break; }
+      if (c) { vl = c.i; light(c.i, c.j); }
+      raf = requestAnimationFrame(show);
+    };
+    raf = requestAnimationFrame(show);
   }
   let litL = -1, litW = -1;
   function light(i, j) {
@@ -139,13 +171,13 @@
     raf = requestAnimationFrame(show);
   }
   function halt() {
-    playing = false; clearInterval(timer); cancelAnimationFrame(raf);
+    playing = false; clearInterval(timer); cancelAnimationFrame(raf); if (au) au.pause();
     if (out) { try { out.gain.setTargetAtTime(0, ctx.currentTime, .03); const o = out; setTimeout(() => o.disconnect(), 200); } catch (_) {} out = null; }
     $('tune').classList.remove('on'); $('tune').firstChild.textContent = '▶️'; light(-1, -1);
     stopRead();
   }
   function stopRead() { reading++; LSVoice.stop(); $('say').classList.remove('on'); }
-  $('tune').addEventListener('click', () => { if (playing) { const a = at; halt(); at = song.plain ? 0 : a; } else play(at); });
+  $('tune').addEventListener('click', () => { if (V) { if (playing) { halt(); if (song.plain) vl = 0; } else sing(vl); } else if (playing) { const a = at; halt(); at = song.plain ? 0 : a; } else play(at); });
   $('say').addEventListener('click', async () => {
     if ($('say').classList.contains('on')) return halt();
     halt(); at = 0; const me = reading; $('say').classList.add('on');
