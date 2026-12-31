@@ -12,21 +12,22 @@
   main { max-width: 1000px; margin: 0 auto; padding: 10px 10px 40px; }
   button { font: inherit; cursor: pointer; }
   .tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 9px; }
-  .tab { grid-column: span 2; min-height: 104px; border: 4px solid transparent; border-radius: 28px; color: #fff; font-weight: 800; font-size: 1.15rem; line-height: 1.25; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 6px 0 rgba(0,0,0,.2); opacity: .82; padding: 2px; }
+  .tab { grid-column: span 2; min-height: 104px; border: 4px solid transparent; border-radius: 28px; color: #fff; font-weight: 800; font-size: 1.15rem; line-height: 1.25; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 6px 0 rgba(0,0,0,.2); padding: 2px; }
   .tab i { font-style: normal; font-size: 2.7rem; line-height: 1.15; white-space: nowrap; }
   .tab:nth-child(n+4) { grid-column: span 3; }
-  .tab.on { opacity: 1; border-color: #ffd43b; box-shadow: 0 0 0 4px #1f2d3d; }
+  .tab.on { border-color: #ffd43b; box-shadow: 0 0 0 4px #1f2d3d; }
   @media (min-width: 720px) { .tabs { grid-template-columns: repeat(5, 1fr); } .tab, .tab:nth-child(n+4) { grid-column: span 1; } }
   .malayalam { background: #d6336c; } .english { background: #1c7ed6; } .maths { background: #2b8a3e; } .poems { background: #9c36b5; } .games { background: #d9480f; }
   .panel { display: none; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 13px; margin-top: 16px; }
   .panel.on { display: grid; }
-  .card { min-height: 158px; border-radius: 32px; background: #fff; color: #1f2d3d; text-decoration: none; font-weight: 800; font-size: 1.12rem; line-height: 1.35; text-align: center; padding: 10px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 5px solid var(--c); box-shadow: 0 7px 0 var(--c); }
+  .card { min-height: 158px; border-radius: 32px; background: #fff; color: #1f2d3d; text-decoration: none; font-weight: 800; font-size: 1.12rem; line-height: 1.35; text-align: center; overflow-wrap: anywhere; padding: 10px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 5px solid var(--c); box-shadow: 0 7px 0 var(--c); }
   .card:active { transform: translateY(5px); box-shadow: 0 2px 0 var(--c); }
   .card span { font-size: 4rem; line-height: 1.2; white-space: nowrap; }
   .card small { font-weight: 600; font-size: .92rem; color: #5f6c80; }
-  .card.wide { grid-column: 1 / -1; min-height: 120px; }
+  .card.wide { grid-column: 1 / -1; min-height: 120px; font-size: 1.7rem; }
+  .card.long { font-size: 1rem; }
 </style>
-<script>/* open the newest copy */(()=>{const B=6;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
+<script>/* open the newest copy */(()=>{const B=7;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
 </head>
 <body>
 <main>
@@ -39,7 +40,7 @@
   </nav>
   <div id="panels"></div>
 </main>
-<script src="songs.js?v=6"></script>
+<script src="songs.js?v=7"></script>
 <script>
 (() => {
   const C = { malayalam: '#d6336c', english: '#1c7ed6', maths: '#2b8a3e', poems: '#9c36b5', games: '#d9480f' };
@@ -55,9 +56,9 @@
   Object.keys(T).forEach(id => {
     const p = document.createElement('section'); p.className = 'panel'; p.id = 'p-' + id; p.style.setProperty('--c', C[id]);
     T[id].forEach(([href, pic, name, wide]) => {
-      const a = document.createElement('a'); a.className = 'card' + (wide ? ' wide' : ''); a.href = href;
+      const a = document.createElement('a'); a.className = 'card' + (wide ? ' wide' : name.length > 17 ? ' long' : ''); a.href = href;
       if (pic) { const s = document.createElement('span'); s.textContent = pic; a.append(s); }
-      a.append(name); p.append(a);
+      a.append(name); if (wide) { const m = document.createElement('small'); m.textContent = 'നമ്മുടെ ദേശീയഗാനം'; a.append(m); } p.append(a);
     });
     box.append(p);
   });

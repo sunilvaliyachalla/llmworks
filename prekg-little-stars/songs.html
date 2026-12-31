@@ -7,6 +7,7 @@
 <link rel="icon" href="icon.svg">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  [hidden] { display: none !important; }
   body { margin: 0; min-height: 100vh; font-family: "Noto Sans Malayalam", "Nunito", system-ui, sans-serif; color: #1f2d3d; background: linear-gradient(180deg, #fde7f3, #fff6fb 50%, #e8f7ff) fixed; touch-action: manipulation; }
   body.plain { background: #fff; }
   button, a { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
@@ -26,7 +27,7 @@
   .pic { text-align: center; font-size: 5rem; line-height: 1.2; margin-top: 8px; }
   .note { display: none; margin-top: 10px; background: #fff3bf; border: 2px solid #fcc419; border-radius: 18px; padding: 10px 14px; line-height: 1.5; }
   .note.on { display: block; }
-  .line { padding: 9px 12px; margin-top: 8px; border-radius: 22px; background: rgba(255,255,255,.75); font-size: clamp(1.5rem, 6.6vw, 2.7rem); line-height: 1.5; font-weight: 700; text-align: center; scroll-margin: 270px 0 120px; }
+  .line { padding: 9px 12px; margin-top: 8px; border-radius: 22px; background: rgba(255,255,255,.75); font-size: clamp(1.2rem, 5.2vw, 2.6rem); line-height: 1.5; font-weight: 700; text-align: center; scroll-margin: 270px 0 120px; }
   .line.on { background: #ffe066; }
   .line span { border-radius: 12px; padding: 0 3px; }
   .line span.on { background: #c2255c; color: #fff; }
@@ -35,7 +36,7 @@
   .plain .line span.on { background: none; color: #0b57d0; }
   .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-top: 12px; }
 </style>
-<script>/* open the newest copy */(()=>{const B=6;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
+<script>/* open the newest copy */(()=>{const B=7;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
 </head>
 <body>
 <div class="wrap">
@@ -54,9 +55,9 @@
   <div class="pic" id="pic"></div>
   <div id="lines"></div>
 </div>
-<script src="ml/clips.js?v=6"></script>
-<script src="voice.js?v=6"></script>
-<script src="songs.js?v=6"></script>
+<script src="ml/clips.js?v=7"></script>
+<script src="voice.js?v=7"></script>
+<script src="songs.js?v=7"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id), S = window.SONGS;
