@@ -197,7 +197,7 @@
     .bottle-drop { width: 66px; height: 66px; }
   }
 </style>
-<script>/* open the newest copy */(()=>{const B=7;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
+<script>/* open the newest copy */(()=>{const B=8;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
 </head>
 <body>
 <div class="shell">
@@ -251,8 +251,8 @@
   </section>
 </div>
 
-<script src="ml/clips.js?v=7"></script>
-<script src="voice.js?v=7"></script>
+<script src="ml/clips.js?v=8"></script>
+<script src="voice.js?v=8"></script>
 <script>
 (() => {
   const AMMO_COLORS = [

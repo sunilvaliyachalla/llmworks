@@ -678,7 +678,7 @@
   }
   @media (max-width: 420px) { .mode-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } .board-inner { height: 290px; } }
 </style>
-<script>/* open the newest copy */(()=>{const B=7;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
+<script>/* open the newest copy */(()=>{const B=8;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
 </head>
 <body>
 <div class="sky-layer" aria-hidden="true">
@@ -895,8 +895,9 @@
   </main>
 </div>
 
-<script src="ml/clips.js?v=7"></script>
-<script src="voice.js?v=7"></script>
+<script src="pics.js?v=8"></script>
+<script src="ml/clips.js?v=8"></script>
+<script src="voice.js?v=8"></script>
 <script>
 (() => {
   /* =========================================================
@@ -1076,9 +1077,12 @@
   /* =========================================================
      2. STATE
      ========================================================= */
+  const ATOZ = PICS.list.map(p => ({ id: 'az_' + p.id, key: p.id, glyph: p.id, name: p.word, ml: p.ml, emoji: p.emoji, desc: 'Tap a colour, then tap the picture!', palette: PICS.colours(p.id) }));
+  const isPic = () => state.mode === 'animals' || state.mode === 'atoz'; // pictures to colour
+
   const state = {
     mode: 'swaraksharam',
-    index: { swaraksharam: 0, abcd: 0, numbers: 0, colorquiz: 0, animals: 0, freeboard: 0 },
+    index: { swaraksharam: 0, abcd: 0, numbers: 0, colorquiz: 0, animals: 0, atoz: 0, freeboard: 0 },
     tool: 'pencil',
     quizTool: 'crayon',
     quizPickedColorId: null,
@@ -1257,6 +1261,8 @@
       speakParts([{ t: item.speakEn, l: 'en' }, { t: item.speakMl, l: 'ml' }]);
     } else if (state.mode === 'colorquiz') {
       speakText(item.speakEn);
+    } else if (state.mode === 'atoz') {
+      speakParts([{ t: item.key, l: 'en' }, { gap: 1 }, { t: item.name, l: 'en' }]);
     } else if (state.mode === 'animals' || state.mode === 'freeboard') {
       speakText(item.name);
     }
@@ -1348,6 +1354,7 @@
     if (mode === 'numbers') return NUMBERS;
     if (mode === 'colorquiz') return COLOR_CHALLENGES;
     if (mode === 'animals') return ANIMALS;
+    if (mode === 'atoz') return ATOZ;
     return FREE_BOARDS;
   }
 
@@ -1394,7 +1401,7 @@
 
     renderPaperAndStencil();
     if (old) {
-      const k = state.mode === 'animals' ? animalScale(boardW, boardH) / animalScale(oW, oH) : Math.min(boardW / oW, boardH / oH);
+      const k = isPic() ? animalScale(boardW, boardH) / animalScale(oW, oH) : Math.min(boardW / oW, boardH / oH);
       drawCtx.drawImage(old, boardW / 2 - oW * k / 2, boardH / 2 - oH * k / 2, oW * k, oH * k);
       if (state.mode === 'freeboard') {
         mainCtx.clearRect(0, 0, boardW, boardH); linesCtx.clearRect(0, 0, boardW, boardH); freeUndoStack = [];
@@ -1402,7 +1409,7 @@
         touchLines(); pushFreeUndo();
       }
     }
-    if (state.mode === 'animals') { buildAnimalLines(); keepInside(0, 0, boardW, boardH); }
+    if (isPic()) { buildAnimalLines(); keepInside(0, 0, boardW, boardH); }
     resizeMiniCanvas();
   }
 
@@ -1693,7 +1700,7 @@
     freeUndoStack = [];
     quizClipPath = null;
 
-    if (state.mode === 'animals') {
+    if (isPic()) {
       if (!state.slateMode) {
         const sky = paperCtx.createLinearGradient(0, 0, 0, boardH);
         sky.addColorStop(0, '#eef9ff'); sky.addColorStop(0.72, '#f9fdff');
@@ -1827,7 +1834,7 @@
   }
 
   function activeDrawTool() {
-    if (state.mode === 'animals') return state.animalTool;
+    if (isPic()) return state.animalTool;
     if (state.mode === 'freeboard') return state.freeTool;
     if (state.mode === 'colorquiz') return state.quizTool;
     return state.tool;
@@ -2168,7 +2175,7 @@
       }
       compose(Math.min(p1.x, p2.x) - pad, Math.min(p1.y, p2.y) - pad, Math.max(p1.x, p2.x) + pad, Math.max(p1.y, p2.y) + pad);
     }
-    if (state.mode === 'animals') {
+    if (isPic()) {
       state.animalInk = true;
       keepInside(Math.min(p1.x, p2.x) - 45, Math.min(p1.y, p2.y) - 45, Math.max(p1.x, p2.x) + 45, Math.max(p1.y, p2.y) + 45);
     }
@@ -2179,7 +2186,7 @@
         if (state.quizPickedColorId === item.targetColorId) {
           markStencilCoverage(p2.x, p2.y, 10, 3, 0.65);
         }
-      } else if (state.mode !== 'animals' && state.mode !== 'freeboard') {
+      } else if (!isPic() && state.mode !== 'freeboard') {
         markStencilCoverage(p2.x, p2.y, 8, 2, 0.72);
       }
     }
@@ -2247,7 +2254,7 @@
   const pencilDemo = { active: false, strokeIdx: 0, ptIdx: 0, progress: 0, x: 0, y: 0, angle: -0.55, lifted: false, trail: [] };
 
   function startPencilDemo() {
-    if (state.mode === 'animals' || state.mode === 'freeboard' || state.mode === 'colorquiz' || demoPath.length === 0) return;
+    if (isPic() || state.mode === 'freeboard' || state.mode === 'colorquiz' || demoPath.length === 0) return;
     playClick();
     pencilDemo.active = true; pencilDemo.strokeIdx = 0; pencilDemo.ptIdx = 0;
     pencilDemo.progress = 0; pencilDemo.trail = []; pencilDemo.lifted = false;
@@ -2341,7 +2348,7 @@
     lastFrame = now;
     fxCtx.clearRect(0, 0, boardW, boardH);
 
-    if (state.mode !== 'animals' && state.mode !== 'freeboard' && state.mode !== 'colorquiz' && demoPath.length > 0 && !pencilDemo.active && state.tracePct < 15) {
+    if (!isPic() && state.mode !== 'freeboard' && state.mode !== 'colorquiz' && demoPath.length > 0 && !pencilDemo.active && state.tracePct < 15) {
       const startPt = demoPath[0][0];
       const pulse = 1 + Math.sin(now * 0.006) * 0.25;
       fxCtx.save();
@@ -2398,7 +2405,7 @@
       drawRealisticWoodenPencil(fxCtx, activePointer.x, activePointer.y, -0.68, false, state.color, state.color);
     }
 
-    if (state.mode === 'animals' && state.animalAlive && Math.random() < 0.14) {
+    if (isPic() && state.animalAlive && Math.random() < 0.14) {
       const ani = getCurrentItem();
       if (ani.id === 'ani_elephant') {
         particles.push({ x: boardW * 0.34, y: boardH * 0.42, vx: -1.8 - Math.random() * 1.5, vy: -2.2 - Math.random() * 1.8, size: 3.5 + Math.random() * 3, life: 1, color: '#38bdf8' });
@@ -2489,6 +2496,7 @@
      10. ANIMAL COLORING SVG GENERATOR
      ========================================================= */
   function buildAnimalSVG(ani) {
+    if (ani.key) return PICS.svg(ani.key, state.animalColors[ani.id], false, 'animal-svg' + (state.animalAlive ? ' alive' : ''));
     const saved = state.animalColors[ani.id] || {};
     const fillOf = (part) => saved[part] || '#ffffff';
     const stroke = '#2c3e50';
@@ -2673,7 +2681,7 @@
         playSplash();
         const rect = el.boardInner.getBoundingClientRect();
         spawnPaintSplash(e.clientX - rect.left, e.clientY - rect.top, state.color);
-        if (Object.keys(state.animalColors[ani.id]).length >= 4 && !state.completed[ani.id]) {
+        if (Object.keys(state.animalColors[ani.id]).length >= Math.min(4, Object.keys(ani.palette).length) && !state.completed[ani.id]) {
           state.completed[ani.id] = true; state.stars += 1; saveState();
           el.starCount.textContent = state.stars; renderSelectorGrid();
           playFanfare(); spawnCelebration(); showToast(`🎨 Beautiful ${ani.name}! Tap Bring Alive!`);
@@ -2684,7 +2692,7 @@
   }
 
   function updateAnimalCanvasPointerEvents() {
-    el.drawCanvas.style.pointerEvents = (state.mode === 'animals' && state.animalTool === 'fill') ? 'none' : 'auto';
+    el.drawCanvas.style.pointerEvents = (isPic() && state.animalTool === 'fill') ? 'none' : 'auto';
   }
 
   /* =========================================================
@@ -2728,6 +2736,7 @@
       numbers: 'Numbers 0–10',
       colorquiz: 'Color Challenge',
       animals: 'Animal Friends',
+      atoz: 'A to Z Colouring',
       freeboard: 'Drawing & Coloring Boards'
     };
     const doneCount = list.filter(it => state.completed[it.id]).length;
@@ -2802,8 +2811,8 @@
     el.colorQuizBar.classList.remove('visible');
     el.stampBar.classList.remove('visible');
 
-    if (state.mode === 'animals') {
-      el.itemTitle.textContent = `${item.name} (${item.ml})`;
+    if (isPic()) {
+      el.itemTitle.textContent = item.key ? `${item.key} for ${item.name}` : `${item.name} (${item.ml})`;
       el.itemDesc.textContent = item.desc;
       el.traceProgressWrap.style.display = 'none';
       el.animalToolbar.style.display = 'flex';
@@ -2861,7 +2870,7 @@
   function onDrawStart(e) {
     const pos = getCanvasPos(e);
     if (tryPopBubble(pos.x, pos.y)) return;
-    if (state.mode === 'animals' && state.animalTool === 'fill') return;
+    if (isPic() && state.animalTool === 'fill') return;
 
     if (state.mode === 'colorquiz' && !state.quizPickedColorId) {
       const item = getCurrentItem();
@@ -2884,7 +2893,7 @@
 
     unlockAudioOnce();
     stopPencilDemo();
-    if (state.mode === 'animals' && state.animalAlive) setAlive(false); // a still picture is easier to colour
+    if (isPic() && state.animalAlive) setAlive(false); // a still picture is easier to colour
     if (!state.spokeOnWriteStart && (state.mode === 'swaraksharam' || state.mode === 'abcd' || state.mode === 'numbers')) {
       state.spokeOnWriteStart = true;
       speakWritingLetterSound();
@@ -3030,7 +3039,7 @@
 
   el.aliveBtn.addEventListener('click', () => {
     setAlive(!state.animalAlive);
-    if (state.animalAlive) { playFanfare(); showToast(`✨ Look! ${getCurrentItem().name} is alive!`); speakCurrentItem(); }
+    if (state.animalAlive) { playFanfare(); showToast(`✨ ${getCurrentItem().name}!`); speakCurrentItem(); }
     else playClick();
   });
   el.autoColorBtn.addEventListener('click', () => {
