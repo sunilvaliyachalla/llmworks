@@ -27,7 +27,7 @@
   .card.wide { grid-column: 1 / -1; min-height: 120px; font-size: 1.7rem; }
   .card.long { font-size: 1rem; }
 </style>
-<script>/* open the newest copy */(()=>{const B=10;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
+<script>/* open the newest copy */(()=>{const B=11;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
 </head>
 <body>
 <main>
@@ -40,7 +40,7 @@
   </nav>
   <div id="panels"></div>
 </main>
-<script src="songs.js?v=10"></script>
+<script src="songs.js?v=11"></script>
 <script>
 (() => {
   const C = { malayalam: '#d6336c', english: '#1c7ed6', maths: '#2b8a3e', poems: '#9c36b5', games: '#d9480f' };

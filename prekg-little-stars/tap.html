@@ -43,7 +43,7 @@
   .tile.today::after { content: "⭐"; position: absolute; top: 4px; right: 8px; font-size: 1.6rem; }
   @media (prefers-reduced-motion: reduce) { .tile { transition: none; } }
 </style>
-<script>/* open the newest copy */(()=>{const B=10;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
+<script>/* open the newest copy */(()=>{const B=11;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
 </head>
 <body>
 <div class="wrap">
@@ -66,8 +66,8 @@
   <p class="note" id="note" role="status"></p>
   <div class="tiles" id="tiles"></div>
 </div>
-<script src="ml/clips.js?v=10"></script>
-<script src="voice.js?v=10"></script>
+<script src="ml/clips.js?v=11"></script>
+<script src="voice.js?v=11"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);

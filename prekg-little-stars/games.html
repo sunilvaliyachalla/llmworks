@@ -20,14 +20,14 @@
   .ask b { font-size: 3rem; line-height: 1; } .ask em { font-style: normal; font-size: 3.4rem; line-height: 1.15; }
   .show { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-top: 12px; min-height: 8px; }
   .show svg { width: 220px; height: 152px; }
-  .show .small svg { width: 100px; height: 70px; } .show .small { padding: 4px; background: #fff; border-radius: 20px; }
+  .show .small svg { width: 100px; height: 70px; } .show .near svg { width: 88px; height: 85px; } .show .small { padding: 4px; background: #fff; border-radius: 20px; }
   .show .bead svg { width: 58px; height: 58px; } .show .bead { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 18px; background: #fff; font-size: 2.2rem; font-weight: 800; }
   .dark svg .anim-body, .dark svg g { filter: brightness(0) opacity(.72); }
   .opts { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 14px; }
   .opt { flex: 0 0 calc(50% - 6px); max-width: 236px; min-height: 146px; border: 0; border-radius: 30px; background: #fff; box-shadow: 0 7px 0 rgba(36,62,99,.18); padding: 6px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; font-weight: 800; }
   .opt svg { width: 100%; height: 124px; } .opt b { font-size: 5rem; line-height: 1.25; } .opt.pic b { font-size: 4.6rem; }
   .opt.one svg { transform: scale(var(--s, 1)); }
-  .opt.plate { flex-basis: calc(50% - 6px); min-height: 220px; align-content: center; gap: 2px; border: 7px solid #a5d8ff; border-radius: 90px; } .opt.plate svg { width: 64px; height: 46px; }
+  .opt.plate { flex-basis: calc(50% - 6px); min-height: 250px; align-content: center; gap: 2px; border: 7px solid #a5d8ff; border-radius: 90px; } .opt.plate svg { width: 70px; height: 68px; }
   .opts.six .opt { flex-basis: calc(33.3% - 8px); min-height: 142px; background: none; box-shadow: none; padding: 0; } .opts.six .opt svg { height: 140px; }
   .opts.cards .opt { min-height: 132px; } .opts.cards .opt svg { height: 112px; }
   .opt.back { background: repeating-linear-gradient(45deg, #4dabf7 0 14px, #339af0 14px 28px); } .opt.back svg, .opt.back b { visibility: hidden; }
@@ -50,7 +50,7 @@
   @media (min-width: 640px) { .opt { flex-basis: calc(33.3% - 8px); } .opt.plate { flex-basis: 300px; max-width: 300px; } .opts.cards .opt { flex-basis: calc(33.3% - 8px); } }
   @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; animation-iteration-count: 1 !important; } .fall { display: none; } }
 </style>
-<script>/* open the newest copy */(()=>{const B=10;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
+<script>/* open the newest copy */(()=>{const B=11;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
 </head>
 <body>
 <div class="wrap">
@@ -67,9 +67,9 @@
   <div class="start" id="start"><div id="name"></div><button class="go" id="go" aria-label="Start"><svg viewBox="0 0 100 100" width="130" height="130"><path d="M28 14 L88 50 L28 86 Z" fill="#fff" stroke="#fff" stroke-width="12" stroke-linejoin="round"/></svg></button></div>
   <div class="end" id="end" hidden><div class="sun" id="sun"></div><div id="well"></div><div class="btns"><button class="round big" id="again" aria-label="Play again">🔁</button><a class="round big" id="home2" href="./" aria-label="Home">🏠</a></div></div>
 </div>
-<script src="ml/clips.js?v=10"></script>
-<script src="voice.js?v=10"></script>
-<script src="pics.js?v=10"></script>
-<script src="games.js?v=10"></script>
+<script src="ml/clips.js?v=11"></script>
+<script src="voice.js?v=11"></script>
+<script src="pics.js?v=11"></script>
+<script src="games.js?v=11"></script>
 </body>
 </html>
