@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Little Stars: കളികൾ, Games</title>
+<link rel="icon" href="icon.svg">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body { margin: 0; min-height: 100%; font-family: "Noto Sans Malayalam", "Nunito", system-ui, sans-serif; color: #1f2d3d; }
+  body { background: linear-gradient(180deg, #cbeeff, #eef9ff 50%, #dff6e4) fixed; touch-action: manipulation; }
+  button, a { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+  [hidden] { display: none !important; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 8px 10px 30px; }
+  .bar { display: grid; grid-template-columns: 76px 1fr 76px; align-items: center; gap: 8px; }
+  .round { display: grid; place-items: center; width: 76px; height: 76px; border-radius: 24px; background: #fff; border: 3px solid #d5e6fa; box-shadow: 0 5px 0 rgba(36,62,99,.14); font-size: 2.3rem; font-weight: 800; text-decoration: none; padding: 0; }
+  .stars { text-align: center; font-size: 1.75rem; white-space: nowrap; line-height: 1.2; }
+  .stars i { font-style: normal; opacity: .22; filter: grayscale(1); } .stars i.on { opacity: 1; filter: none; }
+  .ask { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 108px; margin-top: 10px; background: #fff; border: 4px solid #ffd43b; border-radius: 30px; padding: 6px 12px; font-weight: 800; font-size: 1.4rem; line-height: 1.4; box-shadow: 0 6px 0 #f3c000; }
+  .ask b { font-size: 3rem; line-height: 1; } .ask em { font-style: normal; font-size: 3.4rem; line-height: 1.15; }
+  .show { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-top: 12px; min-height: 8px; }
+  .show svg { width: 220px; height: 152px; }
+  .show .small svg { width: 100px; height: 70px; } .show .small { padding: 4px; background: #fff; border-radius: 20px; }
+  .show .bead svg { width: 58px; height: 58px; } .show .bead { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 18px; background: #fff; font-size: 2.2rem; font-weight: 800; }
+  .dark svg .anim-body, .dark svg g { filter: brightness(0) opacity(.72); }
+  .opts { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 14px; }
+  .opt { flex: 0 0 calc(50% - 6px); max-width: 236px; min-height: 146px; border: 0; border-radius: 30px; background: #fff; box-shadow: 0 7px 0 rgba(36,62,99,.18); padding: 6px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; font-weight: 800; }
+  .opt svg { width: 100%; height: 124px; } .opt b { font-size: 5rem; line-height: 1.25; } .opt.pic b { font-size: 4.6rem; }
+  .opt.one svg { transform: scale(var(--s, 1)); }
+  .opt.plate { flex-basis: calc(50% - 6px); min-height: 220px; align-content: center; gap: 2px; border: 7px solid #a5d8ff; border-radius: 90px; } .opt.plate svg { width: 64px; height: 46px; }
+  .opts.six .opt { flex-basis: calc(33.3% - 8px); min-height: 142px; background: none; box-shadow: none; padding: 0; } .opts.six .opt svg { height: 140px; }
+  .opts.cards .opt { min-height: 132px; } .opts.cards .opt svg { height: 112px; }
+  .opt.back { background: repeating-linear-gradient(45deg, #4dabf7 0 14px, #339af0 14px 28px); } .opt.back svg, .opt.back b { visibility: hidden; }
+  .opt.good { outline: 7px solid #40c057; animation: hop .55s; } .opt.no { animation: wob .4s; } .opt.hint { outline: 7px dashed #ffb703; animation: glow 1s infinite alternate; }
+  .opt.gone { visibility: hidden; } .opts.six .opt.good { outline: 0; animation: pop .35s forwards; }
+  .opt.bob { animation: bob 2.6s ease-in-out infinite alternate; }
+  .board { position: relative; width: min(100%, 420px); margin: 12px auto 0; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .slot { position: relative; aspect-ratio: 210/145; border: 4px dashed #74c0fc; border-radius: 18px; background: #fff; overflow: hidden; padding: 0; } .slot svg { position: absolute; width: 100%; height: 100%; left: 0; top: 0; opacity: .16; }
+  .slot.good { border: 4px solid #40c057; animation: hop .5s; } .slot.good svg { opacity: 1; } .slot.no { animation: wob .4s; } .slot.hint { border-color: #ffb703; animation: glow 1s infinite alternate; }
+  .piece { width: 190px; aspect-ratio: 210/145; background: #fff; border: 4px solid #ffb703; border-radius: 18px; overflow: hidden; } .show .piece svg { width: 100%; height: 100%; }
+  .start { display: grid; justify-items: center; gap: 12px; text-align: center; padding-top: 26px; font-weight: 800; font-size: 1.6rem; line-height: 1.4; }
+  .go { width: 210px; height: 210px; border-radius: 60px; border: 0; background: #40c057; color: #fff; font-size: 7rem; line-height: 1; box-shadow: 0 10px 0 #2b8a3e; padding: 0; } .go:active { transform: translateY(6px); box-shadow: 0 4px 0 #2b8a3e; }
+  .end { display: grid; justify-items: center; gap: 14px; text-align: center; padding-top: 18px; font-weight: 800; font-size: 2rem; line-height: 1.4; }
+  .end .sun svg { width: 260px; height: 180px; animation: bob 1.4s ease-in-out infinite alternate; }
+  .end div.btns { display: flex; gap: 18px; } .end .big { width: 138px; height: 138px; font-size: 4.2rem; border-radius: 40px; }
+  .fall { position: fixed; top: -50px; font-size: 2.2rem; pointer-events: none; animation: fall 3.4s linear forwards; }
+  @keyframes hop { 40% { transform: translateY(-14px) scale(1.06); } } @keyframes wob { 25% { transform: translateX(-9px); } 75% { transform: translateX(9px); } }
+  @keyframes glow { to { outline-color: #ffe066; } } @keyframes bob { from { transform: translateY(5px); } to { transform: translateY(-7px); } } @keyframes pop { to { transform: scale(1.6); opacity: 0; } } @keyframes fall { to { transform: translateY(110vh) rotate(320deg); } }
+  @media (min-width: 640px) { .opt { flex-basis: calc(33.3% - 8px); } .opt.plate { flex-basis: 300px; max-width: 300px; } .opts.cards .opt { flex-basis: calc(33.3% - 8px); } }
+  @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; animation-iteration-count: 1 !important; } .fall { display: none; } }
+</style>
+<script>/* open the newest copy */(()=>{const B=9;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <a class="round" id="home" href="./" aria-label="Home">🏠</a>
+    <div class="stars" id="stars" aria-live="polite"></div>
+    <button class="round" id="lang" aria-label="Malayalam or English">അ</button>
+  </div>
+  <div id="play" hidden>
+    <button class="ask" id="ask" aria-label="Hear it again"><b>🔊</b><span id="text"></span></button>
+    <div class="show" id="show"></div>
+    <div class="opts" id="opts"></div>
+  </div>
+  <div class="start" id="start"><div id="name"></div><button class="go" id="go" aria-label="Start">▶️</button></div>
+  <div class="end" id="end" hidden><div class="sun" id="sun"></div><div id="well"></div><div class="btns"><button class="round big" id="again" aria-label="Play again">🔁</button><a class="round big" id="home2" href="./" aria-label="Home">🏠</a></div></div>
+</div>
+<script src="ml/clips.js?v=9"></script>
+<script src="voice.js?v=9"></script>
+<script src="pics.js?v=9"></script>
+<script src="games.js?v=9"></script>
+</body>
+</html>
