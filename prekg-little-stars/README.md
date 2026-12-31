@@ -24,8 +24,8 @@ Each song on the page is a recording of a real person. `songs/voices.js` holds t
 | Twinkle, twinkle; Mary had a little lamb | [Our Old Nursery Rhymes](https://archive.org/details/nursery_rhymes_librivox), student singers of Sigma Alpha Iota, California State University, Stanislaus, for LibriVox | Public domain |
 | Baa, baa, black sheep | [The Baby's Opera](https://archive.org/details/thebabysopera_2103_librivox), Jenn Broda, for LibriVox | Public domain |
 | A B C | [Alphabet Song](https://archive.org/details/KatieAlphabetSong), Katherine Vallillo. The song only, made smaller | [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/) |
-| Row, row, row your boat | [Row Row Row Your Boat](https://archive.org/details/jamendo-634846), Bobby Cole. Unchanged | [CC BY-NC-ND 3.0](https://creativecommons.org/licenses/by-nc-nd/3.0/) |
-| Rain, rain, go away (spoken) | [Rain Rain Go Away](https://archive.org/details/YourTeacherRainRainGoAway), Your Teacher. Unchanged | [CC BY-NC-ND 2.5](https://creativecommons.org/licenses/by-nc-nd/2.5/) |
+| Row, row, row your boat | [Row Row Row Your Boat](https://archive.org/details/jamendo-634846), Bobby Cole. Sound unchanged | [CC BY-NC-ND 3.0](https://creativecommons.org/licenses/by-nc-nd/3.0/) |
+| Rain, rain, go away (spoken) | [Rain Rain Go Away](https://archive.org/details/YourTeacherRainRainGoAway), Your Teacher. Sound unchanged | [CC BY-NC-ND 2.5](https://creativecommons.org/licenses/by-nc-nd/2.5/) |
 | One, two, buckle my shoe (spoken) | [Mother Goose Nursery Rhymes](https://archive.org/details/MotherGooseNurseryRhymesRecited), Grant Raymond Barrett. One rhyme, first ten numbers | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
 
 The last three may not be used to earn money, so take them out if the page ever does.
