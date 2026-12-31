@@ -30,7 +30,7 @@
     enfind: { n: ['Find the letter', 'Find the letter'], only: 'en', tab: 'english', bag: () => [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'], round: c => ({ text: 'Find the letter', ask: [{ t: 'Find', l: 'en' }, G, { t: c, l: 'en' }], opts: apart([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'], c, NEARE).map(x => ({ html: `<b>${x}</b>`, ok: x === c, say: { t: x, l: 'en' } })), after: [{ t: c, l: 'en' }, G, { t: P[c].word, l: 'en' }] }) },
     enpic: { n: ['A for Apple', 'A for Apple'], only: 'en', tab: 'english', bag: () => PICS.list.map(p => p.id), round: c => ({ text: `<em>${c}</em> ${P[c].word}`, ask: [{ t: c, l: 'en' }, G, { t: P[c].word, l: 'en' }], opts: picks(mix([c, ...others(POOL, c, 2)]), c), after: [{ t: P[c].word, l: 'en' }] }) },
     count: { n: ['എത്ര?', 'How many?'], tab: 'maths', bag: () => [1, 2, 3, 4, 5], round: n => { const id = one([...'ABCDKMOR']); return { text: T('എത്ര?', 'How many?'), ask: [L('എത്ര', 'How many')], show: Array(n).fill(`<span class="small near">${near(id)}</span>`).join(''), opts: mix([n, ...others([1, 2, 3, 4, 5], n, 2)]).map(x => ({ html: `<b>${x}</b>`, ok: x === n, say: num(x) })), after: [num(n)] }; } },
-    feed: { n: ['കാരറ്റ് കൊടുക്കാം', 'Feed the rabbit'], tab: 'maths', bag: () => [1, 2, 3, 4, 5], sort: true, round: n => ({ text: `<em>${n} 🥕</em>`, ask: [num(n), L('കാരറ്റ്', n > 1 ? 'carrots' : 'carrot')], show: pic('R'), cls: 'six', count: n, opts: Array(6).fill(0).map(() => ({ html: carrot, ok: true })), after: [L('നന്നായി', 'Yum yum')] }) },
+    feed: { n: ['കാരറ്റ് കൊടുക്കാം', 'Feed the rabbit'], tab: 'maths', bag: () => [1, 2, 3, 4, 5], sort: true, round: n => ({ text: `<em>${n} 🥕</em>`, ask: [num(n), L('കാരറ്റ്', n > 1 ? 'carrots' : 'carrot')], show: `<span class="goal">${pic('R')}</span>`, cls: 'six', pull: 'opts', count: n, opts: Array(6).fill(0).map(() => ({ html: carrot, ok: true })), after: [L('നന്നായി', 'Yum yum')] }) },
     more: { n: ['കൂടുതൽ എവിടെ?', 'Which has more?'], tab: 'maths', bag: () => [[1, 3], [1, 4], [2, 4], [2, 5], [1, 5], [3, 5]], round: q => { const id = one([...'ABMOG']); return { text: T('കൂടുതൽ എവിടെ?', 'Which has more?'), ask: [L('കൂടുതൽ എവിടെ', 'Which has more')], opts: mix(q).map(x => ({ html: near(id).repeat(x), cls: 'plate', ok: x === q[1], say: num(x) })), after: [num(q[1])] }; } },
     size: { n: ['വലുത്, ചെറുത്', 'Big and small'], tab: 'maths', bag: () => [1, 0, 1, 0, 1], keep: true, round: b => { const id = one(POOL); return { text: b ? T('വലുത് ഏത്?', 'Which is big?') : T('ചെറുത് ഏത്?', 'Which is small?'), ask: [b ? L('വലുത് ഏത്', 'Which is big') : L('ചെറുത് ഏത്', 'Which is small')], opts: mix([1, 0]).map(x => ({ html: pic(id), cls: 'one', s: x ? 1.05 : .45, ok: x === b, say: x ? L('വലുത്', 'Big') : L('ചെറുത്', 'Small') })), after: [b ? L('വലുത്', 'Big') : L('ചെറുത്', 'Small')] }; } },
     shapes: { n: ['രൂപങ്ങൾ', 'Shapes'], tab: 'maths', bag: () => Object.keys(SHAPE), round: k => { const c = one(COL)[2]; return { text: `${T(SHAPE[k][1], SHAPE[k][0])} ${T('എവിടെ?', '')}`, ask: ml ? [L(SHAPE[k][1]), L('എവിടെ')] : [{ t: 'Find the ' + SHAPE[k][0], l: 'en' }], opts: mix([k, ...others(Object.keys(SHAPE), k, 2)]).map(x => ({ html: shape(x, c), ok: x === k, say: L(SHAPE[x][1], SHAPE[x][0]) })), after: [L(SHAPE[k][1], SHAPE[k][0])] }; } },
@@ -38,10 +38,10 @@
     shadow: { n: ['നിഴൽ ആരുടെ?', 'Whose shadow?'], tab: 'games', bag: () => POOL, round: id => ({ text: T('നിഴൽ ആരുടെ?', 'Whose shadow?'), ask: [L('നിഴൽ ആരുടെ', 'Whose shadow is this')], show: `<span class="dark">${pic(id)}</span>`, opts: picks(mix([id, ...others(POOL, 'ABLMOST'.includes(id) ? [...'ABLMOST'] : id, 2)]), id), after: [nm(id)] }) }, // round shadows look alike, so only one at a time
     odd: { n: ['വേറെ ഏത്?', 'Which is different?'], tab: 'games', bag: () => POOL, round: id => { const o = one(others(POOL, id, 5)); return { text: T('വേറെ ഏത്?', 'Which is different?'), ask: [L('വേറെ ഏത്', 'Which one is different')], opts: picks(mix([id, o, o, o]), id), after: [nm(id)] }; } },
     missing: { n: ['ആരെ കാണാനില്ല?', 'Who is missing?'], tab: 'games', bag: () => POOL, round: id => { const two = others(POOL, id, 2), seen = mix([id, ...two]); const row = h => seen.map(x => `<span class="small">${h && x === id ? '<svg viewBox="0 0 100 70"><text x="50" y="56" font-size="58" text-anchor="middle">❓</text></svg>' : pic(x)}</span>`).join(''); return { text: T('ആരെ കാണാനില്ല?', 'Who is missing?'), look: { html: row(0), ask: [L('നോക്കാം', 'Look'), ...seen.map(nm)], text: '👀' }, ask: [L('ആരെ കാണാനില്ല', 'Who is missing')], show: row(1), opts: picks(mix([id, ...others(POOL, seen, 2)]), id), after: [nm(id)] }; } },
-    sort: { n: ['കൊട്ടയിൽ ഇടാം', 'Colour baskets'], tab: 'games', bag: () => [0, 1, 2, 0, 1, 2, 3], round: (i, r) => { const set = i < 3 && r < 3 ? [0, 1, 2] : mix([i, ...others([0, 1, 2, 3], i, 2)]); return { text: T('ഏത് കൊട്ടയിൽ?', 'Which basket?'), ask: [L(COL[i][1], COL[i][0])], show: shape(one(Object.keys(SHAPE)), COL[i][2]), opts: set.map(x => ({ html: basket(COL[x][2]), ok: x === i, say: L(COL[x][1], COL[x][0]) })), after: [L(COL[i][1], COL[i][0])] }; } },
+    sort: { n: ['കൊട്ടയിൽ ഇടാം', 'Colour baskets'], tab: 'games', bag: () => [0, 1, 2, 0, 1, 2, 3], round: (i, r) => { const set = i < 3 && r < 3 ? [0, 1, 2] : mix([i, ...others([0, 1, 2, 3], i, 2)]); return { text: T('ഏത് കൊട്ടയിൽ?', 'Which basket?'), ask: [L(COL[i][1], COL[i][0])], show: `<span class="toy">${shape(one(Object.keys(SHAPE)), COL[i][2])}</span>`, cls: 'three', pull: 'show', opts: set.map(x => ({ html: basket(COL[x][2]), ok: x === i, say: L(COL[x][1], COL[x][0]) })), after: [L(COL[i][1], COL[i][0])] }; } },
     pop: { n: ['ബലൂൺ പൊട്ടിക്കാം', 'Pop the balloons'], tab: 'games', bag: () => [0, 1, 2, 0, 1, 2, 3], round: i => { const k = 2 + rnd(3), rest = others([0, 1, 2, 3], i, 3); return { text: `${T(COL[i][1], COL[i][0])} ${balloon(COL[i][2])}`, ask: [L(COL[i][1], COL[i][0]), L('ബലൂൺ', 'balloons')], cls: 'six', count: k, opts: mix(Array(6).fill(0).map((_, j) => j < k ? i : rest[j % 3])).map(x => ({ html: balloon(COL[x][2]), cls: 'bob', ok: x === i, say: L(COL[x][1], COL[x][0]) })), after: [L('നന്നായി', 'Well done')] }; } },
     memory: { n: ['ഒരുപോലെ രണ്ട്', 'Find the pairs'], tab: 'games', bag: () => [2, 2, 3, 3, 3], keep: true, round: n => { const ids = mix(POOL).slice(0, n); return { text: T('ഒരുപോലെ രണ്ട്', 'Find two the same'), ask: [L('ഒരുപോലെ രണ്ട്', 'Find two the same')], cls: 'cards', pairs: n, opts: mix([...ids, ...ids]).map(id => ({ html: pic(id), cls: 'back', id, say: nm(id) })), after: [L('നന്നായി', 'Well done')] }; } },
-    puzzle: { n: ['ചിത്രം ചേർക്കാം', 'Picture puzzle'], tab: 'games', bag: () => [...'AEFGHLMOSTVW'], round: id => ({ text: T('ഇത് എവിടെ?', 'Where does it go?'), ask: [L('ഇത് എവിടെ', 'Where does it go')], puzzle: id, after: [nm(id)] }) }
+    puzzle: { n: ['ചിത്രം ചേർക്കാം', 'Picture puzzle'], tab: 'games', bag: () => [...'AEFGHLMOSTVW'], round: id => ({ text: T('വലിച്ചു വയ്ക്കാം', 'Pull it to its place'), ask: [L('വലിച്ചു വയ്ക്കാം', 'Pull it to its place')], puzzle: id, after: [nm(id)] }) }
   };
   window.GAMES = GAMES;
   const id = new URLSearchParams(location.search).get('g'), game = GAMES[id] || GAMES.pop, ROUNDS = 5;
@@ -65,9 +65,64 @@
     $('start').hidden = $('end').hidden = true; $('play').hidden = false; next();
   }
   function next() { item = bag[r % bag.length]; cur = game.round(item, r); draw(); }
+  /* ---- dragging: the child pulls a thing with one finger and it snaps in when it is near the place ---- */
+  let held = null; // the thing under the finger
+  document.addEventListener('touchmove', e => { if (held && e.cancelable) e.preventDefault(); }, { passive: false }); // the page stays still
+  const mid = e => { const q = e.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2, w: q.width, h: q.height, l: q.left, t: q.top }; };
+  /* places(): [{ el, ok }]. done(place) runs after the thing has snapped into a right place, miss(place) when it was let go on a wrong one. */
+  function drag(node, places, done, miss, shrink) {
+    node.classList.add('drag'); let id = null, x0 = 0, y0 = 0, dx = 0, dy = 0, moved = false, home = null;
+    const lit = t => places().forEach(p => p.el.classList.toggle('near', p === t || (t && p.el === t.el)));
+    const aim = e => { // the place under the finger, else the nearest one within reach
+      const c = { x: home.x + dx, y: home.y + dy }; let best = null, far = 1e9;
+      places().forEach(p => { const m = mid(p.el), inside = e.clientX > m.l && e.clientX < m.l + m.w && e.clientY > m.t && e.clientY < m.t + m.h, d = inside ? 0 : Math.hypot(m.x - c.x, m.y - c.y); if (d < far && (inside || d < Math.max(70, Math.max(m.w, m.h) * .6))) { far = d; best = p; } });
+      return best;
+    };
+    const set = (x, y, k, ms) => { node.style.transition = ms ? `transform ${ms}ms ease-out, opacity ${ms}ms` : 'none'; node.style.transform = `translate(${x}px, ${y}px) scale(${k})`; };
+    const back = () => { set(0, 0, 1, 330); setTimeout(() => { if (held !== node) { node.classList.remove('held'); node.style.transform = node.style.transition = ''; } }, 340); };
+    node.addEventListener('pointerdown', e => {
+      if (locked || held || id !== null || e.button > 0 || node.classList.contains('good')) return;
+      id = e.pointerId; x0 = e.clientX; y0 = e.clientY; dx = dy = 0; moved = false; node.style.transition = node.style.transform = ''; home = mid(node); held = node; stopHand();
+      try { node.setPointerCapture(id); } catch (_) {}
+    });
+    node.addEventListener('pointermove', e => {
+      if (e.pointerId !== id) return; dx = e.clientX - x0; dy = e.clientY - y0;
+      if (!moved && Math.hypot(dx, dy) < 9) return;
+      if (!moved) { moved = true; node.classList.add('held'); tone(440, 0, .09, .08); }
+      set(dx, dy, 1.06); lit(aim(e));
+    });
+    const up = e => {
+      if (e.pointerId !== id) return; id = null; held = null; lit(null);
+      if (!moved) return; // a plain tap: the click does its work
+      node.dragged = true; setTimeout(() => { node.dragged = false; }, 60);
+      const p = e.type === 'pointerup' && !locked ? aim(e) : null;
+      if (!p || !p.ok) { back(); if (p && miss) miss(p); return; }
+      const m = mid(p.el), me = token; locked = true; set(m.x - home.x, m.y - home.y, shrink || 1, 150); if (shrink) node.style.opacity = '.2';
+      setTimeout(() => { if (me !== token) return; locked = false; node.classList.remove('held'); done(p, true); }, 160);
+    };
+    node.addEventListener('pointerup', up); node.addEventListener('pointercancel', up);
+  }
+  /* a hand shows the pull once, in the first round */
+  let handNode = null; function stopHand() { if (handNode) { handNode.remove(); handNode = null; } }
+  function hand(from, to) {
+    stopHand(); const me = token;
+    setTimeout(() => {
+      if (me !== token || held || !from.isConnected || !Element.prototype.animate) return; stopHand();
+      const a = mid(from), b = mid(to), h = handNode = document.createElement('div'); h.className = 'hand'; h.textContent = '👆'; h.style.left = a.x - 20 + 'px'; h.style.top = a.y - 6 + 'px'; document.body.append(h);
+      h.animate([{ transform: 'translate(0,0)', opacity: 0 }, { transform: 'translate(0,0)', opacity: 1, offset: .15 }, { transform: `translate(${b.x - a.x}px,${b.y - a.y}px)`, opacity: 1, offset: .8 }, { transform: `translate(${b.x - a.x}px,${b.y - a.y}px)`, opacity: 0 }], { duration: 1900, iterations: 2, easing: 'ease-in-out' }).onfinish = () => { if (handNode === h) stopHand(); };
+    }, 900);
+  }
+  /* the puzzle's piece and its four places always fit on the screen together */
+  function fit() {
+    const w = innerWidth, h = innerHeight, side = w > h && h < 600, k = cur && cur.wide ? 210 / 145 : 140 / 145;
+    const s = side ? Math.min((h - 112) / 2, (w * .55) / 2 / k) : Math.min((h - 238) / 3, (Math.min(w, 760) - 27) / 2 / k);
+    $('play').style.setProperty('--h', Math.max(70, Math.min(210, Math.floor(s))) + 'px'); $('play').style.setProperty('--k', k);
+  }
+  addEventListener('resize', fit);
+
   async function draw() {
     const me = ++token; misses = 0; open = null; left = cur.count || cur.pairs || 1; locked = true; stars();
-    const box = $('opts'), show = $('show'); box.className = 'opts ' + (cur.cls || ''); box.innerHTML = ''; show.innerHTML = cur.show || '';
+    const box = $('opts'), show = $('show'); $('play').className = cur.puzzle ? 'puz' : ''; stopHand(); held = null; box.className = 'opts ' + (cur.cls || ''); box.innerHTML = ''; show.innerHTML = cur.show || '';
     if (cur.look) {
       $('text').innerHTML = `<em>${cur.look.text}</em>`; show.innerHTML = cur.look.html;
       await said(cur.look.ask, 3200, 9000); if (me !== token) return;
@@ -77,8 +132,14 @@
     if (cur.puzzle) return puzzle();
     cur.opts.forEach((o, i) => {
       const b = document.createElement('button'); b.className = 'opt ' + (o.cls || ''); b.innerHTML = o.html; if (o.s) b.style.setProperty('--s', o.s); if (o.cls === 'bob') b.style.animationDelay = -i * .7 + 's';
-      b.addEventListener('click', () => tap(o, b)); o.b = b; box.append(b);
+      b.addEventListener('click', () => { if (!b.dragged) tap(o, b); }); o.b = b; box.append(b);
     });
+    if (cur.pull === 'show') { // the shape goes to a basket
+      const n = show.firstElementChild; drag(n, () => cur.opts.map(o => ({ el: o.b, ok: o.ok, o })), p => tap(p.o, p.el), p => tap(p.o, p.el), .35); if (!r) hand(n, cur.opts.find(o => o.ok).b);
+    }
+    if (cur.pull === 'opts') { // the carrots go to the rabbit
+      const goal = show.firstElementChild; cur.opts.forEach(o => drag(o.b, () => [{ el: goal, ok: true }], () => { o.b.classList.add('eaten'); goal.classList.remove('munch'); void goal.offsetWidth; goal.classList.add('munch'); tap(o, o.b); }, null, .25)); if (!r) hand(cur.opts[1].b, goal);
+    }
     locked = false; speak(cur.ask);
   }
   function wrong(b, say, good) {
@@ -90,7 +151,8 @@
     if (locked || b.classList.contains('good') || b.classList.contains('gone')) return;
     if (cur.pairs) return flip(o, b);
     if (!o.ok) return wrong(b, o.say, cur.opts.filter(x => x.ok && !x.b.classList.contains('good')).map(x => x.b));
-    b.classList.remove('hint', 'no', 'bob'); b.classList.add('good'); yes(); left--;
+    b.classList.remove('hint', 'no', 'bob'); b.classList.add('good'); yes(); left--; stopHand();
+    if (cur.pull === 'show') { const n = $('show').firstElementChild; if (n && !n.style.transform) { const a = mid(n), c = mid(b); n.style.transition = 'transform .3s ease-in, opacity .3s'; n.style.transform = `translate(${c.x - a.x}px, ${c.y - a.y}px) scale(.35)`; n.style.opacity = '.2'; } }
     if (cur.count && left) return void speak([num(cur.count - left)]);
     win(cur.count ? [num(cur.count), G, ...cur.after] : cur.after);
   }
@@ -103,14 +165,19 @@
     const me = token; locked = true; await wait(1300); if (me !== token) return; [a.b, b].forEach(x => x.classList.add('back')); locked = false;
   }
   function puzzle() {
-    const id = cur.puzzle, wide = 'EFHMVW'.includes(id), box = $('opts'), quarter = i => pic(id).replace('viewBox="0 0 420 290"', wide ? `viewBox="${i % 2 * 210} ${(i >> 1) * 145} 210 145"` : `viewBox="${70 + i % 2 * 140} ${(i >> 1) * 145} 140 145"`);
-    const bd = document.createElement('div'); bd.className = 'board' + (wide ? '' : ' tall'); box.append(bd); let order = mix([0, 1, 2, 3]);
+    const id = cur.puzzle, wide = cur.wide = 'EFHMVW'.includes(id), box = $('opts'), quarter = i => pic(id).replace('viewBox="0 0 420 290"', wide ? `viewBox="${i % 2 * 210} ${(i >> 1) * 145} 210 145"` : `viewBox="${70 + i % 2 * 140} ${(i >> 1) * 145} 140 145"`);
+    const bd = document.createElement('div'); bd.className = 'board'; box.append(bd); fit(); let order = mix([0, 1, 2, 3]);
     slots = [0, 1, 2, 3].map(i => { const s = document.createElement('button'); s.className = 'slot'; s.setAttribute('aria-label', 'place ' + (i + 1)); s.innerHTML = quarter(i); bd.append(s); s.addEventListener('click', () => put(i, s)); return s; });
-    const piece = () => { $('show').innerHTML = order.length ? `<span class="piece${wide ? '' : ' tall'}">${quarter(order[0])}</span>` : ''; };
+    const piece = () => {
+      $('show').innerHTML = order.length ? `<span class="piece">${quarter(order[0])}</span>` : ''; if (!order.length) return;
+      const n = $('show').firstElementChild, i = order[0];
+      drag(n, () => slots.map((el, j) => ({ el, j, ok: j === i })).filter(p => !p.el.classList.contains('good')), p => put(p.j, p.el), p => put(p.j, p.el));
+      if (!r && order.length === 4) hand(n, slots[i]);
+    };
     function put(i, s) {
       if (locked || s.classList.contains('good')) return;
       if (i !== order[0]) return wrong(s, null, [slots[order[0]]]);
-      s.classList.remove('hint'); s.classList.add('good'); yes(); misses = 0; order = order.slice(1); piece();
+      stopHand(); s.classList.remove('hint'); s.classList.add('good'); yes(); misses = 0; order = order.slice(1); piece();
       if (!order.length) win(cur.after);
     }
     piece(); window.__piece = () => order[0]; locked = false; speak(cur.ask);
