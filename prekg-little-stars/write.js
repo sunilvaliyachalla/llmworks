@@ -28,8 +28,8 @@
   /* road, colour already laid, arrows still to come, then the ladybird */
   function draw() {
     const all = lines.map(l => path(l, 0)).join(''), st = 'fill="none" stroke-linecap="round" stroke-linejoin="round"';
-    let ar = ''; const cur = lines[si];
-    if (cur && !won) { const gap = Math.max(4, Math.round(64 / (14 * k))); for (let i = Math.floor(pos) + gap; i < cur.length - 1; i += gap) { const a = cur[i - 1], b = cur[i + 1], g = Math.atan2(b[1] - a[1], b[0] - a[0]) * 57.3; ar += `<path d="M-7 -8 L6 0 L-7 8" transform="translate(${X(cur[i]).toFixed(1)} ${Y(cur[i]).toFixed(1)}) rotate(${g.toFixed(0)})"/>`; } }
+    let ar = ''; const cur = lines[si], seen = [];
+    if (cur && !won) { const gap = Math.max(4, Math.round(64 / (14 * k))); for (let i = Math.floor(pos) + gap; i < cur.length - 1; i += gap) { const a = cur[i - 1], b = cur[i + 1], g = Math.atan2(b[1] - a[1], b[0] - a[0]) * 57.3, x = X(cur[i]), y = Y(cur[i]); if (seen.some(q => Math.hypot(q[0] - x, q[1] - y) < 22)) continue; /* on the way back only the first arrow shows */ seen.push([x, y]); ar += `<path d="M-7 -8 L6 0 L-7 8" transform="translate(${X(cur[i]).toFixed(1)} ${Y(cur[i]).toFixed(1)}) rotate(${g.toFixed(0)})"/>`; } }
     svg.innerHTML = `<path d="${all}" ${st} stroke="#74c0fc" stroke-width="${road + 8}"/><path d="${all}" ${st} stroke="#e7f5ff" stroke-width="${road}"/>` +
       `<path id="paint" d="" ${st} stroke="${hue()}" stroke-width="${road - 4}"/><g fill="none" stroke="#1c7ed6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${ar}</g>` +
       (cur && !won && lines.length > 1 ? lines.map((l, i) => i > si ? `<g><circle cx="${X(l[0])}" cy="${Y(l[0])}" r="13" fill="#fff" stroke="#2b8a3e" stroke-width="4"/><text x="${X(l[0])}" y="${Y(l[0]) + 6}" font-size="17" font-weight="800" text-anchor="middle" fill="#2b8a3e">${i + 1}</text></g>` : '').join('') : '') +

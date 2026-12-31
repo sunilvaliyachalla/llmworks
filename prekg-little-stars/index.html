@@ -34,7 +34,7 @@
   @keyframes come { from { transform: scale(.7); opacity: 0; } } @keyframes hello { 40% { transform: scale(1.25) rotate(-6deg); } }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
-<script>/* open the newest copy */(()=>{const B=15;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
+<script>/* open the newest copy */(()=>{const B=16;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
 </head>
 <body>
 <main>
@@ -48,8 +48,8 @@
   </nav>
   <div id="panels"></div>
 </main>
-<script src="pics.js?v=15"></script>
-<script src="songs.js?v=15"></script>
+<script src="pics.js?v=16"></script>
+<script src="songs.js?v=16"></script>
 <script>
 (() => {
   const C = { malayalam: '#d6336c', english: '#1c7ed6', maths: '#2b8a3e', poems: '#9c36b5', games: '#d9480f' }, LIGHT = { malayalam: '#ffdeeb', english: '#d0ebff', maths: '#d3f9d8', poems: '#f3d9fa', games: '#ffe8cc' };
