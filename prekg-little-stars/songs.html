@@ -37,7 +37,7 @@
   .plain .line span.on { background: none; color: #0b57d0; }
   .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-top: 12px; }
 </style>
-<script>/* open the newest copy */(()=>{const B=16;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
+<script>/* open the newest copy */(()=>{const B=17;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
 </head>
 <body>
 <div class="wrap">
@@ -56,13 +56,14 @@
   <div class="pic" id="pic"></div>
   <div id="lines"></div>
 </div>
-<script src="ml/clips.js?v=16"></script>
-<script src="voice.js?v=16"></script>
-<script src="songs.js?v=16"></script>
+<script src="ml/clips.js?v=17"></script>
+<script src="voice.js?v=17"></script>
+<script src="songs.js?v=17"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id), S = window.SONGS;
-  let k = Math.max(0, S.findIndex(s => s.id === new URLSearchParams(location.search).get('s')));
+  const want = new URLSearchParams(location.search).get('s'); if (want && !S.some(s => s.id === want)) location.replace('./#poems'); // an old link to a hidden song
+  let k = Math.max(0, S.findIndex(s => s.id === want));
   let song, ev = [], ctx = null, out = null, timer = 0, raf = 0, t0 = 0, at = 0, playing = false, reading = 0, roman = false;
   const SEMI = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
   function notes(str) {

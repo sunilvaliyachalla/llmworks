@@ -110,3 +110,6 @@ window.SONGS = [
  [['Nine,','x1'],['ten,','x1'],['a big','x1'],['fat','x.5'],['hen!','x1.5']]
 ]}
 ];
+/* Hidden for now: no free recording by a real singer was found for these. Take an id out of the list to bring the song back. */
+const HIDDEN = ['kutti', 'maveli', 'abc', 'mary', 'row', 'london', 'rain', 'buckle'];
+window.SONGS = window.SONGS.filter(s => !HIDDEN.includes(s.id));
