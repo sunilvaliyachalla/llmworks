@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Little Stars: പാട്ടുകൾ, Poems</title>
+<link rel="icon" href="icon.svg">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  body { margin: 0; min-height: 100vh; font-family: "Noto Sans Malayalam", "Nunito", system-ui, sans-serif; color: #1f2d3d; background: linear-gradient(180deg, #fde7f3, #fff6fb 50%, #e8f7ff) fixed; touch-action: manipulation; }
+  body.plain { background: #fff; }
+  button, a { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 8px 10px 60vh; }
+  .top { position: sticky; top: 0; z-index: 5; padding-top: 6px; }
+  .bar { display: grid; grid-template-columns: 56px 1fr 56px; gap: 8px; align-items: center; background: #fff; border-radius: 26px; padding: 8px; box-shadow: 0 8px 22px rgba(34,71,114,.16); }
+  .ic { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; background: #eef6ff; border: 2px solid #d5e6fa; font-size: 1.8rem; text-decoration: none; padding: 0; }
+  h1 { margin: 0; text-align: center; font-size: clamp(1.15rem, 5vw, 1.9rem); line-height: 1.35; }
+  .by { display: block; font-size: .95rem; font-weight: 600; color: #5f6c80; }
+  .play { display: flex; justify-content: center; gap: 14px; margin-top: 10px; }
+  .play button { width: 112px; height: 104px; border-radius: 28px; border: 0; background: #c2255c; color: #fff; font-size: 3.2rem; line-height: 1; box-shadow: 0 6px 0 #8b1741; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .play button small { font-size: 1rem; font-weight: 800; line-height: 1.4; }
+  .play #say { background: #1c7ed6; box-shadow: 0 6px 0 #0f5796; }
+  .play button.on { background: #f08c00; box-shadow: 0 6px 0 #a85f00; }
+  .plain .play button { background: #34495e; box-shadow: 0 5px 0 #1f2d3d; }
+  .stand { text-align: center; font-size: 1.15rem; font-weight: 700; margin: 12px 0 0; }
+  .pic { text-align: center; font-size: 5rem; line-height: 1.2; margin-top: 8px; }
+  .note { display: none; margin-top: 10px; background: #fff3bf; border: 2px solid #fcc419; border-radius: 18px; padding: 10px 14px; line-height: 1.5; }
+  .note.on { display: block; }
+  .line { padding: 9px 12px; margin-top: 8px; border-radius: 22px; background: rgba(255,255,255,.75); font-size: clamp(1.5rem, 6.6vw, 2.7rem); line-height: 1.5; font-weight: 700; text-align: center; scroll-margin: 270px 0 120px; }
+  .line.on { background: #ffe066; }
+  .line span { border-radius: 12px; padding: 0 3px; }
+  .line span.on { background: #c2255c; color: #fff; }
+  .plain .line { background: #fff; padding: 5px 8px; margin-top: 4px; }
+  .plain .line.on { background: #eef2f6; }
+  .plain .line span.on { background: none; color: #0b57d0; }
+  .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-top: 12px; }
+</style>
+<script>/* open the newest copy */(()=>{const B=6;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div class="bar">
+    <a class="ic" href="./#poems" aria-label="Home">🏠</a>
+    <h1 id="title"></h1>
+    <button class="ic" id="next" aria-label="Next song">➡️</button>
+  </div>
+  <div class="play">
+    <button id="tune" aria-label="Play the tune"><span>▶️</span><small id="tuneName"></small></button>
+    <button id="say" aria-label="Say the words"><span>🗣️</span><small id="sayName"></small></button>
+    <button id="script" hidden aria-label="English letters"><span>A</span><small>English</small></button>
+  </div></div>
+  <p class="note" id="note" role="status"></p>
+  <p class="stand" id="stand" hidden>നമുക്കെല്ലാവർക്കും എഴുന്നേറ്റു നേരെ നിൽക്കാം.</p>
+  <div class="pic" id="pic"></div>
+  <div id="lines"></div>
+</div>
+<script src="ml/clips.js?v=6"></script>
+<script src="voice.js?v=6"></script>
+<script src="songs.js?v=6"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), S = window.SONGS;
+  let k = Math.max(0, S.findIndex(s => s.id === new URLSearchParams(location.search).get('s')));
+  let song, ev = [], ctx = null, out = null, timer = 0, raf = 0, t0 = 0, at = 0, playing = false, reading = 0, roman = false;
+  const SEMI = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
+  function notes(str) {
+    return str.split(/\s+/).map(n => {
+      const m = /^([a-gx_])(#?)([',]?)([\d.]*)$/.exec(n);
+      if (!m) throw new Error('note ' + n);
+      const f = m[1] in SEMI ? 261.63 * Math.pow(2, (SEMI[m[1]] + (m[2] ? 1 : 0) + (m[3] === "'" ? 12 : m[3] === ',' ? -12 : 0)) / 12) : 0;
+      return { f, d: m[4] ? parseFloat(m[4]) : 1, x: m[1] === 'x' };
+    });
+  }
+  function build() {
+    ev = []; let b = 0;
+    song.lines.forEach((ws, i) => ws.forEach((w, j) => { if (j === 0 && song.beatOnly) b = Math.ceil(b); notes(w[1]).forEach(n => { ev.push({ b, d: n.d, f: n.f, x: n.x, i, j }); b += n.d; }); }));
+    song.total = b;
+  }
+  function open(n) {
+    halt(); k = (n + S.length) % S.length; song = S[k];
+    song.beatOnly = song.lines[0][0][1][0] === 'x'; build();
+    document.body.classList.toggle('plain', !!song.plain);
+    history.replaceState(null, '', '?s=' + song.id);
+    $('title').innerHTML = ''; $('title').append(song.title); const by = document.createElement('span'); by.className = 'by'; by.textContent = song.by; $('title').append(by);
+    $('pic').textContent = song.emoji || ''; $('stand').hidden = !song.plain; $('say').hidden = !!song.plain; $('script').hidden = !song.plain;
+    $('tuneName').textContent = song.beatOnly ? (song.group === 'ml' ? 'താളം' : 'Beat') : (song.group === 'ml' ? 'ഈണം' : 'Tune');
+    $('sayName').textContent = song.group === 'ml' ? 'വായിക്കൂ' : 'Say';
+    $('note').classList.remove('on'); draw(); scrollTo(0, 0);
+  }
+  function draw() {
+    $('lines').innerHTML = '';
+    song.lines.forEach((ws, i) => {
+      const p = document.createElement('div'); p.className = 'line';
+      ws.forEach((w, j) => { if (j) p.append(' '); const s = document.createElement('span'); s.textContent = roman && w[2] ? w[2] : w[0]; p.append(s); });
+      if (!song.plain) p.addEventListener('click', () => { halt(); play(ev.findIndex(e => e.i === i)); });
+      $('lines').append(p);
+    });
+  }
+  let litL = -1, litW = -1;
+  function light(i, j) {
+    if (i === litL && j === litW) return;
+    const L = $('lines').children;
+    if (i !== litL) { [...L].forEach((l, n) => l.classList.toggle('on', n === i)); if (i >= 0) L[i].scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    document.querySelectorAll('.line span.on').forEach(s => s.classList.remove('on'));
+    if (i >= 0 && j >= 0) L[i].children[j].classList.add('on');
+    litL = i; litW = j;
+  }
+  function tone(f, t, d) {
+    const g = ctx.createGain(); g.connect(out);
+    [[1, 'triangle', .5], [2, 'sine', .16], [3, 'sine', .06]].forEach(([m, w, v]) => { const o = ctx.createOscillator(), a = ctx.createGain(); o.type = w; o.frequency.value = f * m; a.gain.value = v; o.connect(a); a.connect(g); o.start(t); o.stop(t + d + .12); });
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.5, t + .02); g.gain.setTargetAtTime(.36, t + .03, .12); g.gain.setTargetAtTime(.0001, t + d * .92, .035);
+  }
+  function drum(t, strong) {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(strong ? 190 : 330, t); o.frequency.exponentialRampToValueAtTime(strong ? 85 : 220, t + .09);
+    g.gain.setValueAtTime(strong ? .55 : .22, t); g.gain.exponentialRampToValueAtTime(.001, t + (strong ? .22 : .1)); o.connect(g); g.connect(out); o.start(t); o.stop(t + .25);
+  }
+  function play(from) {
+    stopRead();
+    try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); } catch (_) { return; }
+    out = ctx.createGain(); out.gain.value = .8; out.connect(ctx.destination);
+    let n = from; const base = ev[from].b, beat = song.beat; t0 = ctx.currentTime + .15 - base * beat; playing = true;
+    let tick = Math.ceil(base);
+    $('tune').classList.add('on'); $('tune').firstChild.textContent = '⏸️';
+    const fill = () => {
+      while (n < ev.length && t0 + ev[n].b * beat < ctx.currentTime + .5) { const e = ev[n++]; if (e.f) tone(e.f, t0 + e.b * beat, e.d * beat); }
+      if (song.beatOnly) while (tick < song.total && t0 + tick * beat < ctx.currentTime + .5) { drum(t0 + tick * beat, ev.some(e => e.b === tick && e.j === 0) || tick % 2 === 0); tick++; }
+    };
+    fill(); timer = setInterval(fill, 120);
+    const show = () => {
+      if (!playing) return;
+      const b = (ctx.currentTime - t0) / beat; if (b >= song.total + .5) { at = 0; return halt(); }
+      let c = null; for (const e of ev) { if (e.b <= b) c = e; else break; }
+      if (c) { at = ev.findIndex(e => e.i === c.i); light(c.i, c.j); }
+      raf = requestAnimationFrame(show);
+    };
+    raf = requestAnimationFrame(show);
+  }
+  function halt() {
+    playing = false; clearInterval(timer); cancelAnimationFrame(raf);
+    if (out) { try { out.gain.setTargetAtTime(0, ctx.currentTime, .03); const o = out; setTimeout(() => o.disconnect(), 200); } catch (_) {} out = null; }
+    $('tune').classList.remove('on'); $('tune').firstChild.textContent = '▶️'; light(-1, -1);
+    stopRead();
+  }
+  function stopRead() { reading++; LSVoice.stop(); $('say').classList.remove('on'); }
+  $('tune').addEventListener('click', () => { if (playing) { const a = at; halt(); at = song.plain ? 0 : a; } else play(at); });
+  $('say').addEventListener('click', async () => {
+    if ($('say').classList.contains('on')) return halt();
+    halt(); at = 0; const me = reading; $('say').classList.add('on');
+    for (let i = 0; i < song.lines.length; i++) {
+      light(i, -1);
+      const ok = await LSVoice.say({ t: song.lines[i].map(w => w[0]).join(' ').replace(/- /g, ''), l: song.group === 'ml' ? 'ml' : 'en' });
+      if (me !== reading) return;
+      if (ok === false) { $('note').textContent = song.group === 'ml' ? '🔇 ഈ ഫോണിൽ മലയാളം വായിക്കുന്ന ശബ്ദം ഇല്ല. താളത്തിനൊപ്പം ടീച്ചർ പാടിക്കൊടുക്കൂ.' : '🔇 ശബ്ദം കിട്ടിയില്ല. ഫോണിന്റെ ശബ്ദം കൂട്ടി വീണ്ടും തൊടൂ.'; $('note').classList.add('on'); break; }
+    }
+    halt();
+  });
+  $('script').addEventListener('click', () => { roman = !roman; $('script').firstChild.textContent = roman ? 'അ' : 'A'; $('script').lastChild.textContent = roman ? 'മലയാളം' : 'English'; const p = playing; draw(); litL = litW = -1; if (!p) light(-1, -1); });
+  $('next').addEventListener('click', () => { at = 0; open(k + 1); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) halt(); });
+  open(k);
+})();
+</script>
+</body>
+</html>

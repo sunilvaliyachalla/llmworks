@@ -678,7 +678,7 @@
   }
   @media (max-width: 420px) { .mode-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } .board-inner { height: 290px; } }
 </style>
-<script>/* open the newest copy */(()=>{const B=5;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],"voice.js?v=2","voice.js","ml/clips.js"].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
+<script>/* open the newest copy */(()=>{const B=6;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
 </head>
 <body>
 <div class="sky-layer" aria-hidden="true">
@@ -895,8 +895,8 @@
   </main>
 </div>
 
-<script src="ml/clips.js"></script>
-<script src="voice.js"></script>
+<script src="ml/clips.js?v=6"></script>
+<script src="voice.js?v=6"></script>
 <script>
 (() => {
   /* =========================================================
@@ -1103,6 +1103,8 @@
     miniSlate: false
   };
 
+  const only = new URLSearchParams(location.search).get('m'); // from a tab: ?m=abcd shows only that part
+  if (only in state.index) { state.mode = only; document.querySelector('.mode-tabs').style.display = 'none'; }
   try {
     const saved = JSON.parse(localStorage.getItem('prekg_studio_v1') || 'null');
     if (saved) {
@@ -3063,6 +3065,7 @@
      13. INIT
      ========================================================= */
   el.starCount.textContent = state.stars;
+  el.modeTabs.forEach(t => { const on = t.dataset.mode === state.mode; t.classList.toggle('active', on); t.setAttribute('aria-selected', String(on)); });
   renderAllSwatches();
   renderMiniSwatches();
   resizeCanvases();
