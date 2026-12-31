@@ -9,29 +9,36 @@
 <link rel="icon" href="icon.svg">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
-  body { margin: 0; min-height: 100vh; font-family: "Noto Sans Malayalam", "Nunito", system-ui, sans-serif; color: #1f2d3d; background: linear-gradient(180deg, #cbeeff, #eef9ff 50%, #dff6e4) fixed; }
-  main { max-width: 1000px; margin: 0 auto; padding: 10px 10px 40px; }
+  body { margin: 0; min-height: 100vh; font-family: "Noto Sans Malayalam", "Nunito", system-ui, sans-serif; color: #1f2d3d; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: #cdefff url(sky.svg) bottom / cover no-repeat; }
+  main { max-width: 1000px; margin: 0 auto; padding: 6px 10px 90px; }
   button { font: inherit; cursor: pointer; }
+  h1 { margin: 0 0 6px; text-align: center; font-size: 2.1rem; line-height: 1.25; font-weight: 900; letter-spacing: .02em; -webkit-text-stroke: 5px #fff; paint-order: stroke fill; } h1 span:nth-child(5n+1) { color: #e03131; } h1 span:nth-child(5n+2) { color: #e67700; } h1 span:nth-child(5n+3) { color: #2b8a3e; } h1 span:nth-child(5n+4) { color: #1971c2; } h1 span:nth-child(5n) { color: #9c36b5; }
   .tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 9px; }
-  .tab { grid-column: span 2; min-height: 104px; border: 4px solid transparent; border-radius: 28px; color: #fff; font-weight: 800; font-size: 1.15rem; line-height: 1.25; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 6px 0 rgba(0,0,0,.2); padding: 2px; }
-  .tab i { font-style: normal; font-size: 2.7rem; line-height: 1.15; white-space: nowrap; }
+  .tab { grid-column: span 2; min-height: 104px; border: 5px solid #fff; border-radius: 30px; color: #fff; font-weight: 800; font-size: 1.15rem; line-height: 1.25; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 6px 0 rgba(0,0,0,.22); padding: 0; }
+  .tab i { font-style: normal; font-size: 2.7rem; line-height: 1.15; white-space: nowrap; text-shadow: 0 3px 0 rgba(0,0,0,.18); }
   .tab:nth-child(n+4) { grid-column: span 3; }
-  .tab.on { border-color: #ffd43b; box-shadow: 0 0 0 4px #1f2d3d; }
+  .tab.on { border-color: #ffe066; box-shadow: 0 0 0 5px #1f2d3d; } .tab.on i { animation: hello .5s; }
   @media (min-width: 720px) { .tabs { grid-template-columns: repeat(5, 1fr); } .tab, .tab:nth-child(n+4) { grid-column: span 1; } }
-  .malayalam { background: #d6336c; } .english { background: #1c7ed6; } .maths { background: #2b8a3e; } .poems { background: #9c36b5; } .games { background: #d9480f; }
-  .panel { display: none; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 13px; margin-top: 16px; }
+  .malayalam { background: linear-gradient(160deg, #f06595, #c2255c); } .english { background: linear-gradient(160deg, #339af0, #1864ab); } .maths { background: linear-gradient(160deg, #40a84f, #237032); } .poems { background: linear-gradient(160deg, #b45fd0, #862e9c); } .games { background: linear-gradient(160deg, #f76707, #c23a05); }
+  .panel { display: none; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 14px; margin-top: 16px; }
   .panel.on { display: grid; }
-  .card { min-height: 158px; border-radius: 32px; background: #fff; color: #1f2d3d; text-decoration: none; font-weight: 800; font-size: 1.12rem; line-height: 1.35; text-align: center; overflow-wrap: anywhere; padding: 10px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 5px solid var(--c); box-shadow: 0 7px 0 var(--c); }
+  .card { position: relative; min-height: 166px; border-radius: 34px; background: linear-gradient(180deg, #fff 55%, var(--l)); color: #1f2d3d; text-decoration: none; font-weight: 800; font-size: 1.12rem; line-height: 1.3; text-align: center; overflow-wrap: anywhere; padding: 10px 4px 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 5px solid var(--c); box-shadow: 0 7px 0 var(--c); }
+  .on .card { animation: come .3s backwards; } .card:nth-child(2n) { animation-delay: .05s; } .card:nth-child(3n) { animation-delay: .1s; }
   .card:active { transform: translateY(5px); box-shadow: 0 2px 0 var(--c); }
-  .card span { font-size: 4rem; line-height: 1.2; white-space: nowrap; }
+  .card span { font-size: 4rem; line-height: 1.2; white-space: nowrap; } .card span.abc { font-size: 5rem; line-height: 1.12; color: var(--c); font-weight: 900; } .card svg { width: 134px; height: 96px; display: block; }
+  .card em { position: absolute; right: 9px; top: 7px; font-style: normal; font-size: 2.1rem; line-height: 1; }
   .card small { font-weight: 600; font-size: .92rem; color: #5f6c80; }
   .card.wide { grid-column: 1 / -1; min-height: 120px; font-size: 1.7rem; }
   .card.long { font-size: 1rem; }
+  @keyframes come { from { transform: scale(.7); opacity: 0; } } @keyframes hello { 40% { transform: scale(1.25) rotate(-6deg); } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
-<script>/* open the newest copy */(()=>{const B=14;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
+<script>/* open the newest copy */(()=>{const B=15;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
 </head>
 <body>
 <main>
+  <h1 aria-label="Little Stars">⭐ <span>L</span><span>i</span><span>t</span><span>t</span><span>l</span><span>e</span> <span>S</span><span>t</span><span>a</span><span>r</span><span>s</span> ⭐</h1>
   <nav class="tabs" id="tabs" role="tablist" aria-label="Little Stars">
     <button class="tab malayalam" role="tab" data-tab="malayalam"><i>അ</i>മലയാളം</button>
     <button class="tab english" role="tab" data-tab="english"><i>A</i>English</button>
@@ -41,24 +48,27 @@
   </nav>
   <div id="panels"></div>
 </main>
-<script src="songs.js?v=14"></script>
+<script src="pics.js?v=15"></script>
+<script src="songs.js?v=15"></script>
 <script>
 (() => {
-  const C = { malayalam: '#d6336c', english: '#1c7ed6', maths: '#2b8a3e', poems: '#9c36b5', games: '#d9480f' };
+  const C = { malayalam: '#d6336c', english: '#1c7ed6', maths: '#2b8a3e', poems: '#9c36b5', games: '#d9480f' }, LIGHT = { malayalam: '#ffdeeb', english: '#d0ebff', maths: '#d3f9d8', poems: '#f3d9fa', games: '#ffe8cc' };
+  /* [page, big picture (=X is our own drawing X, a letter is drawn as text), small sign, name] */
   const T = {
-    malayalam: [['tap.html?l=ml&s=abc', '👆 അ', 'അക്ഷരം കേൾക്കാം'], ['studio.html?m=swaraksharam', '✏️ അ', 'അക്ഷരം എഴുതാം'], ['tap.html?l=ml&s=day', '☀️ 🌙', 'ദിവസങ്ങൾ'], ['games.html?g=mlfind', '🔎 അ', 'അക്ഷരം എവിടെ?'], ['games.html?g=mlpic', '🐘 🐭', 'ചിത്രം എവിടെ?']],
-    english: [['tap.html?l=en&s=abc', '👆 A', 'Hear A B C'], ['studio.html?m=abcd', '✏️ A', 'Write A B C'], ['studio.html?m=atoz', '🖍️ 🍎', 'Colour A to Z'], ['tap.html?l=en&s=day', '☀️ 🌙', 'Days'], ['games.html?g=enfind', '🔎 A', 'Find the letter'], ['games.html?g=enpic', '🍎 🐱', 'A for Apple']],
-    maths: [['tap.html?s=num', '👆 1', '1 2 3 കേൾക്കാം'], ['studio.html?m=numbers', '✏️ 1', '1 2 3 എഴുതാം'], ['games.html?g=count', '🍎 ❓', 'എത്ര?'], ['games.html?g=feed', '🐰 🥕', 'കാരറ്റ് കൊടുക്കാം'], ['games.html?g=more', '🍇 🍇', 'കൂടുതൽ എവിടെ?'], ['games.html?g=size', '🐘 🐭', 'വലുത്, ചെറുത്'], ['games.html?g=shapes', '🔵 🟥', 'രൂപങ്ങൾ'], ['games.html?g=pattern', '🔴 🔵', 'അടുത്തത് ഏത്?']],
+    malayalam: [['tap.html?l=ml&s=abc', 'അ', '👆', 'അക്ഷരം കേൾക്കാം'], ['write.html?s=ml', 'ആ', '🐞', 'അക്ഷരം എഴുതാം'], ['studio.html?m=mlcol', '=E', '🖍️', 'കളറിങ്'], ['games.html?g=mlfind', 'ഇ', '🔎', 'അക്ഷരം എവിടെ?'], ['games.html?g=mlpic', '🐪', '❓', 'ചിത്രം എവിടെ?'], ['tap.html?l=ml&s=day', '☀️ 🌙', '', 'ദിവസങ്ങൾ']],
+    english: [['tap.html?l=en&s=abc', 'A', '👆', 'Hear A B C'], ['write.html?s=en', 'B', '🐞', 'Write A B C'], ['studio.html?m=atoz', '=A', '🖍️', 'Colour A to Z'], ['games.html?g=enfind', 'C', '🔎', 'Find the letter'], ['games.html?g=enpic', '=C', '❓', 'A for Apple'], ['tap.html?l=en&s=day', '☀️ 🌙', '', 'Days']],
+    maths: [['tap.html?s=num', '1', '👆', '1 2 3 കേൾക്കാം'], ['write.html?s=num', '2', '🐞', '1 2 3 എഴുതാം'], ['studio.html?m=numcol', '3', '🖍️', '1 2 3 കളറിങ്'], ['games.html?g=count', '=A', '❓', 'എത്ര?'], ['games.html?g=feed', '=R', '🥕', 'കാരറ്റ് കൊടുക്കാം'], ['games.html?g=more', '=G', '➕', 'കൂടുതൽ എവിടെ?'], ['games.html?g=size', '=U', '↕️', 'വലുത്, ചെറുത്'], ['games.html?g=shapes', '🔵🔺', '', 'രൂപങ്ങൾ'], ['games.html?g=pattern', '🔴🔵🔴', '', 'അടുത്തത് ഏത്?']],
     poems: [],
-    games: [['games.html?g=pop', '🎈', 'ബലൂൺ പൊട്ടിക്കാം'], ['games.html?g=memory', '🐶 🐶', 'ഒരുപോലെ രണ്ട്'], ['games.html?g=puzzle', '🧩', 'ചിത്രം ചേർക്കാം'], ['games.html?g=sort', '🧺', 'കൊട്ടയിൽ ഇടാം'], ['games.html?g=shadow', '🐇 🌑', 'നിഴൽ ആരുടെ?'], ['games.html?g=odd', '🍎 🍌', 'വേറെ ഏത്?'], ['games.html?g=missing', '👀', 'ആരെ കാണാനില്ല?'], ['splash.html', '🎨 💦', 'Splash!'], ['studio.html?m=animals', '🦁', 'മൃഗങ്ങൾ'], ['studio.html?m=colorquiz', '🍌', 'നിറം'], ['studio.html?m=freeboard', '🖍️', 'വരയ്ക്കാം']]
+    games: [['games.html?g=pop', '🎈', '', 'ബലൂൺ പൊട്ടിക്കാം'], ['games.html?g=puzzle', '=L', '🧩', 'ചിത്രം ചേർക്കാം'], ['games.html?g=memory', '=D', '🃏', 'ഒരുപോലെ രണ്ട്'], ['games.html?g=sort', '🧺', '', 'കൊട്ടയിൽ ഇടാം'], ['games.html?g=shadow', '=P', '🌑', 'നിഴൽ ആരുടെ?'], ['games.html?g=odd', '=B', '❗', 'വേറെ ഏത്?'], ['games.html?g=missing', '=T', '👀', 'ആരെ കാണാനില്ല?'], ['splash.html', '🎨', '💦', 'Splash!'], ['studio.html?m=animals', '🦁', '🖍️', 'മൃഗങ്ങൾ'], ['studio.html?m=colorquiz', '🍌', '🖍️', 'നിറം'], ['studio.html?m=freeboard', '🖍️', '', 'വരയ്ക്കാം']]
   };
-  (window.SONGS || []).forEach(s => T.poems.push(['songs.html?s=' + s.id, s.plain ? '' : s.emoji, s.title, s.plain]));
+  (window.SONGS || []).forEach(s => T.poems.push(['songs.html?s=' + s.id, s.plain ? '' : s.emoji, '', s.title, s.plain]));
   const box = document.getElementById('panels');
   Object.keys(T).forEach(id => {
-    const p = document.createElement('section'); p.className = 'panel'; p.id = 'p-' + id; p.style.setProperty('--c', C[id]);
-    T[id].forEach(([href, pic, name, wide]) => {
+    const p = document.createElement('section'); p.className = 'panel'; p.id = 'p-' + id; p.style.setProperty('--c', C[id]); p.style.setProperty('--l', LIGHT[id]);
+    T[id].forEach(([href, pic, sign, name, wide]) => {
       const a = document.createElement('a'); a.className = 'card' + (wide ? ' wide' : name.length > 17 ? ' long' : ''); a.href = href;
-      if (pic) { const s = document.createElement('span'); s.textContent = pic; a.append(s); }
+      if (pic[0] === '=') a.innerHTML = PICS.svg(pic[1], null, true); else if (pic) { const s = document.createElement('span'); s.textContent = pic; if (/^[A-Z0-9\u0d00-\u0d7f]$/.test(pic)) s.className = 'abc'; a.append(s); }
+      if (sign) { const e = document.createElement('em'); e.textContent = sign; a.append(e); }
       a.append(name); if (wide) { const m = document.createElement('small'); m.textContent = 'നമ്മുടെ ദേശീയഗാനം'; a.append(m); } p.append(a);
     });
     box.append(p);

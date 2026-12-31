@@ -679,7 +679,7 @@
   }
   @media (max-width: 420px) { .mode-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } .board-inner { height: 290px; } }
 </style>
-<script>/* open the newest copy */(()=>{const B=14;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
+<script>/* open the newest copy */(()=>{const B=15;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
 </head>
 <body>
 <div class="sky-layer" aria-hidden="true">
@@ -896,9 +896,10 @@
   </main>
 </div>
 
-<script src="pics.js?v=14"></script>
-<script src="ml/clips.js?v=14"></script>
-<script src="voice.js?v=14"></script>
+<script src="pics.js?v=15"></script>
+<script src="pics2.js?v=15"></script>
+<script src="ml/clips.js?v=15"></script>
+<script src="voice.js?v=15"></script>
 <script>
 (() => {
   /* =========================================================
@@ -1079,11 +1080,14 @@
      2. STATE
      ========================================================= */
   const ATOZ = PICS.list.map(p => ({ id: 'az_' + p.id, key: p.id, glyph: p.id, name: p.word, ml: p.ml, emoji: p.emoji, desc: 'Tap a colour, then tap the picture!', palette: PICS.colours(p.id) }));
-  const isPic = () => state.mode === 'animals' || state.mode === 'atoz'; // pictures to colour
+  const EMO = '🐿️ 🐘 🍃 🪰 🐜 🛝 🧘 🐭 🪜 🍦 🐪 ⛵ 🌿 🛕 🌸'.split(' '), SHAPES = { Circle: '🟡', Square: '🟦', Triangle: '🔺', Star: '⭐', Heart: '❤️' };
+  const MLCOL = PICS.pages('ml').map((p, i) => ({ id: 'mc_' + i, key: p.id, glyph: p.key, name: p.ml || p.key, ml: p.ml, emoji: EMO[i], title: `${p.key} ${p.ml}`, say: [{ t: p.key, l: 'ml' }].concat(p.ml ? [{ gap: 1 }, { t: p.ml, l: 'ml' }] : []), desc: '', palette: PICS.colours(p.id) }));
+  const NUMCOL = PICS.pages('num').map(p => { const n = p.pic, w = n ? NUMBERS[n] : { word: p.key, ml: p.ml }; return { id: 'nc_' + p.key, key: p.id, glyph: n ? p.key : SHAPES[p.key], name: w.word, ml: w.ml, emoji: n ? w.emoji : p.ml, title: `${n || ''} ${w.word} ${w.ml}`, say: [{ t: w.word, l: 'en' }, { t: w.ml, l: 'ml' }], desc: '', palette: PICS.colours(p.id) }; });
+  const isPic = () => state.mode === 'animals' || state.mode === 'atoz' || state.mode === 'mlcol' || state.mode === 'numcol'; // pictures to colour
 
   const state = {
     mode: 'swaraksharam',
-    index: { swaraksharam: 0, abcd: 0, numbers: 0, colorquiz: 0, animals: 0, atoz: 0, freeboard: 0 },
+    index: { swaraksharam: 0, abcd: 0, numbers: 0, colorquiz: 0, animals: 0, atoz: 0, mlcol: 0, numcol: 0, freeboard: 0 },
     tool: 'pencil',
     quizTool: 'crayon',
     quizPickedColorId: null,
@@ -1109,6 +1113,9 @@
   };
 
   const only = new URLSearchParams(location.search).get('m'); // from a tab: ?m=abcd shows only that part
+  const W = { swaraksharam: 'ml', abcd: 'en', numbers: 'num' };
+  if (!only) location.replace('./'); // everything is reached from the start page
+  if (W[only]) location.replace('write.html?s=' + W[only]);
   if (only in state.index) { state.mode = only; document.querySelector('.mode-tabs').style.display = 'none'; }
   try {
     const saved = JSON.parse(localStorage.getItem('prekg_studio_v1') || 'null');
@@ -1262,6 +1269,8 @@
       speakParts([{ t: item.speakEn, l: 'en' }, { t: item.speakMl, l: 'ml' }]);
     } else if (state.mode === 'colorquiz') {
       speakText(item.speakEn);
+    } else if (item.say) {
+      speakParts(item.say);
     } else if (state.mode === 'atoz') {
       speakParts([{ t: item.key, l: 'en' }, { gap: 1 }, { t: item.name, l: 'en' }]);
     } else if (state.mode === 'animals' || state.mode === 'freeboard') {
@@ -1356,6 +1365,8 @@
     if (mode === 'colorquiz') return COLOR_CHALLENGES;
     if (mode === 'animals') return ANIMALS;
     if (mode === 'atoz') return ATOZ;
+    if (mode === 'mlcol') return MLCOL;
+    if (mode === 'numcol') return NUMCOL;
     return FREE_BOARDS;
   }
 
@@ -2738,6 +2749,8 @@
       colorquiz: 'Color Challenge',
       animals: 'Animal Friends',
       atoz: 'A to Z Colouring',
+      mlcol: 'അക്ഷരം കളറിങ്',
+      numcol: '1 2 3 കളറിങ്',
       freeboard: 'Drawing & Coloring Boards'
     };
     const doneCount = list.filter(it => state.completed[it.id]).length;
@@ -2813,7 +2826,7 @@
     el.stampBar.classList.remove('visible');
 
     if (isPic()) {
-      el.itemTitle.textContent = item.key ? `${item.key} for ${item.name}` : `${item.name} (${item.ml})`;
+      el.itemTitle.textContent = item.title || (item.key ? `${item.key} for ${item.name}` : `${item.name} (${item.ml})`);
       el.itemDesc.textContent = item.desc;
       el.traceProgressWrap.style.display = 'none';
       el.animalToolbar.style.display = 'flex';

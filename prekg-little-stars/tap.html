@@ -9,7 +9,8 @@
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
   html, body { margin: 0; min-height: 100%; font-family: "Noto Sans Malayalam", "Nunito", system-ui, sans-serif; color: #1f2d3d; }
-  body { background: linear-gradient(180deg, #cbeeff, #eef9ff 50%, #dff6e4) fixed; touch-action: manipulation; }
+  body { touch-action: manipulation; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: #cdefff url(sky.svg) bottom / cover no-repeat; }
   button, a { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
   .wrap { max-width: 1000px; margin: 0 auto; padding: 8px 10px 40px; }
   .stick { position: sticky; top: 0; z-index: 5; padding-top: 6px; }
@@ -44,7 +45,7 @@
   .tile.today::after { content: "⭐"; position: absolute; top: 4px; right: 8px; font-size: 1.6rem; }
   @media (prefers-reduced-motion: reduce) { .tile { transition: none; } }
 </style>
-<script>/* open the newest copy */(()=>{const B=14;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
+<script>/* open the newest copy */(()=>{const B=15;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
 </head>
 <body>
 <div class="wrap">
@@ -67,8 +68,8 @@
   <p class="note" id="note" role="status"></p>
   <div class="tiles" id="tiles"></div>
 </div>
-<script src="ml/clips.js?v=14"></script>
-<script src="voice.js?v=14"></script>
+<script src="ml/clips.js?v=15"></script>
+<script src="voice.js?v=15"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);

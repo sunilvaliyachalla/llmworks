@@ -46,7 +46,13 @@
       return `<path ${f} d="${k === 's' ? scallop(...v) : k === 't' ? star(...v) : c}"/>`;
     }).join('');
   }
+  const LIST = { ml: [], num: [] };
   window.PICS = {
+    raw: Object.fromEntries(Object.keys(D).map(k => [k, D[k][3]])),
+    /* pages from pics2.js: [id, letter, word, picture] */
+    add(o) { Object.keys(o.P).forEach(k => { D[k] = [k, '', '', o.P[k]]; }); LIST.ml = o.L.ml; LIST.num = o.L.num; },
+    pages: s => LIST[s].map(([id, key, ml, pic]) => ({ id, key, ml, pic })),
+    ml: k => { const v = LIST.ml.find(x => x[1] === k); return v && { id: v[3], ml: v[2] }; },
     list: Object.keys(D).map(id => ({ id, word: D[id][0], ml: D[id][1], emoji: D[id][2] })),
     colours: id => Object.fromEntries(D[id][3].filter(s => /^[a-z]\|/.test(s)).map(s => s.split('|').slice(1, 3))),
     svg: (id, fills, full, cls) => `<svg xmlns="http://www.w3.org/2000/svg" class="${cls || 'pic'}" viewBox="0 0 420 290"><g class="anim-body">${inner(id, fills, full)}</g></svg>`

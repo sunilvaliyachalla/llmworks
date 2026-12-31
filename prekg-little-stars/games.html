@@ -10,7 +10,8 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
   html, body { margin: 0; min-height: 100%; font-family: "Noto Sans Malayalam", "Nunito", system-ui, sans-serif; color: #1f2d3d; }
   html { overflow-x: hidden; }
-  body { background: linear-gradient(180deg, #cbeeff, #eef9ff 50%, #dff6e4) fixed; touch-action: manipulation; }
+  body { touch-action: manipulation; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: #cdefff url(sky.svg) bottom / cover no-repeat; }
   button, a { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
   [hidden] { display: none !important; }
   .wrap { max-width: 760px; margin: 0 auto; padding: 8px 10px 30px; }
@@ -49,15 +50,16 @@
   .start { display: grid; justify-items: center; gap: 12px; text-align: center; padding-top: 26px; font-weight: 800; font-size: 1.6rem; line-height: 1.4; }
   .go { width: 210px; height: 210px; border-radius: 60px; border: 0; background: #40c057; display: grid; place-items: center; box-shadow: 0 10px 0 #2b8a3e; padding: 0; } .go:active { transform: translateY(6px); box-shadow: 0 4px 0 #2b8a3e; }
   .end { display: grid; justify-items: center; gap: 14px; text-align: center; padding-top: 18px; font-weight: 800; font-size: 2rem; line-height: 1.4; }
-  .end .sun svg { width: 260px; height: 180px; animation: bob 1.4s ease-in-out infinite alternate; }
+  .end .sun { display: flex; align-items: center; justify-content: center; } .end .sun svg { width: 220px; height: 168px; animation: dance 1s ease-in-out infinite alternate; transform-origin: 50% 90%; } .end .sun span svg { width: 62px; height: 92px; animation-duration: 1.7s; } .stars .new { display: inline-block; animation: hop2 .7s; }
   .end div.btns { display: flex; gap: 18px; } .end .big { width: 138px; height: 138px; font-size: 4.2rem; border-radius: 40px; }
   .fall { position: fixed; top: -50px; font-size: 2.2rem; pointer-events: none; animation: fall 3.4s linear forwards; }
+  @keyframes dance { from { transform: rotate(-7deg) translateY(0); } to { transform: rotate(7deg) translateY(-12px); } } @keyframes hop2 { 40% { transform: scale(2.2) rotate(40deg); } }
   @keyframes hop { 40% { transform: translateY(-14px) scale(1.06); } } @keyframes wob { 25% { transform: translateX(-9px); } 75% { transform: translateX(9px); } }
   @keyframes glow { to { outline-color: #ffe066; } } @keyframes bob { from { transform: translateY(5px); } to { transform: translateY(-7px); } } @keyframes pop { to { transform: scale(1.6); opacity: 0; } } @keyframes fall { to { transform: translateY(110vh) rotate(320deg); } }
   @media (min-width: 640px) { .opt { flex-basis: calc(33.3% - 8px); } .opt.plate { flex-basis: 300px; max-width: 300px; } .opts.cards .opt { flex-basis: calc(33.3% - 8px); } }
   @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; animation-iteration-count: 1 !important; } .fall { display: none; } }
 </style>
-<script>/* open the newest copy */(()=>{const B=14;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
+<script>/* open the newest copy */(()=>{const B=15;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
 </head>
 <body>
 <div class="wrap">
@@ -74,9 +76,9 @@
   <div class="start" id="start"><div id="name"></div><button class="go" id="go" aria-label="Start"><svg viewBox="0 0 100 100" width="130" height="130"><path d="M28 14 L88 50 L28 86 Z" fill="#fff" stroke="#fff" stroke-width="12" stroke-linejoin="round"/></svg></button></div>
   <div class="end" id="end" hidden><div class="sun" id="sun"></div><div id="well"></div><div class="btns"><button class="round big" id="again" aria-label="Play again">🔁</button><a class="round big" id="home2" href="./" aria-label="Home">🏠</a></div></div>
 </div>
-<script src="ml/clips.js?v=14"></script>
-<script src="voice.js?v=14"></script>
-<script src="pics.js?v=14"></script>
-<script src="games.js?v=14"></script>
+<script src="ml/clips.js?v=15"></script>
+<script src="voice.js?v=15"></script>
+<script src="pics.js?v=15"></script>
+<script src="games.js?v=15"></script>
 </body>
 </html>

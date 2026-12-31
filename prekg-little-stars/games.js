@@ -59,7 +59,7 @@
   const said = (parts, min, max) => Promise.race([Promise.all([speak(parts), wait(min)]), wait(max)]);
 
   function label() { $('name').textContent = T(game.n[0], game.n[1]); $('lang').textContent = ml ? 'അ' : 'A'; $('well').textContent = T('നന്നായി! 🎉', 'Well done! 🎉'); document.title = 'Little Stars: ' + T(game.n[0], game.n[1]); }
-  function stars() { $('stars').innerHTML = Array.from({ length: ROUNDS }, (_, i) => `<i class="${i < r ? 'on' : ''}">⭐</i>`).join(''); }
+  function stars() { $('stars').innerHTML = Array.from({ length: ROUNDS }, (_, i) => `<i class="${i < r ? 'on' : ''}${i === r - 1 ? ' new' : ''}">⭐</i>`).join(''); }
   function start() {
     r = 0; bag = game.keep || game.sort ? game.bag() : mix(game.bag());
     $('start').hidden = $('end').hidden = true; $('play').hidden = false; next();
@@ -185,7 +185,7 @@
   async function win(parts) {
     const me = token; locked = true; r++; stars(); await said(parts, 1300, 5000); if (me !== token) return;
     if (r < ROUNDS) return next();
-    token++; $('play').hidden = true; $('end').hidden = false; $('sun').innerHTML = pic('S'); cheer(); speak([L('നന്നായി', 'Well done')]);
+    token++; $('play').hidden = true; $('end').hidden = false; $('sun').innerHTML = `<span>${balloon(one(COL)[2])}</span>${pic(one([...'CDELRTZQ']))}<span>${balloon(one(COL)[2])}</span>`; cheer(); speak([L('നന്നായി', 'Well done')]);
     for (let i = 0; i < 14; i++) { const s = document.createElement('span'); s.className = 'fall'; s.textContent = one(['⭐', '🎈', '🌸', '💛']); s.style.left = rnd(94) + '%'; s.style.animationDelay = Math.random() * 1.4 + 's'; document.body.append(s); setTimeout(() => s.remove(), 5200); }
   }
   $('go').addEventListener('click', () => { yes(); start(); });
