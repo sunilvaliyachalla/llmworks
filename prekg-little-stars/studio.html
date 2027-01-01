@@ -678,8 +678,78 @@
     .board-inner { height: 300px; }
   }
   @media (max-width: 420px) { .mode-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } .board-inner { height: 290px; } }
+  /* ===== Bar under the board: full screen, and the box of pencils and colours that opens and shuts ===== */
+  .board-bar { display: flex; gap: 10px; }
+  .bar-btn { flex: 1; min-width: 0; min-height: 60px; padding: 4px 8px; display: flex; align-items: center; justify-content: center; gap: 9px; border: 3px solid #d5e6fa; border-radius: 20px; background: #fff; color: var(--ink); box-shadow: 0 4px 0 #d5e1f0; font: inherit; font-size: 1.05rem; font-weight: 800; cursor: pointer; }
+  .bar-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #d5e1f0; }
+  .bar-btn svg { width: 32px; height: 32px; flex-shrink: 0; fill: none; stroke: #1c7ed6; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .bar-btn .ic { font-size: 1.9rem; line-height: 1; }
+  .bar-btn .now { width: 22px; height: 22px; flex-shrink: 0; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px #8fa3ba; }
+  .bar-btn .fold { width: 22px; height: 22px; stroke: #8a5a00; transition: transform .2s; }
+  .bar-btn[aria-expanded="true"] { background: #fff3bf; border-color: #ffd43b; box-shadow: 0 4px 0 #f3c000; }
+  .bar-btn[aria-expanded="true"] .fold { transform: rotate(180deg); }
+  .bar-btn .in, .bar-btn[aria-pressed="true"] .out { display: none; }
+  .bar-btn[aria-pressed="true"] .in { display: block; }
+  .only-full { display: none; }
+  .mini-board-head .bar-btn { min-height: 56px; }
+  .mini-tools { display: flex; gap: 6px; }
+  .chooser { display: flex; flex-direction: column; gap: 9px; }
+  .chooser > * { min-width: 0; max-width: 100%; }
+  .shut .chooser, .shut .color-pill-list, .shut .mini-controls { display: none; }
+  .mini-canvas-wrap { background: #fffdf7 linear-gradient(var(--rule, rgba(100,160,230,.28)) 1.2px, transparent 0) 50% var(--at, -1.2px) / calc(100% - 20px) var(--gap, 64px) repeat-y; }
+  .mini-canvas-wrap.mini-slate { --rule: rgba(255,255,255,.14); background-color: #1f2f29; }
+  .swatch.chalk, .mini-swatch.chalk { border-color: #b9c6d6; }
+
+  /* The board fills the screen, and the box lies on top of it: opening or shutting it never moves the drawing */
+  html.full, html.full body { overflow: hidden; overscroll-behavior: none; }
+  .filled { position: fixed; inset: 0; z-index: 60; width: auto; height: auto; max-width: none; max-height: none; margin: 0; padding: 6px; gap: 6px; border: 0; border-radius: 0; background: #d6ecfb; backdrop-filter: none; box-shadow: none; overflow: hidden; touch-action: none; }
+  .filled > .info-strip, .filled > .count-bar, .filled > .color-quiz-bar { display: none; }
+  .filled .board-bar { order: -1; gap: 8px; }
+  .filled .bar-btn { min-height: 56px; }
+  .filled .bar-btn .tx { display: none; }
+  .filled .only-full, .filled.free .only-free { display: flex; }
+  .filled .only-free { display: none; }
+  .filled .board-frame, .filled .mini-frame { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 5px; border-radius: 16px; }
+  .filled .board-inner, .filled .mini-canvas-wrap { flex: 1; min-height: 0; height: auto; border-radius: 12px; }
+  .filled .animal-svg { max-width: 1400px; max-height: 967px; }
+  .filled .chooser, .filled .mini-controls { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 8; margin: 0 auto; max-width: 620px; max-height: calc(100% - 92px); overflow-y: auto; gap: 7px; padding: 8px; border: 3px solid #ffd43b; border-radius: 20px; background: rgba(255,255,255,.97); box-shadow: 0 8px 22px rgba(20,40,70,.3); touch-action: pan-x pan-y; transition: opacity .15s; }
+  .filled .see { opacity: .22; }
+  .filled .toolbar { padding: 0; border: 0; background: none; gap: 7px; justify-content: space-between; flex-direction: row; flex-wrap: wrap; }
+  .filled .toolbar > .tool-group:not(.kid) { order: 2; gap: 6px; flex-wrap: nowrap; }
+  .filled .tool-group.kid, .filled .swatch-row, .filled .color-pill-list, .filled .mini-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(58px, 1fr)); gap: 6px; width: 100%; padding: 0; overflow: visible; }
+  .filled .tool-btn:not(.small) { width: auto; min-width: 58px; min-height: 60px; border-radius: 16px; font-size: .78rem; }
+  .filled .tool-btn:not(.small) .ic { font-size: 1.85rem; }
+  .filled .tool-btn.small { width: 48px; min-height: 48px; }
+  .filled .kid .tool-btn.small { width: auto; }
+  .filled .size-btn { width: 48px; height: 48px; }
+  .filled .size-dot { transform: scale(1.6); }
+  .filled .swatch-row, .filled .color-pill-list { grid-template-columns: repeat(5, 1fr); }
+  .filled .swatch, .filled .mini-swatch { width: auto; height: 44px; border-radius: 14px; border-width: 3px; }
+  .filled .swatch.active, .filled .mini-swatch.active { box-shadow: 0 0 0 4px #1f2d3d; }
+  .filled .named-color-btn { width: auto; min-width: 0; min-height: 62px; border-radius: 14px; padding: 2px; gap: 1px; font-size: .72rem; }
+  .filled .named-color-dot { width: 28px; height: 28px; }
+  .filled .stamp-bar.visible { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; gap: 6px; padding: 4px; }
+  .filled .stamp-chip { flex-shrink: 0; width: 56px; height: 52px; border-radius: 14px; font-size: 1.9rem; }
+  .filled .mini-controls { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+  .filled .mini-swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
+  .filled .mini-tools .mini-btn { width: auto; }
+  @media (min-width: 640px) { .filled .swatch-row, .filled .color-pill-list { grid-template-columns: repeat(10, 1fr); } }
+  @media (orientation: landscape) and (max-height: 560px) {
+    .filled { flex-direction: row; }
+    .filled .board-bar { flex-direction: column; width: 60px; flex-shrink: 0; }
+    .filled .bar-btn { min-height: 0; padding: 0; flex-direction: column; gap: 3px; }
+    .filled .chooser, .filled .mini-controls { left: auto; top: 12px; width: 304px; max-height: none; }
+    .filled .tool-group.kid { grid-template-columns: repeat(auto-fit, minmax(54px, 1fr)); }
+    .filled .tool-btn:not(.small) { min-width: 0; min-height: 52px; }
+    .filled .tool-btn:not(.small) .tx { display: none; }
+    .filled .tool-btn.small, .filled .size-btn { width: 42px; min-height: 42px; height: 42px; }
+    .filled .kid .tool-btn.small { width: auto; height: auto; }
+    .filled .swatch-row, .filled .color-pill-list { grid-template-columns: repeat(5, 1fr); }
+    .filled .swatch { height: 38px; }
+    .filled .named-color-btn { min-height: 54px; }
+  }
 </style>
-<script>/* open the newest copy */(()=>{const B=18;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
+<script>/* open the newest copy */(()=>{const B=19;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
 </head>
 <body>
 <div class="sky-layer" aria-hidden="true">
@@ -741,20 +811,22 @@
       </aside>
 
       <!-- Always-Ready Small Practice Board with Color Pencil -->
-      <section class="mini-board-card" aria-label="Small Practice Board with Color Pencil">
-        <div class="mini-board-head">
-          <span>✏️ Small Board (Color Pencil)</span>
-          <button class="mini-btn" id="miniSlateBtn" title="Toggle Slate/Paper">⬛</button>
+      <section class="mini-board-card" id="miniCard" aria-label="Small Practice Board with Color Pencil">
+        <div class="mini-board-head board-bar">
+          <button class="bar-btn" id="miniFullBtn" aria-pressed="false" aria-label="Full screen"><svg class="out" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6"/></svg><svg class="in" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h6V3M21 9h-6V3M3 15h6v6M21 15h-6v6"/></svg></button>
+          <button class="bar-btn" id="miniSlateBtn" aria-label="Paper or slate"><span class="ic">⬛</span></button>
+          <button class="bar-btn" id="miniToolsBtn" aria-expanded="true" aria-controls="miniControls" aria-label="Pencils and colours"><span class="ic">🖍️</span><i class="now"></i><svg class="fold" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
         </div>
         <div class="mini-frame">
           <div class="mini-canvas-wrap" id="miniCanvasWrap">
             <canvas id="miniCanvas"></canvas>
           </div>
         </div>
-        <div class="mini-controls">
+        <div class="mini-controls" id="miniControls">
           <div class="mini-swatches" id="miniSwatches"></div>
-          <div style="display:flex;gap:4px;">
+          <div class="mini-tools">
             <button class="mini-btn active" id="miniPencilBtn" title="Color Pencil">✏️</button>
+            <button class="mini-btn" id="miniCrayonBtn" title="Crayon">🖍️</button>
             <button class="mini-btn" id="miniEraserBtn" title="Eraser">🧽</button>
             <button class="mini-btn" id="miniClearBtn" title="Clear Small Board">🗑️</button>
           </div>
@@ -763,7 +835,7 @@
     </div>
 
     <!-- Main Interactive Desk -->
-    <section class="desk-panel">
+    <section class="desk-panel" id="deskPanel">
       <!-- Info & Mascot Strip -->
       <div class="info-strip">
         <div class="info-left">
@@ -795,6 +867,27 @@
         <div class="color-pill-list" id="colorQuizPalette"></div>
       </div>
 
+      <!-- Wooden Framed Interactive Main Board -->
+      <div class="board-frame">
+        <div class="board-inner" id="boardInner">
+          <div class="board-toast" id="boardToast">✨ Great Job!</div>
+          <canvas id="paperCanvas" class="stage-canvas"></canvas>
+          <div id="animalStageWrap" class="animal-stage-wrap"></div>
+          <canvas id="drawCanvas" class="stage-canvas"></canvas>
+          <canvas id="lineCanvas" class="stage-canvas" aria-hidden="true"></canvas>
+          <canvas id="fxCanvas" class="stage-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Full screen, and the box of pencils and colours -->
+      <div class="board-bar">
+        <button class="bar-btn" id="fullBtn" aria-pressed="false" aria-label="Full screen"><svg class="out" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6"/></svg><svg class="in" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h6V3M21 9h-6V3M3 15h6v6M21 15h-6v6"/></svg><span class="tx">Full screen</span></button>
+        <button class="bar-btn only-full" id="fullThemeBtn" aria-label="Paper or slate"><span class="ic">📄</span></button>
+        <button class="bar-btn only-full only-free" id="fullUndoBtn" aria-label="Undo"><span class="ic">↩️</span></button>
+        <button class="bar-btn" id="toolsBtn" aria-expanded="true" aria-controls="chooser" aria-label="Pencils and colours"><span class="ic">🖍️</span><span class="tx">Colours</span><i class="now"></i><svg class="fold" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+      </div>
+
+      <div class="chooser" id="chooser">
       <!-- Fun Stamp Bar (Free Drawing Board Only) -->
       <div class="stamp-bar" id="stampBar">
         <span style="font-size:0.78rem;font-weight:800;color:#9c36b5;">Stamps:</span>
@@ -807,18 +900,6 @@
         <button class="stamp-chip" data-stamp="🚗">🚗</button>
         <button class="stamp-chip" data-stamp="🎈">🎈</button>
         <button class="stamp-chip" data-stamp="🐘">🐘</button>
-      </div>
-
-      <!-- Wooden Framed Interactive Main Board -->
-      <div class="board-frame">
-        <div class="board-inner" id="boardInner">
-          <div class="board-toast" id="boardToast">✨ Great Job!</div>
-          <canvas id="paperCanvas" class="stage-canvas"></canvas>
-          <div id="animalStageWrap" class="animal-stage-wrap"></div>
-          <canvas id="drawCanvas" class="stage-canvas"></canvas>
-          <canvas id="lineCanvas" class="stage-canvas" aria-hidden="true"></canvas>
-          <canvas id="fxCanvas" class="stage-canvas"></canvas>
-        </div>
       </div>
 
       <!-- Writing Toolbar (Swaraksharam / ABCD / Numbers) -->
@@ -892,14 +973,15 @@
           <button class="tool-btn primary small" id="freeSaveBtn" aria-label="Save Art"><span class="ic">💾</span><span class="tx">Save</span></button>
         </div>
       </div>
+      </div>
     </section>
   </main>
 </div>
 
-<script src="pics.js?v=18"></script>
-<script src="pics2.js?v=18"></script>
-<script src="ml/clips.js?v=18"></script>
-<script src="voice.js?v=18"></script>
+<script src="pics.js?v=19"></script>
+<script src="pics2.js?v=19"></script>
+<script src="ml/clips.js?v=19"></script>
+<script src="voice.js?v=19"></script>
 <script>
 (() => {
   /* =========================================================
@@ -1075,6 +1157,8 @@
     '#52b788', '#334155'
   ];
   const MINI_COLORS = ['#ff4d6d', '#3a86ff', '#2ec4b6', '#ff8c00', '#8338ec', '#1e293b'];
+  const CHALK = '#ffffff'; // a slate gets white in place of the dark colour
+  const onSlate = (list, slate) => slate ? list.map(c => c === '#334155' || c === '#1e293b' ? CHALK : c) : list;
 
   /* =========================================================
      2. STATE
@@ -1338,7 +1422,18 @@
     miniPencilBtn: document.getElementById('miniPencilBtn'),
     miniEraserBtn: document.getElementById('miniEraserBtn'),
     miniClearBtn: document.getElementById('miniClearBtn'),
-    miniSlateBtn: document.getElementById('miniSlateBtn')
+    miniSlateBtn: document.getElementById('miniSlateBtn'),
+    miniCrayonBtn: document.getElementById('miniCrayonBtn'),
+    miniFullBtn: document.getElementById('miniFullBtn'),
+    miniToolsBtn: document.getElementById('miniToolsBtn'),
+    miniCard: document.getElementById('miniCard'),
+    miniControls: document.getElementById('miniControls'),
+    deskPanel: document.getElementById('deskPanel'),
+    chooser: document.getElementById('chooser'),
+    fullBtn: document.getElementById('fullBtn'),
+    fullThemeBtn: document.getElementById('fullThemeBtn'),
+    fullUndoBtn: document.getElementById('fullUndoBtn'),
+    toolsBtn: document.getElementById('toolsBtn')
   };
 
   const paperCtx = el.paperCanvas.getContext('2d');
@@ -1349,6 +1444,37 @@
   const miniCtx = el.miniCanvas.getContext('2d');
 
   let boardW = 600, boardH = 365, dpr = 1;
+
+  /* One drawing on boards of different sizes: the phone is turned, full screen goes on or off.
+     view.s is how many board px one unit of the drawing takes now, view.dpr how many canvas px one board px has.
+     On a smaller board s goes down and dpr goes up by the same amount, so the picture is only moved, never redrawn and blurred. */
+  const MOST = 2400000, MOST_KEPT = 3600000; // px of one layer, for tablets with little memory
+  const plainDpr = (w, h) => Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(MOST / (w * h)));
+  const freshView = (w, h, o) => ({ s: 1, w, h, w0: w, h0: h, page: false, dpr: plainDpr(w, h), ...o });
+  let view = freshView(boardW, boardH), full = null; // full: the panel that fills the screen, or null
+  function reachOf(img) { // how far the ink goes from the middle, in canvas px
+    const { data, width: w, height: h } = img; let x0 = w, x1 = -1, y0 = h, y1 = -1;
+    for (let y = 0, i = 3; y < h; y++) for (let x = 0; x < w; x++, i += 4) if (data[i] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; }
+    return x1 < 0 ? null : [Math.max(w / 2 - x0, x1 + 1 - w / 2), Math.max(h / 2 - y0, y1 + 1 - h / 2)];
+  }
+  /* kept = { snap, v }: a picture and the view it was drawn in. Gives the view that shows all of it on a board of w x h. */
+  function refit(kept, w, h, fixed) {
+    const v = kept.v, unit = v.dpr * v.s, plain = plainDpr(w, h); let s = fixed;
+    if (!s) {
+      if (kept.reach === undefined) kept.reach = reachOf(kept.snap);
+      const r = kept.reach, all = r ? Math.min(w / 2 * unit / Math.max(1, r[0] - 1.5), h / 2 * unit / Math.max(1, r[1] - 1.5)) : Infinity; // 1.5: a layer has whole px
+      s = Math.min(all, Math.max(v.page ? 0 : 1, Math.min(w / v.w0, h / v.h0)));
+    }
+    return { ...v, s, w, h, dpr: Math.max(plain, Math.min(unit / s, Math.sqrt(MOST_KEPT / (w * h)))) };
+  }
+  function putKept(ctx, img, a, b, dy) { // img was drawn in view a; the board has view b now. dy: how far the middle of the picture is below the middle of the board
+    const t = document.createElement('canvas'); t.width = img.width; t.height = img.height; t.getContext('2d').putImageData(img, 0, 0);
+    let f = b.dpr * b.s / (a.dpr * a.s); if (Math.abs(f - 1) < 1e-6) f = 1;
+    const mid = v => [Math.round(v.w / 2 * v.dpr), Math.round((v.h / 2 + dy) * v.dpr)], [ax, ay] = mid(a), [bx, by] = mid(b), x = bx - ax * f, y = by - ay * f; // whole px: there and back is the same place
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingQuality = 'high';
+    if (f === 1) ctx.drawImage(t, x, y); else ctx.drawImage(t, x, y, img.width * f, img.height * f);
+    ctx.restore();
+  }
   let stencilMask = null;
   let stencilTotal = 0;
   let coveredMask = null;
@@ -1387,69 +1513,90 @@
      5. CANVAS SIZING, PAPER, STENCIL & SAMPLE COLORING IMAGES
      ========================================================= */
   let boardKey = '', miniKey = '';
-  function resizeCanvases() {
+  function sizeBoard(d) {
+    dpr = d; const p = plainDpr(boardW, boardH);
+    [[el.paperCanvas, paperCtx, p], [el.fxCanvas, fxCtx, p], [el.drawCanvas, mainCtx, d], [el.lineCanvas, lineCtx, d]].forEach(([c, ctx, k]) => {
+      c.width = Math.round(boardW * k);
+      c.height = Math.round(boardH * k);
+      c.style.width = boardW + 'px';
+      c.style.height = boardH + 'px';
+      ctx.setTransform(k, 0, 0, k, 0, 0);
+    });
+  }
+  /* Pictures with a fixed place on the board: their size, and how far their middle is below the board's. The drawing board has none. */
+  function placeOf() {
+    if (isPic()) return [animalScale(boardW, boardH), 0];
+    if (state.mode === 'colorquiz') return [Math.min(boardW, boardH) / 340, 8];
+    if (state.mode === 'freeboard') return [0, 0];
+    return [Math.min(boardW * 0.52, boardH * 0.66), 6];
+  }
+  function takeBoard() { // what is on the board now
+    if (state.mode === 'freeboard' && freeUndoStack.length) return freeUndoStack[freeUndoStack.length - 1];
+    const c = el.drawCanvas; return { snap: mainCtx.getImageData(0, 0, c.width, c.height), v: view };
+  }
+  function resizeCanvases(force) {
     const rect = el.boardInner.getBoundingClientRect();
     const key = Math.floor(rect.width) + 'x' + Math.floor(rect.height);
-    if (key === boardKey) { resizeMiniCanvas(); return; }
-    let old = null; const oW = boardW, oH = boardH;
-    if (boardKey) { old = document.createElement('canvas'); old.width = el.drawCanvas.width; old.height = el.drawCanvas.height; if (old.width && old.height) old.getContext('2d').drawImage(el.drawCanvas, 0, 0); else old = null; }
-    let oldLines = null; if (old && state.mode === 'freeboard') { oldLines = document.createElement('canvas'); oldLines.width = linesCv.width; oldLines.height = linesCv.height; if (oldLines.width) oldLines.getContext('2d').drawImage(linesCv, 0, 0); }
+    if (key === boardKey && force !== true) { resizeMiniCanvas(); return; }
+    if (isDrawing) onDrawEnd(); // the phone was turned in the middle of a stroke
+    const kept = boardKey ? takeBoard() : null;
     boardKey = key;
     boardW = Math.max(280, Math.floor(rect.width));
     boardH = Math.max(240, Math.floor(rect.height));
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-    [el.paperCanvas, el.drawCanvas, el.lineCanvas, el.fxCanvas].forEach(c => {
-      c.width = Math.floor(boardW * dpr);
-      c.height = Math.floor(boardH * dpr);
-      c.style.width = boardW + 'px';
-      c.style.height = boardH + 'px';
-    });
-
-    paperCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    lineCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    renderPaperAndStencil();
-    if (old) {
-      const k = isPic() ? animalScale(boardW, boardH) / animalScale(oW, oH) : Math.min(boardW / oW, boardH / oH);
-      drawCtx.drawImage(old, boardW / 2 - oW * k / 2, boardH / 2 - oH * k / 2, oW * k, oH * k);
-      if (state.mode === 'freeboard') {
-        mainCtx.clearRect(0, 0, boardW, boardH); linesCtx.clearRect(0, 0, boardW, boardH); freeUndoStack = [];
-        [[mainCtx, old], [linesCtx, oldLines]].forEach(([c, img]) => { if (img && img.width) c.drawImage(img, boardW / 2 - oW * k / 2, boardH / 2 - oH * k / 2, oW * k, oH * k); });
-        touchLines(); pushFreeUndo();
-      }
-    }
-    if (isPic()) { buildAnimalLines(); keepInside(0, 0, boardW, boardH); }
+    if (kept) layOut(kept); else { sizeBoard(plainDpr(boardW, boardH)); renderPaperAndStencil(); }
     resizeMiniCanvas();
   }
+  /* Shows a kept drawing on the board as it is now. */
+  function layOut(kept) {
+    const was = view, [fixed, dy] = placeOf(), cover = state.mode === 'colorquiz' && coveredMask;
+    view = refit(kept, boardW, boardH, fixed);
+    sizeBoard(view.dpr);
+    paintPaper();
+    putKept(mainCtx, kept.snap, kept.v, view, dy);
+    if (state.mode === 'freeboard') {
+      const k = view.s / was.s;
+      lineEnds = lineEnds.map(e => ({ a: [(e.a[0] - was.w / 2) * k + boardW / 2, (e.a[1] - was.h / 2) * k + boardH / 2], b: [(e.b[0] - was.w / 2) * k + boardW / 2, (e.b[1] - was.h / 2) * k + boardH / 2], size: e.size * k }));
+      sizeLayers(); if (kept.lines) putKept(linesCtx, kept.lines, kept.v, view, dy); touchLines();
+    }
+    if (isPic()) { buildAnimalLines(); keepInside(0, 0, boardW, boardH); }
+    if (cover) { // what the child has already coloured still counts
+      const k = was.s / view.s, gw = Math.ceil(boardW / 10), ow = Math.ceil(was.w / 10); coveredCount = 0;
+      for (let i = 0; i < stencilMask.length; i++) {
+        if (!stencilMask[i]) continue;
+        const x = Math.floor((((i % gw) * 10 + 5 - boardW / 2) * k + was.w / 2) / 10), y = Math.floor((((i / gw | 0) * 10 + 5 - boardH / 2 - dy) * k + was.h / 2 + dy) / 10);
+        if (x >= 0 && x < ow && cover[y * ow + x]) { coveredMask[i] = 1; coveredCount++; }
+      }
+    }
+  }
 
+  let miniView = null;
   function resizeMiniCanvas() {
     const r = el.miniCanvasWrap.getBoundingClientRect();
     const key = Math.floor(r.width) + 'x' + Math.floor(r.height);
     if (key === miniKey) return;
-    miniKey = key;
+    miniKey = key; onMiniEnd();
     const mw = Math.max(180, Math.floor(r.width));
     const mh = Math.max(120, Math.floor(r.height));
-    el.miniCanvas.width = Math.floor(mw * dpr);
-    el.miniCanvas.height = Math.floor(mh * dpr);
-    miniCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawMiniBackground();
+    const c = el.miniCanvas, kept = miniView && { snap: miniCtx.getImageData(0, 0, c.width, c.height), v: miniView };
+    const ink = kept && (kept.reach = reachOf(kept.snap));
+    miniView = ink ? refit(kept, mw, mh) : freshView(mw, mh);
+    c.width = Math.round(mw * miniView.dpr);
+    c.height = Math.round(mh * miniView.dpr);
+    miniCtx.setTransform(miniView.dpr, 0, 0, miniView.dpr, 0, 0);
+    if (ink) putKept(miniCtx, kept.snap, kept.v, miniView, 0);
+    ruleMini();
+  }
+  function ruleMini() { // the writing lines stay under the writing
+    const v = miniView, gap = v.h0 * 0.28 * v.s;
+    el.miniCanvasWrap.style.setProperty('--gap', gap + 'px');
+    el.miniCanvasWrap.style.setProperty('--at', (v.h / 2 - v.h0 / 2 * v.s) % gap - 1.2 + 'px');
   }
 
-  function drawMiniBackground() {
-    const r = el.miniCanvasWrap.getBoundingClientRect();
-    const mw = Math.max(180, Math.floor(r.width));
-    const mh = Math.max(120, Math.floor(r.height));
-    miniCtx.clearRect(0, 0, mw, mh);
-    miniCtx.fillStyle = state.miniSlate ? '#1f2f29' : '#fffdf7';
-    miniCtx.fillRect(0, 0, mw, mh);
-    miniCtx.strokeStyle = state.miniSlate ? 'rgba(255,255,255,0.14)' : 'rgba(100,160,230,0.25)';
-    miniCtx.lineWidth = 1.2;
-    [mh * 0.28, mh * 0.56, mh * 0.82].forEach(y => {
-      miniCtx.beginPath(); miniCtx.moveTo(10, y); miniCtx.lineTo(mw - 10, y); miniCtx.stroke();
-    });
+  function clearMini() {
+    miniView = freshView(miniView.w, miniView.h);
+    el.miniCanvas.width = Math.round(miniView.w * miniView.dpr); el.miniCanvas.height = Math.round(miniView.h * miniView.dpr);
+    miniCtx.setTransform(miniView.dpr, 0, 0, miniView.dpr, 0, 0);
+    ruleMini();
   }
 
   function drawPaperTexture(ctx) {
@@ -1619,19 +1766,21 @@
     }
   }
 
-  function drawFreeBoardTemplate(templateId) {
+  /* Ruled lines and squares, printed on the paper: they grow and move together with what is written on them */
+  function drawGuides(templateId) {
     const lineCol = state.slateMode ? 'rgba(255,255,255,0.22)' : 'rgba(90, 155, 230, 0.28)';
-    const outlineCol = state.slateMode ? '#f1f5f9' : '#2b3445';
+    const at = (u, half0, half) => (u - half0) * view.s + half, X = u => at(u, view.w0 / 2, boardW / 2), Y = u => at(u, view.h0 / 2, boardH / 2);
+    const first = (u0, step, min, f) => { let u = u0; while (f(u - step) > min) u -= step; while (f(u) <= min) u += step; return u; };
 
     if (templateId === 'fb_ruled') {
       paperCtx.save();
       paperCtx.strokeStyle = lineCol;
       paperCtx.lineWidth = 1.6;
-      for (let y = 44; y < boardH - 20; y += 36) {
-        paperCtx.beginPath(); paperCtx.moveTo(24, y); paperCtx.lineTo(boardW - 24, y); paperCtx.stroke();
+      for (let u = first(44, 36, 20, Y); Y(u) < boardH - 20; u += 36) {
+        paperCtx.beginPath(); paperCtx.moveTo(24, Y(u)); paperCtx.lineTo(boardW - 24, Y(u)); paperCtx.stroke();
       }
       paperCtx.strokeStyle = 'rgba(255, 100, 100, 0.35)';
-      paperCtx.beginPath(); paperCtx.moveTo(56, 16); paperCtx.lineTo(56, boardH - 16); paperCtx.stroke();
+      paperCtx.beginPath(); paperCtx.moveTo(X(56), 16); paperCtx.lineTo(X(56), boardH - 16); paperCtx.stroke();
       paperCtx.restore();
       return;
     }
@@ -1639,19 +1788,23 @@
       paperCtx.save();
       paperCtx.strokeStyle = lineCol;
       paperCtx.lineWidth = 1.2;
-      for (let x = 32; x < boardW; x += 32) { paperCtx.beginPath(); paperCtx.moveTo(x, 0); paperCtx.lineTo(x, boardH); paperCtx.stroke(); }
-      for (let y = 32; y < boardH; y += 32) { paperCtx.beginPath(); paperCtx.moveTo(0, y); paperCtx.lineTo(boardW, y); paperCtx.stroke(); }
+      for (let u = first(32, 32, 0.5, X); X(u) < boardW; u += 32) { paperCtx.beginPath(); paperCtx.moveTo(X(u), 0); paperCtx.lineTo(X(u), boardH); paperCtx.stroke(); }
+      for (let u = first(32, 32, 0.5, Y); Y(u) < boardH; u += 32) { paperCtx.beginPath(); paperCtx.moveTo(0, Y(u)); paperCtx.lineTo(boardW, Y(u)); paperCtx.stroke(); }
       paperCtx.restore();
-      return;
     }
-    if (templateId === 'fb_house' || templateId === 'fb_flower' || templateId === 'fb_rocket') {
+  }
+  const hasOutline = id => id === 'fb_house' || id === 'fb_flower' || id === 'fb_rocket';
+  const templateFit = () => Math.min(full === el.deskPanel ? 3 : 1, boardW / 462, boardH / 296); // nothing cut off on a phone
+  function drawFreeBoardTemplate(templateId) {
+    const outlineCol = state.slateMode ? '#f1f5f9' : '#2b3445';
+    if (hasOutline(templateId)) {
       drawCtx.save();
       drawCtx.strokeStyle = outlineCol;
       drawCtx.lineWidth = 5;
       drawCtx.lineCap = 'round';
       drawCtx.lineJoin = 'round';
-      const cx = boardW / 2, cy = boardH / 2, fit = Math.min(1, boardW / 462, boardH / 296);
-      drawCtx.translate(cx, cy); drawCtx.scale(fit, fit); drawCtx.translate(-cx, -cy); // nothing cut off on a phone
+      const cx = boardW / 2, cy = boardH / 2, fit = templateFit();
+      drawCtx.translate(cx, cy); drawCtx.scale(fit, fit); drawCtx.translate(-cx, -cy);
 
       if (templateId === 'fb_house') {
         drawCtx.beginPath(); drawCtx.moveTo(cx - 226, cy + 115); drawCtx.lineTo(cx + 206, cy + 115); drawCtx.stroke();
@@ -1701,15 +1854,30 @@
     return { text, fontSize, fontFamily };
   }
 
+  /* A new page */
   function renderPaperAndStencil() {
-    drawPaperTexture(paperCtx);
+    view = freshView(boardW, boardH);
+    if (state.mode !== 'freeboard') view.s = placeOf()[0];
+    else if (hasOutline(getCurrentItem().id)) { view.w0 = 462 * templateFit(); view.h0 = 296 * templateFit(); view.page = true; }
+    if (dpr !== view.dpr) sizeBoard(view.dpr);
     drawCtx.clearRect(0, 0, boardW, boardH);
-    lineCtx.clearRect(0, 0, boardW, boardH);
     state.tracePct = 0;
     state.celebratedCurrent = false;
     state.spokeOnWriteStart = false;
     updateTraceProgressUI(0);
     freeUndoStack = [];
+    paintPaper();
+    if (state.mode === 'freeboard') {
+      drawFreeBoardTemplate(getCurrentItem().id);
+      startLines(getCurrentItem().id);
+      pushFreeUndo();
+    }
+  }
+
+  /* The paper or the slate, with its lines or its picture, under the child's colours */
+  function paintPaper() {
+    drawPaperTexture(paperCtx);
+    lineCtx.clearRect(0, 0, boardW, boardH);
     quizClipPath = null;
 
     if (isPic()) {
@@ -1731,9 +1899,7 @@
 
     if (state.mode === 'freeboard') {
       stencilMask = null; demoPath = [];
-      drawFreeBoardTemplate(getCurrentItem().id);
-      startLines(getCurrentItem().id);
-      pushFreeUndo();
+      drawGuides(getCurrentItem().id);
       return;
     }
 
@@ -1864,16 +2030,15 @@
 
   function touchLines() { linesChanged = true; linesRev++; }
   function sizeLayers() {
-    lineEnds = [];
     [linesCv, strokeCv, baseCv, tmpCv].forEach(c => { c.width = el.drawCanvas.width; c.height = el.drawCanvas.height; });
     [linesCtx, strokeCtx, baseCtx, tmpCtx].forEach(c => { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, linesCv.width, linesCv.height); });
     [linesCtx, strokeCtx].forEach(c => c.setTransform(dpr, 0, 0, dpr, 0, 0));
   }
   function startLines(id) {
-    sizeLayers();
+    lineEnds = []; sizeLayers();
     linesCtx.drawImage(el.drawCanvas, 0, 0, linesCv.width / dpr, linesCv.height / dpr);
     if (id === 'fb_flower') { // the middle of the flower is filled with paper: only its ring is a line
-      const fit = Math.min(1, boardW / 462, boardH / 296);
+      const fit = templateFit();
       linesCtx.save(); linesCtx.globalCompositeOperation = 'destination-out';
       linesCtx.beginPath(); linesCtx.arc(boardW / 2, boardH / 2 - 35 * fit, 35.5 * fit, 0, Math.PI * 2); linesCtx.fill(); linesCtx.restore();
     }
@@ -2035,10 +2200,11 @@
     try {
       const snap = drawCtx.getImageData(0, 0, el.drawCanvas.width, el.drawCanvas.height);
       const last = freeUndoStack[freeUndoStack.length - 1];
-      const lines = !linesChanged && last ? last.lines : linesCtx.getImageData(0, 0, linesCv.width, linesCv.height);
+      const lines = !linesChanged && last && last.v === view ? last.lines : linesCtx.getImageData(0, 0, linesCv.width, linesCv.height);
       linesChanged = false;
-      freeUndoStack.push({ snap, lines });
-      if (freeUndoStack.length > (snap.width * snap.height > 1200000 ? 8 : 15)) freeUndoStack.shift();
+      freeUndoStack.push({ snap, lines, v: view });
+      const steps = Math.max(4, Math.min(15, Math.floor(1.2e7 / (snap.width * snap.height)))); // about 100 MB at most
+      while (freeUndoStack.length > steps) freeUndoStack.shift();
     } catch (_) {}
   }
 
@@ -2060,22 +2226,16 @@
       Math.abs(data[idx] - tr) <= tol && Math.abs(data[idx + 1] - tg) <= tol &&
       Math.abs(data[idx + 2] - tb) <= tol && Math.abs(data[idx + 3] - ta) <= tol;
 
-    const visited = new Uint8Array(w * h);
-    const stack = [sx, sy];
-    visited[sy * w + sx] = 1;
-
-    while (stack.length > 0) {
-      const cy = stack.pop(), cx = stack.pop();
-      const idx = (cy * w + cx) * 4;
-      data[idx] = fillRgb.r; data[idx + 1] = fillRgb.g; data[idx + 2] = fillRgb.b; data[idx + 3] = 255;
-
-      const neighbors = [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]];
-      for (const [nx, ny] of neighbors) {
-        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-        const pIdx = ny * w + nx;
-        if (visited[pIdx]) continue;
-        if (match(pIdx * 4)) { visited[pIdx] = 1; stack.push(nx, ny); }
-      }
+    const all = w * h, seen = new Uint8Array(all), q = new Int32Array(all); let n = 0;
+    const go = i => { if (!seen[i] && match(i * 4)) { seen[i] = 1; q[n++] = i; } };
+    q[n++] = sy * w + sx; seen[q[0]] = 1;
+    while (n) {
+      const i = q[--n], k = i * 4, x = i % w;
+      data[k] = fillRgb.r; data[k + 1] = fillRgb.g; data[k + 2] = fillRgb.b; data[k + 3] = 255;
+      if (x < w - 1) go(i + 1);
+      if (x) go(i - 1);
+      if (i + w < all) go(i + w);
+      if (i >= w) go(i - w);
     }
     drawCtx.putImageData(imgData, 0, 0);
     playSplash();
@@ -2110,11 +2270,25 @@
     }
   }
 
+  function drawCrayonSegment(ctx, p1, p2, colorHex, scale = 1) {
+    const rgb = hexToRgb(colorHex), steps = Math.max(1, Math.ceil(Math.hypot(p2.x - p1.x, p2.y - p1.y) / 3)), radius = 11.5 * scale;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const cx = p1.x + (p2.x - p1.x) * t;
+      const cy = p1.y + (p2.y - p1.y) * t;
+      for (let g = 0; g < 18; g++) {
+        const ang = Math.random() * Math.PI * 2;
+        const r = Math.sqrt(Math.random()) * radius;
+        ctx.fillStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${0.28 + Math.random() * 0.48})`;
+        ctx.fillRect(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r, 2.4 + Math.random() * 1.8, 2.4 + Math.random() * 1.8);
+      }
+    }
+  }
+
   function drawRealisticSegment(p1, p2) {
     const tool = activeDrawTool();
     const scale = state.mode === 'freeboard' ? state.brushScale : (state.mode === 'colorquiz' ? 1.45 : 1);
     const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
-    const steps = Math.max(1, Math.ceil(dist / 3));
     const onLayer = state.mode === 'freeboard' && tool !== 'eraser' && stroke;
     if (onLayer) drawCtx = strokeCtx;
 
@@ -2140,18 +2314,7 @@
       drawColorPencilSegment(drawCtx, p1, p2, state.color, scale * 1.25);
       playPencilScratch();
     } else if (tool === 'crayon') {
-      const radius = 11.5 * scale;
-      for (let i = 0; i <= steps; i++) {
-        const t = i / steps;
-        const cx = p1.x + (p2.x - p1.x) * t;
-        const cy = p1.y + (p2.y - p1.y) * t;
-        for (let g = 0; g < 18; g++) {
-          const ang = Math.random() * Math.PI * 2;
-          const r = Math.sqrt(Math.random()) * radius;
-          drawCtx.fillStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${0.28 + Math.random() * 0.48})`;
-          drawCtx.fillRect(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r, 2.4 + Math.random() * 1.8, 2.4 + Math.random() * 1.8);
-        }
-      }
+      drawCrayonSegment(drawCtx, p1, p2, state.color, scale);
       playPencilScratch();
     } else if (tool === 'paint') {
       drawCtx.lineCap = 'round'; drawCtx.lineJoin = 'round';
@@ -2631,7 +2794,7 @@
   }
 
   let animalMask = null; // the paintable shape: paint is kept inside it
-  function animalScale(w, h) { return Math.min(Math.min(520, w - 20) / 420, Math.min(345, h - 20) / 290); }
+  function animalScale(w, h) { const big = full === el.deskPanel; return Math.min(Math.min(big ? 1400 : 520, w - 20) / 420, Math.min(big ? 967 : 345, h - 20) / 290); } // as .animal-svg in the style sheet
   function pathOf(n) {
     const p = new Path2D(n.tagName === 'path' ? n.getAttribute('d') : undefined), a = k => parseFloat(n.getAttribute(k)) || 0;
     if (n.tagName === 'circle') p.arc(a('cx'), a('cy'), a('r'), 0, Math.PI * 2);
@@ -2714,26 +2877,28 @@
     [el.writingSwatches, el.animalSwatches, el.freeSwatches].forEach(container => {
       const keep = container.scrollLeft;
       container.innerHTML = '';
-      COLORS.forEach(c => {
+      onSlate(COLORS, state.slateMode).forEach(c => {
         const btn = document.createElement('button');
-        btn.className = 'swatch' + (state.color === c ? ' active' : '');
+        btn.className = 'swatch' + (state.color === c ? ' active' : '') + (c === CHALK ? ' chalk' : '');
         btn.style.background = c; btn.title = c;
         btn.addEventListener('click', () => { state.color = c; playClick(); renderAllSwatches(); });
         container.appendChild(btn);
       });
       container.scrollLeft = keep;
     });
+    showColour();
   }
+  function showColour() { el.toolsBtn.querySelector('.now').style.background = state.color; }
 
   function renderMiniSwatches() {
     el.miniSwatches.innerHTML = '';
-    MINI_COLORS.forEach(c => {
+    el.miniToolsBtn.querySelector('.now').style.background = state.miniColor;
+    onSlate(MINI_COLORS, state.miniSlate).forEach(c => {
       const b = document.createElement('button');
-      b.className = 'mini-swatch' + (state.miniColor === c ? ' active' : '');
+      b.className = 'mini-swatch' + (state.miniColor === c ? ' active' : '') + (c === CHALK ? ' chalk' : '');
       b.style.background = c; b.title = 'Color Pencil ' + c;
       b.addEventListener('click', () => {
-        state.miniColor = c; state.miniTool = 'pencil';
-        el.miniPencilBtn.classList.add('active'); el.miniEraserBtn.classList.remove('active');
+        state.miniColor = c; if (state.miniTool === 'eraser') pickMini('pencil');
         playClick(); renderMiniSwatches();
       });
       el.miniSwatches.appendChild(b);
@@ -2824,6 +2989,7 @@
     el.countBar.classList.remove('visible');
     el.colorQuizBar.classList.remove('visible');
     el.stampBar.classList.remove('visible');
+    el.deskPanel.classList.toggle('free', state.mode === 'freeboard');
 
     if (isPic()) {
       el.itemTitle.textContent = item.title || (item.key ? `${item.key} for ${item.name}` : `${item.name} (${item.ml})`);
@@ -2889,7 +3055,7 @@
     if (state.mode === 'colorquiz' && !state.quizPickedColorId) {
       const item = getCurrentItem();
       const target = NAMED_COLORS.find(c => c.id === item.targetColorId);
-      playWrongHint();
+      playWrongHint(); openBox(el.deskPanel, true);
       showToast(`👆 First choose ${target.en} (${target.ml}) from the color list!`);
       speakText(`First choose ${target.en} color!`, 'en-US');
       return;
@@ -2921,7 +3087,7 @@
   function onDrawMove(e) {
     if (!isDrawing) return;
     if (e.cancelable) e.preventDefault();
-    const pos = getCanvasPos(e); activePointer = pos;
+    const pos = getCanvasPos(e); activePointer = pos; if (full) seeThrough(el.chooser, e);
     drawRealisticSegment(lastPt, pos); lastPt = pos;
   }
   function onDrawEnd() {
@@ -2930,6 +3096,7 @@
       if (stroke) endStroke();
       if (state.mode === 'freeboard') pushFreeUndo();
     }
+    if (isDrawing && full) seeThrough(el.chooser);
     isDrawing = false; lastPt = null; activePointer = null;
   }
 
@@ -2949,16 +3116,17 @@
   function onMiniMove(e) {
     if (!miniDrawing) return;
     if (e.cancelable) e.preventDefault();
-    const p = getCanvasPos(e, el.miniCanvas); drawMiniStroke(miniLast, p); miniLast = p;
+    const p = getCanvasPos(e, el.miniCanvas); drawMiniStroke(miniLast, p); miniLast = p; if (full) seeThrough(el.miniControls, e);
   }
-  function onMiniEnd() { miniDrawing = false; miniLast = null; }
+  function onMiniEnd() { if (miniDrawing && full) seeThrough(el.miniControls); miniDrawing = false; miniLast = null; }
   function drawMiniStroke(p1, p2) {
     if (state.miniTool === 'eraser') {
-      miniCtx.save(); miniCtx.lineCap = 'round'; miniCtx.lineWidth = 18;
-      miniCtx.strokeStyle = state.miniSlate ? '#1f2f29' : '#fffdf7';
+      miniCtx.save(); miniCtx.lineCap = 'round'; miniCtx.lineWidth = 22;
+      miniCtx.globalCompositeOperation = 'destination-out';
       miniCtx.beginPath(); miniCtx.moveTo(p1.x, p1.y); miniCtx.lineTo(p2.x, p2.y); miniCtx.stroke(); miniCtx.restore();
     } else {
-      drawColorPencilSegment(miniCtx, p1, p2, state.miniColor, 0.95);
+      if (state.miniTool === 'crayon') drawCrayonSegment(miniCtx, p1, p2, state.miniColor, 0.7);
+      else drawColorPencilSegment(miniCtx, p1, p2, state.miniColor, 0.95);
       playPencilScratch();
     }
   }
@@ -2969,12 +3137,19 @@
   el.miniCanvas.addEventListener('touchmove', onMiniMove, { passive: false });
   window.addEventListener('touchend', onMiniEnd);
 
-  el.miniPencilBtn.addEventListener('click', () => { state.miniTool = 'pencil'; el.miniPencilBtn.classList.add('active'); el.miniEraserBtn.classList.remove('active'); playClick(); });
-  el.miniEraserBtn.addEventListener('click', () => { state.miniTool = 'eraser'; el.miniEraserBtn.classList.add('active'); el.miniPencilBtn.classList.remove('active'); playClick(); });
-  el.miniClearBtn.addEventListener('click', () => { playClick(); drawMiniBackground(); });
+  function pickMini(tool) {
+    state.miniTool = tool;
+    [[el.miniPencilBtn, 'pencil'], [el.miniCrayonBtn, 'crayon'], [el.miniEraserBtn, 'eraser']].forEach(([b, t]) => b.classList.toggle('active', t === tool));
+  }
+  el.miniPencilBtn.addEventListener('click', () => { pickMini('pencil'); playClick(); });
+  el.miniCrayonBtn.addEventListener('click', () => { pickMini('crayon'); playClick(); });
+  el.miniEraserBtn.addEventListener('click', () => { pickMini('eraser'); playClick(); });
+  el.miniClearBtn.addEventListener('click', () => { playClick(); clearMini(); });
   el.miniSlateBtn.addEventListener('click', () => {
     state.miniSlate = !state.miniSlate; el.miniCanvasWrap.classList.toggle('mini-slate', state.miniSlate);
-    el.miniSlateBtn.textContent = state.miniSlate ? '📄' : '⬛'; playClick(); drawMiniBackground();
+    el.miniSlateBtn.firstChild.textContent = state.miniSlate ? '📄' : '⬛'; playClick();
+    if (state.miniSlate && state.miniColor === '#1e293b') state.miniColor = CHALK; else if (!state.miniSlate && state.miniColor === CHALK) state.miniColor = '#1e293b';
+    renderMiniSwatches();
   });
 
   // Toolbars
@@ -3034,15 +3209,15 @@
 
   el.freeUndoBtn.addEventListener('click', () => {
     playClick();
-    if (freeUndoStack.length > 1) { freeUndoStack.pop(); const u = freeUndoStack[freeUndoStack.length - 1]; drawCtx.putImageData(u.snap, 0, 0); linesCtx.putImageData(u.lines, 0, 0); linesChanged = false; linesRev++; }
+    if (freeUndoStack.length > 1) { freeUndoStack.pop(); const u = freeUndoStack[freeUndoStack.length - 1]; if (u.v !== view) { layOut(u); return; } drawCtx.putImageData(u.snap, 0, 0); linesCtx.putImageData(u.lines, 0, 0); linesChanged = false; linesRev++; }
   });
   el.freeClearBtn.addEventListener('click', () => { playClick(); renderPaperAndStencil(); });
   el.freeSaveBtn.addEventListener('click', () => {
     playFanfare();
     const out = document.createElement('canvas');
-    out.width = el.paperCanvas.width; out.height = el.paperCanvas.height;
+    out.width = el.drawCanvas.width; out.height = el.drawCanvas.height;
     const octx = out.getContext('2d');
-    octx.drawImage(el.paperCanvas, 0, 0); octx.drawImage(el.drawCanvas, 0, 0);
+    octx.drawImage(el.paperCanvas, 0, 0, out.width, out.height); octx.drawImage(el.drawCanvas, 0, 0);
     const link = document.createElement('a');
     link.download = 'little-stars-artwork.png'; link.href = out.toDataURL('image/png'); link.click();
     showToast('💾 Artwork Saved!');
@@ -3065,12 +3240,74 @@
     drawCtx.clearRect(0, 0, boardW, boardH); state.animalInk = false; renderAnimalStage();
   });
 
-  el.boardThemeBtn.addEventListener('click', () => {
+  function switchSlate() {
+    playClick();
+    const kept = takeBoard(), redraw = state.mode === 'freeboard' && hasOutline(getCurrentItem().id); // a printed outline needs the other colour: a new page
     state.slateMode = !state.slateMode;
     el.boardInner.classList.toggle('slate-mode', state.slateMode);
-    el.boardThemeBtn.textContent = state.slateMode ? '⬛' : '📄';
-    playClick(); renderPaperAndStencil();
-  });
+    el.boardThemeBtn.textContent = el.fullThemeBtn.firstChild.textContent = state.slateMode ? '⬛' : '📄';
+    if (state.slateMode && state.color === '#334155') state.color = CHALK; else if (!state.slateMode && state.color === CHALK) state.color = '#334155';
+    renderAllSwatches();
+    if (redraw) renderPaperAndStencil(); else layOut(kept);
+  }
+  el.boardThemeBtn.addEventListener('click', switchSlate);
+  el.fullThemeBtn.addEventListener('click', switchSlate);
+
+  /* =========================================================
+     FULL SCREEN, AND THE BOX OF PENCILS AND COLOURS
+     The panel always fills the window. Where the browser can, its own bars go away too.
+     iPhones cannot do that for a page, and on an iPad a stroke drawn downwards would end it, so there the window is enough.
+     ========================================================= */
+  const apple = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const browserFull = () => document.fullscreenElement || document.webkitFullscreenElement;
+  let hadBrowserFull = false, pageY = 0;
+  function setFull(panel) {
+    if (panel === full) return;
+    if (!full) pageY = window.scrollY || 0;
+    if (full) full.classList.remove('filled');
+    full = panel; if (full) full.classList.add('filled');
+    document.documentElement.classList.toggle('full', !!full);
+    [[el.fullBtn, el.deskPanel], [el.miniFullBtn, el.miniCard]].forEach(([b, p]) => { b.setAttribute('aria-pressed', String(full === p)); b.setAttribute('aria-label', full === p ? 'Leave full screen' : 'Full screen'); });
+    if (full === el.deskPanel) el.chooser.prepend(el.colorQuizPalette); else el.colorQuizBar.append(el.colorQuizPalette); // the named colours go into the box
+    resizeCanvases(true);
+    if (!full) window.scrollTo(0, pageY);
+  }
+  function toggleFull(panel) {
+    playClick();
+    const on = full !== panel; setFull(on ? panel : null);
+    const root = document.documentElement, ask = root.requestFullscreen || root.webkitRequestFullscreen, end = document.exitFullscreen || document.webkitExitFullscreen;
+    try {
+      if (on && ask && !apple) { const p = root.requestFullscreen ? ask.call(root, { navigationUI: 'hide' }) : ask.call(root); if (p && p.catch) p.catch(() => {}); }
+      else if (on) history.pushState({ full: 1 }, ''); // the way back leaves full screen, not the drawing
+      else if (browserFull()) { const p = end.call(document); if (p && p.catch) p.catch(() => {}); }
+      else if (history.state && history.state.full) history.back();
+    } catch (_) {}
+  }
+  function browserFullChanged() {
+    if (browserFull()) hadBrowserFull = true;
+    else if (hadBrowserFull) { hadBrowserFull = false; setFull(null); } // the phone's own back button
+  }
+  document.addEventListener('fullscreenchange', browserFullChanged);
+  document.addEventListener('webkitfullscreenchange', browserFullChanged);
+  window.addEventListener('popstate', () => setFull(null));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && full && !browserFull()) toggleFull(full); });
+  try { if (history.state && history.state.full) history.replaceState(null, ''); } catch (_) {}
+  el.fullBtn.addEventListener('click', () => toggleFull(el.deskPanel));
+  el.miniFullBtn.addEventListener('click', () => toggleFull(el.miniCard));
+  el.fullUndoBtn.addEventListener('click', () => el.freeUndoBtn.click());
+
+  function openBox(panel, open) {
+    panel.classList.toggle('shut', !open);
+    (panel === el.deskPanel ? el.toolsBtn : el.miniToolsBtn).setAttribute('aria-expanded', String(open));
+  }
+  [[el.toolsBtn, el.deskPanel], [el.miniToolsBtn, el.miniCard]].forEach(([b, p]) => b.addEventListener('click', () => { playClick(); openBox(p, p.classList.contains('shut')); }));
+  /* A stroke that runs under the open box is seen through it */
+  function seeThrough(box, e) {
+    let on = false;
+    if (full && e) { const t = e.touches ? e.touches[0] : e, r = box.getBoundingClientRect(); on = t.clientX > r.left - 20 && t.clientX < r.right + 20 && t.clientY > r.top - 20 && t.clientY < r.bottom + 20; }
+    box.classList.toggle('see', on);
+  }
+
   el.soundToggleBtn.addEventListener('click', () => {
     state.soundOn = !state.soundOn;
     el.soundToggleBtn.textContent = state.soundOn ? '🔊' : '🔇';
@@ -3096,5 +3333,8 @@
   requestAnimationFrame(fxLoop);
 })();
 </script>
+<script>/* trial: shown only with ?try */(()=>{const q=new URLSearchParams(location.search),t=q.get('try');if(!t){const s=document.createElement('style');s.textContent='#fullBtn,#toolsBtn,#miniFullBtn,#miniToolsBtn,#miniCrayonBtn{display:none}';document.head.append(s);return;}
+if(t==='1'){setTimeout(()=>(q.get('act')||'').split(',').filter(Boolean).forEach(a=>{if(a==='draw'){const c=document.getElementById('drawCanvas'),f=(k,x,y,e)=>{const r=c.getBoundingClientRect();e.dispatchEvent(new MouseEvent(k,{clientX:r.left+r.width*x,clientY:r.top+r.height*y,bubbles:true}));};f('mousedown',.2,.2,c);[[.8,.25],[.75,.45],[.25,.42],[.2,.2]].forEach(p=>f('mousemove',...p,window));f('mouseup',0,0,window);}else{const b=document.getElementById(a)||document.querySelector(a);if(b)b.click();}}),500);return;}
+const f=t.split(',').map(z=>{const[w,h]=z.split('x');return `<iframe allow="fullscreen" src="?m=${q.get('m')}&try=1&act=${encodeURIComponent(q.get('act')||'')}" width="${w}" height="${h}" style="border:0;margin:4px;vertical-align:top"></iframe>`;}).join('');document.body.innerHTML=f;document.body.style.background='#777';})();</script>
 </body>
 </html>
