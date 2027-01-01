@@ -679,17 +679,18 @@
   }
   @media (max-width: 420px) { .mode-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } .board-inner { height: 290px; } }
   /* ===== Bar under the board: full screen, and the box of pencils and colours that opens and shuts ===== */
-  .board-bar { display: flex; gap: 10px; }
-  .bar-btn { flex: 1; min-width: 0; min-height: 60px; padding: 4px 8px; display: flex; align-items: center; justify-content: center; gap: 9px; border: 3px solid #d5e6fa; border-radius: 20px; background: #fff; color: var(--ink); box-shadow: 0 4px 0 #d5e1f0; font: inherit; font-size: 1.05rem; font-weight: 800; cursor: pointer; }
+  .board-bar { display: flex; align-items: stretch; gap: 10px; }
+  .bar-btn { flex: 1; min-width: 0; min-height: 60px; padding: 4px 8px; display: flex; align-items: center; justify-content: center; gap: 7px; border: 3px solid #d5e6fa; border-radius: 20px; background: #fff; color: var(--ink); box-shadow: 0 4px 0 #d5e1f0; font: inherit; font-size: 1rem; font-weight: 800; white-space: nowrap; cursor: pointer; }
   .bar-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #d5e1f0; }
-  .bar-btn svg { width: 32px; height: 32px; flex-shrink: 0; fill: none; stroke: #1c7ed6; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-  .bar-btn .ic { font-size: 1.9rem; line-height: 1; }
+  .bar-btn svg { width: 28px; height: 28px; flex-shrink: 0; fill: none; stroke: #1c7ed6; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .bar-btn .ic { font-size: 1.7rem; line-height: 1; }
   .bar-btn .now { width: 22px; height: 22px; flex-shrink: 0; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px #8fa3ba; }
-  .bar-btn .fold { width: 22px; height: 22px; stroke: #8a5a00; transition: transform .2s; }
+  .bar-btn .fold { width: 18px; height: 18px; stroke: #8a5a00; transition: transform .2s; }
   .bar-btn[aria-expanded="true"] { background: #fff3bf; border-color: #ffd43b; box-shadow: 0 4px 0 #f3c000; }
   .bar-btn[aria-expanded="true"] .fold { transform: rotate(180deg); }
   .bar-btn .in, .bar-btn[aria-pressed="true"] .out { display: none; }
   .bar-btn[aria-pressed="true"] .in { display: block; }
+  @media (max-width: 480px) { .board-bar .tx ~ .now { display: none; } }
   .only-full { display: none; }
   .mini-board-head .bar-btn { min-height: 56px; }
   .mini-tools { display: flex; gap: 6px; }
@@ -703,15 +704,21 @@
   /* The board fills the screen, and the box lies on top of it: opening or shutting it never moves the drawing */
   html.full, html.full body { overflow: hidden; overscroll-behavior: none; }
   .filled { position: fixed; inset: 0; z-index: 60; width: auto; height: auto; max-width: none; max-height: none; margin: 0; padding: 6px; gap: 6px; border: 0; border-radius: 0; background: #d6ecfb; backdrop-filter: none; box-shadow: none; overflow: hidden; touch-action: none; }
-  .filled > .info-strip, .filled > .count-bar, .filled > .color-quiz-bar { display: none; }
+  .filled > .info-strip, .filled > .count-bar { display: none; }
+  .filled > .color-quiz-bar.visible { position: absolute; top: 74px; left: 50%; transform: translateX(-50%); z-index: 5; width: auto; padding: 3px 16px; border-radius: 999px; pointer-events: none; white-space: nowrap; }
   .filled .board-bar { order: -1; gap: 8px; }
-  .filled .bar-btn { min-height: 56px; }
+  .filled .bar-btn { min-height: 56px; padding: 4px; }
+  .filled .bar-btn[aria-controls] { flex: 1.6; }
+  .filled .board-bar .tx ~ .now { display: block; }
+  .filled #freeUndoBtn { display: none; } /* it is in the bar */
   .filled .bar-btn .tx { display: none; }
   .filled .only-full, .filled.free .only-free { display: flex; }
   .filled .only-free { display: none; }
   .filled .board-frame, .filled .mini-frame { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 5px; border-radius: 16px; }
   .filled .board-inner, .filled .mini-canvas-wrap { flex: 1; min-height: 0; height: auto; border-radius: 12px; }
   .filled .animal-svg { max-width: 1400px; max-height: 967px; }
+  .animal-stage-wrap { top: var(--lift, 0px); bottom: calc(0px - var(--lift, 0px)); }
+  #drawCanvas, #lineCanvas { transform-origin: 50% calc(50% + var(--lift, 0px)); }
   .filled .chooser, .filled .mini-controls { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 8; margin: 0 auto; max-width: 620px; max-height: calc(100% - 92px); overflow-y: auto; gap: 7px; padding: 8px; border: 3px solid #ffd43b; border-radius: 20px; background: rgba(255,255,255,.97); box-shadow: 0 8px 22px rgba(20,40,70,.3); touch-action: pan-x pan-y; transition: opacity .15s; }
   .filled .see { opacity: .22; }
   .filled .toolbar { padding: 0; border: 0; background: none; gap: 7px; justify-content: space-between; flex-direction: row; flex-wrap: wrap; }
@@ -726,7 +733,7 @@
   .filled .swatch-row, .filled .color-pill-list { grid-template-columns: repeat(5, 1fr); }
   .filled .swatch, .filled .mini-swatch { width: auto; height: 44px; border-radius: 14px; border-width: 3px; }
   .filled .swatch.active, .filled .mini-swatch.active { box-shadow: 0 0 0 4px #1f2d3d; }
-  .filled .named-color-btn { width: auto; min-width: 0; min-height: 62px; border-radius: 14px; padding: 2px; gap: 1px; font-size: .72rem; }
+  .filled .named-color-btn { width: auto; min-width: 0; min-height: 62px; border-radius: 14px; padding: 2px 0; gap: 1px; font-size: .62rem; }
   .filled .named-color-dot { width: 28px; height: 28px; }
   .filled .stamp-bar.visible { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; gap: 6px; padding: 4px; }
   .filled .stamp-chip { flex-shrink: 0; width: 56px; height: 52px; border-radius: 14px; font-size: 1.9rem; }
@@ -737,9 +744,11 @@
   @media (orientation: landscape) and (max-height: 560px) {
     .filled { flex-direction: row; }
     .filled .board-bar { flex-direction: column; width: 60px; flex-shrink: 0; }
-    .filled .bar-btn { min-height: 0; padding: 0; flex-direction: column; gap: 3px; }
-    .filled .chooser, .filled .mini-controls { left: auto; top: 12px; width: 304px; max-height: none; }
-    .filled .tool-group.kid { grid-template-columns: repeat(auto-fit, minmax(54px, 1fr)); }
+    .filled .bar-btn { min-height: 0; padding: 0; flex-direction: column; gap: 4px; }
+    .filled .bar-btn .fold { display: none; }
+    .filled > .color-quiz-bar.visible { top: 18px; left: 84px; transform: none; }
+    .filled .chooser, .filled .mini-controls { left: auto; top: 12px; bottom: auto; width: 304px; max-height: calc(100% - 24px); }
+    .filled .tool-group.kid { grid-template-columns: repeat(auto-fit, minmax(46px, 1fr)); }
     .filled .tool-btn:not(.small) { min-width: 0; min-height: 52px; }
     .filled .tool-btn:not(.small) .tx { display: none; }
     .filled .tool-btn.small, .filled .size-btn { width: 42px; min-height: 42px; height: 42px; }
@@ -749,7 +758,7 @@
     .filled .named-color-btn { min-height: 54px; }
   }
 </style>
-<script>/* open the newest copy */(()=>{const B=19;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
+<script>/* open the newest copy */(()=>{const B=20;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
 </head>
 <body>
 <div class="sky-layer" aria-hidden="true">
@@ -978,10 +987,10 @@
   </main>
 </div>
 
-<script src="pics.js?v=19"></script>
-<script src="pics2.js?v=19"></script>
-<script src="ml/clips.js?v=19"></script>
-<script src="voice.js?v=19"></script>
+<script src="pics.js?v=20"></script>
+<script src="pics2.js?v=20"></script>
+<script src="ml/clips.js?v=20"></script>
+<script src="voice.js?v=20"></script>
 <script>
 (() => {
   /* =========================================================
@@ -1450,7 +1459,7 @@
      On a smaller board s goes down and dpr goes up by the same amount, so the picture is only moved, never redrawn and blurred. */
   const MOST = 2400000, MOST_KEPT = 3600000; // px of one layer, for tablets with little memory
   const plainDpr = (w, h) => Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(MOST / (w * h)));
-  const freshView = (w, h, o) => ({ s: 1, w, h, w0: w, h0: h, page: false, dpr: plainDpr(w, h), ...o });
+  const freshView = (w, h, o) => ({ s: 1, w, h, w0: w, h0: h, dy: 0, page: false, dpr: plainDpr(w, h), ...o }); // dy: how far the middle of the drawing is below the middle of the board
   let view = freshView(boardW, boardH), full = null; // full: the panel that fills the screen, or null
   function reachOf(img) { // how far the ink goes from the middle, in canvas px
     const { data, width: w, height: h } = img; let x0 = w, x1 = -1, y0 = h, y1 = -1;
@@ -1467,10 +1476,10 @@
     }
     return { ...v, s, w, h, dpr: Math.max(plain, Math.min(unit / s, Math.sqrt(MOST_KEPT / (w * h)))) };
   }
-  function putKept(ctx, img, a, b, dy) { // img was drawn in view a; the board has view b now. dy: how far the middle of the picture is below the middle of the board
+  function putKept(ctx, img, a, b) { // img was drawn in view a; the board has view b now
     const t = document.createElement('canvas'); t.width = img.width; t.height = img.height; t.getContext('2d').putImageData(img, 0, 0);
     let f = b.dpr * b.s / (a.dpr * a.s); if (Math.abs(f - 1) < 1e-6) f = 1;
-    const mid = v => [Math.round(v.w / 2 * v.dpr), Math.round((v.h / 2 + dy) * v.dpr)], [ax, ay] = mid(a), [bx, by] = mid(b), x = bx - ax * f, y = by - ay * f; // whole px: there and back is the same place
+    const mid = v => [Math.round(v.w / 2 * v.dpr), Math.round((v.h / 2 + v.dy) * v.dpr)], [ax, ay] = mid(a), [bx, by] = mid(b), x = bx - ax * f, y = by - ay * f; // whole px: there and back is the same place
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingQuality = 'high';
     if (f === 1) ctx.drawImage(t, x, y); else ctx.drawImage(t, x, y, img.width * f, img.height * f);
     ctx.restore();
@@ -1525,10 +1534,17 @@
   }
   /* Pictures with a fixed place on the board: their size, and how far their middle is below the board's. The drawing board has none. */
   function placeOf() {
-    if (isPic()) return [animalScale(boardW, boardH), 0];
-    if (state.mode === 'colorquiz') return [Math.min(boardW, boardH) / 340, 8];
+    const k = isPic() ? animalScale(boardW, boardH) : Math.min(boardW, boardH) / 340;
+    if (isPic()) return [k, lift(290 * k)];
+    if (state.mode === 'colorquiz') return [k, 8 + lift(276 * k)];
     if (state.mode === 'freeboard') return [0, 0];
     return [Math.min(boardW * 0.52, boardH * 0.66), 6];
+  }
+  function lift(high) { // in full screen on an upright phone the picture stands higher, so the open box does not cover it
+    if (full !== el.deskPanel || boardH < boardW) return 0;
+    const shut = full.classList.contains('shut'); full.classList.remove('shut');
+    const box = el.chooser.offsetHeight + 8; full.classList.toggle('shut', shut);
+    return -Math.round(Math.max(0, Math.min(box / 2, (boardH - high) / 2 - 12)));
   }
   function takeBoard() { // what is on the board now
     if (state.mode === 'freeboard' && freeUndoStack.length) return freeUndoStack[freeUndoStack.length - 1];
@@ -1549,21 +1565,21 @@
   /* Shows a kept drawing on the board as it is now. */
   function layOut(kept) {
     const was = view, [fixed, dy] = placeOf(), cover = state.mode === 'colorquiz' && coveredMask;
-    view = refit(kept, boardW, boardH, fixed);
+    view = refit(kept, boardW, boardH, fixed); view.dy = dy;
     sizeBoard(view.dpr);
     paintPaper();
-    putKept(mainCtx, kept.snap, kept.v, view, dy);
+    putKept(mainCtx, kept.snap, kept.v, view);
     if (state.mode === 'freeboard') {
       const k = view.s / was.s;
       lineEnds = lineEnds.map(e => ({ a: [(e.a[0] - was.w / 2) * k + boardW / 2, (e.a[1] - was.h / 2) * k + boardH / 2], b: [(e.b[0] - was.w / 2) * k + boardW / 2, (e.b[1] - was.h / 2) * k + boardH / 2], size: e.size * k }));
-      sizeLayers(); if (kept.lines) putKept(linesCtx, kept.lines, kept.v, view, dy); touchLines();
+      sizeLayers(); if (kept.lines) putKept(linesCtx, kept.lines, kept.v, view); touchLines();
     }
     if (isPic()) { buildAnimalLines(); keepInside(0, 0, boardW, boardH); }
     if (cover) { // what the child has already coloured still counts
       const k = was.s / view.s, gw = Math.ceil(boardW / 10), ow = Math.ceil(was.w / 10); coveredCount = 0;
       for (let i = 0; i < stencilMask.length; i++) {
         if (!stencilMask[i]) continue;
-        const x = Math.floor((((i % gw) * 10 + 5 - boardW / 2) * k + was.w / 2) / 10), y = Math.floor((((i / gw | 0) * 10 + 5 - boardH / 2 - dy) * k + was.h / 2 + dy) / 10);
+        const x = Math.floor((((i % gw) * 10 + 5 - boardW / 2) * k + was.w / 2) / 10), y = Math.floor((((i / gw | 0) * 10 + 5 - boardH / 2 - view.dy) * k + was.h / 2 + was.dy) / 10);
         if (x >= 0 && x < ow && cover[y * ow + x]) { coveredMask[i] = 1; coveredCount++; }
       }
     }
@@ -1583,7 +1599,7 @@
     c.width = Math.round(mw * miniView.dpr);
     c.height = Math.round(mh * miniView.dpr);
     miniCtx.setTransform(miniView.dpr, 0, 0, miniView.dpr, 0, 0);
-    if (ink) putKept(miniCtx, kept.snap, kept.v, miniView, 0);
+    if (ink) putKept(miniCtx, kept.snap, kept.v, miniView);
     ruleMini();
   }
   function ruleMini() { // the writing lines stay under the writing
@@ -1620,7 +1636,7 @@
   /* Build crisp Path2D sample shapes for Guided Color Challenge (Banana, Apple, Leaf, etc.) */
   function buildColorQuizShape(id) {
     const cx = boardW / 2;
-    const cy = boardH / 2 + 8;
+    const cy = boardH / 2 + view.dy;
     const s = Math.min(boardW, boardH) / 340;
     const p = new Path2D();
 
@@ -1728,7 +1744,7 @@
   function renderColorQuizBase() {
     const item = getCurrentItem();
     const cx = boardW / 2;
-    const cy = boardH / 2 + 8;
+    const cy = boardH / 2 + view.dy;
     const s = Math.min(boardW, boardH) / 340;
     quizClipPath = buildColorQuizShape(item.id);
 
@@ -1857,7 +1873,7 @@
   /* A new page */
   function renderPaperAndStencil() {
     view = freshView(boardW, boardH);
-    if (state.mode !== 'freeboard') view.s = placeOf()[0];
+    if (state.mode !== 'freeboard') [view.s, view.dy] = placeOf();
     else if (hasOutline(getCurrentItem().id)) { view.w0 = 462 * templateFit(); view.h0 = 296 * templateFit(); view.page = true; }
     if (dpr !== view.dpr) sizeBoard(view.dpr);
     drawCtx.clearRect(0, 0, boardW, boardH);
@@ -1879,6 +1895,7 @@
     drawPaperTexture(paperCtx);
     lineCtx.clearRect(0, 0, boardW, boardH);
     quizClipPath = null;
+    el.boardInner.style.setProperty('--lift', isPic() ? view.dy + 'px' : '0px');
 
     if (isPic()) {
       if (!state.slateMode) {
@@ -2812,7 +2829,7 @@
     animalMask = document.createElement('canvas');
     animalMask.width = el.drawCanvas.width; animalMask.height = el.drawCanvas.height;
     const m = animalMask.getContext('2d'), k = animalScale(boardW, boardH);
-    [lineCtx, m].forEach(c => { c.save(); c.setTransform(dpr * k, 0, 0, dpr * k, dpr * (boardW - 420 * k) / 2, dpr * (boardH - 290 * k) / 2); c.lineJoin = 'round'; });
+    [lineCtx, m].forEach(c => { c.save(); c.setTransform(dpr * k, 0, 0, dpr * k, dpr * (boardW - 420 * k) / 2, dpr * ((boardH - 290 * k) / 2 + view.dy)); c.lineJoin = 'round'; });
     m.fillStyle = m.strokeStyle = '#000'; m.lineWidth = 3;
     svg.querySelectorAll('path,circle,ellipse,rect,line,polygon').forEach(n => {
       const p = pathOf(n), paint = n.classList.contains('paintable'), fill = n.getAttribute('fill'), line = n.getAttribute('stroke');
@@ -3333,8 +3350,5 @@
   requestAnimationFrame(fxLoop);
 })();
 </script>
-<script>/* trial: shown only with ?try */(()=>{const q=new URLSearchParams(location.search),t=q.get('try');if(!t){const s=document.createElement('style');s.textContent='#fullBtn,#toolsBtn,#miniFullBtn,#miniToolsBtn,#miniCrayonBtn{display:none}';document.head.append(s);return;}
-if(t==='1'){setTimeout(()=>(q.get('act')||'').split(',').filter(Boolean).forEach(a=>{if(a==='draw'){const c=document.getElementById('drawCanvas'),f=(k,x,y,e)=>{const r=c.getBoundingClientRect();e.dispatchEvent(new MouseEvent(k,{clientX:r.left+r.width*x,clientY:r.top+r.height*y,bubbles:true}));};f('mousedown',.2,.2,c);[[.8,.25],[.75,.45],[.25,.42],[.2,.2]].forEach(p=>f('mousemove',...p,window));f('mouseup',0,0,window);}else{const b=document.getElementById(a)||document.querySelector(a);if(b)b.click();}}),500);return;}
-const f=t.split(',').map(z=>{const[w,h]=z.split('x');return `<iframe allow="fullscreen" src="?m=${q.get('m')}&try=1&act=${encodeURIComponent(q.get('act')||'')}" width="${w}" height="${h}" style="border:0;margin:4px;vertical-align:top"></iframe>`;}).join('');document.body.innerHTML=f;document.body.style.background='#777';})();</script>
 </body>
 </html>

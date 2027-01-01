@@ -38,7 +38,7 @@
   .cred { margin: 26px 8px 0; text-align: center; font-size: .85rem; line-height: 1.5; color: #6b7788; }
   .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-top: 12px; }
 </style>
-<script>/* open the newest copy */(()=>{const B=19;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
+<script>/* open the newest copy */(()=>{const B=20;try{fetch("build.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v.build>B&&sessionStorage.fresh!=v.build){sessionStorage.fresh=v.build;return Promise.all([location.href.split("#")[0],...[...document.scripts].map(s=>s.src).filter(Boolean)].map(u=>fetch(u,{cache:"reload"}))).then(()=>location.reload());}}).catch(()=>{});}catch(_){}})();</script>
 </head>
 <body>
 <div class="wrap">
@@ -58,10 +58,10 @@
   <div id="lines"></div>
   <p class="cred" id="cred" lang="en"></p>
 </div>
-<script src="ml/clips.js?v=19"></script>
-<script src="voice.js?v=19"></script>
-<script src="songs.js?v=19"></script>
-<script src="songs/voices.js?v=19"></script>
+<script src="ml/clips.js?v=20"></script>
+<script src="voice.js?v=20"></script>
+<script src="songs.js?v=20"></script>
+<script src="songs/voices.js?v=20"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id), S = window.SONGS;
